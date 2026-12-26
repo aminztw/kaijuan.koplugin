@@ -1,5 +1,7 @@
 # kaijuan.koplugin — 中文書城
 
+繁體中文 | [English](README.en.md)
+
 ![KOReader 外掛](https://img.shields.io/badge/KOReader-%E5%A4%96%E6%8E%9B-2ea44f)
 ![支援裝置](https://img.shields.io/badge/%E6%94%AF%E6%8F%B4%E8%A3%9D%E7%BD%AE-Kindle%20%7C%20Kobo%20%7C%20Android-blue)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
@@ -8,7 +10,7 @@
 
 內建 **寶島書庫**、**維基文庫**、**古騰堡中文書庫**、**公開數位圖書館** 四大免費中文書源，也支援連接自己的 **Calibre／Calibre-Web／Kavita／Komga** 私人 OPDS 書庫。採用高對比大字卡片介面，支援繁簡雙向搜尋、已下載標記與點螢幕取消下載，新手裝好就能馬上上手。
 
-[特色](#features) · [支援書源](#sources) · [安裝步驟](#install) · [快速上手](#usage) · [常見問題](#faq) · [相關外掛](#related) · [版權與授權](#license)
+[特色](#features) · [支援書源](#sources) · [安裝步驟](#install) · [快速上手](#usage) · [常見問題](#faq) · [相關外掛](#related) · [版權與授權](#license) · [開發說明](DEVELOPMENT.md) · [更新紀錄](CHANGELOG.md)
 
 <table>
   <tr>
@@ -155,6 +157,8 @@ luajit test.lua
 # 若環境有安裝 busted 亦可直接執行
 busted
 ```
+
+完整目錄結構、`kaijuan.*` 模組隔離設計、新增書源規範與打包發佈流程請見 [`DEVELOPMENT.md`](DEVELOPMENT.md)；版本變更紀錄請見 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ### 致謝與授權
 
