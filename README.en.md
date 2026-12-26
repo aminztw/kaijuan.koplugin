@@ -86,15 +86,6 @@ A few titles link to external storefronts (Kobo, Gumroad) instead of direct EPUB
 No. All internal modules live under the isolated `kaijuan.*` namespace and never overwrite sibling plugins' modules.
 </details>
 
-## 🧩 Related Plugins & KOReader TW
-
-| Project | Description |
-| --- | --- |
-| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | Traditional Chinese vertical-reading fork (bundles all four plugins) |
-| [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) | Download 15 free TC, S2T, and Bopomofo fonts over Wi-Fi |
-| [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) | Offline MOE & multilingual dictionaries with native reader export |
-| [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) | Offline Traditional Chinese Bopomofo keyboard |
-
 ## 🙏 Credits & License
 
 - Neutral KOReader client — **does not host, reproduce, or redistribute any ebooks**. Rights remain with each source platform and uploader.

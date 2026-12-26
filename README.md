@@ -98,15 +98,6 @@
 不會。所有內部模組皆隔離在 `kaijuan.*` 命名空間下，不會覆寫其他外掛的同名模組。
 </details>
 
-## 🧩 相關外掛與 KOReader TW
-
-| 專案 | 簡介 |
-| --- | --- |
-| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | 繁中直排版 KOReader（已內建下列全部四款外掛） |
-| [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) | 連 Wi-Fi 下載 15 款繁中、簡轉繁與注音字型 |
-| [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) | 離線教育部與多語辭典，支援 Kobo／BOOX／HyRead 原生字典 |
-| [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) | 離線大千注音鍵盤，支援繁簡切換與選字記憶 |
-
 ## 🙏 致謝與授權
 
 - 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書**；內容授權歸各原站台與上傳者所有，請依所在地法規合理使用。
