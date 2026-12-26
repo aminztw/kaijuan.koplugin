@@ -50,4 +50,35 @@ describe("Archive", function()
         assert.equals("abc123", opts.md5)
         assert.equals(12345, opts.bytes)
     end)
+
+    it("enables categorized browsing while enforcing non-restricted Chinese filters", function()
+        assert.is_true(Archive.CAN_BROWSE)
+
+        local root, rerr = Archive:browse()
+        assert.is_nil(rerr)
+        assert.equals(5, #root.folders)
+        assert.equals("archive:cat:popular:1", root.folders[1].url)
+
+        local q = Archive.buildCategoryQuery("taiwan", { "epub", "pdf" })
+        assert.matches("NOT access%-restricted%-item:true", q)
+        assert.matches('language:%("chi" OR "zho" OR "Chinese"%)', q)
+        assert.matches("Taiwan", q)
+
+        local cat_json = '{"response":{"numFound":45,"docs":[{"identifier":"tw_doc","title":"臺灣史料",'
+            .. '"creator":["作者乙"],"year":"1930","format":["EPUB"]}]}}'
+        Http.setHandler(function(url)
+            assert.matches("advancedsearch%.php", url)
+            assert.matches("downloads%%20desc", url)
+            return cat_json, nil, 200
+        end)
+        local data, berr = Archive:browse("archive:cat:taiwan:1")
+        assert.is_nil(berr)
+        assert.equals(1, #data.books)
+        assert.equals("臺灣史料", data.books[1].display_title)
+        assert.equals("archive:cat:taiwan:2", data.next_url)
+
+        local bad, bad_err = Archive:browse("archive:bad")
+        assert.is_nil(bad)
+        assert.is_not_nil(bad_err)
+    end)
 end)

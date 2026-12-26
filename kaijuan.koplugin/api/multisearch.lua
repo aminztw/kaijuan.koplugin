@@ -50,6 +50,7 @@ function MultiSearch.search(query, opts)
                             local fkey = source_id .. ":" .. tostring(folder.url or folder.id)
                             if not seen_folders[fkey] then
                                 seen_folders[fkey] = true
+                                folder.source_id = folder.source_id or source_id
                                 table.insert(folders, folder)
                             end
                         end
@@ -77,6 +78,63 @@ function MultiSearch.search(query, opts)
         errors = errors,
         queries = queries,
         next_pages = next_pages,
+    }
+end
+
+-- 載入下一頁搜尋結果（依 Sources.allIds() 確定性順序執行）
+function MultiSearch.loadMore(next_pages)
+    local books = {}
+    local folders = {}
+    local errors = {}
+    local new_next_pages = {}
+    local seen_books = {}
+    local seen_folders = {}
+
+    if type(next_pages) ~= "table" then
+        return { books = books, folders = folders, errors = errors, next_pages = new_next_pages }
+    end
+
+    for __, source_id in ipairs(Sources.allIds()) do
+        local info = next_pages[source_id]
+        local source = info and Sources.get(source_id)
+        if source and info.query and info.page then
+            local found_books, err, next_page, found_folders = source:search(info.query, info.page)
+            if found_books then
+                for __, book in ipairs(found_books) do
+                    local key = source_id .. ":" .. tostring(book.id or book.title)
+                    if not seen_books[key] then
+                        seen_books[key] = true
+                        table.insert(books, book)
+                    end
+                end
+                if type(found_folders) == "table" then
+                    for __, folder in ipairs(found_folders) do
+                        local fkey = source_id .. ":" .. tostring(folder.url or folder.id)
+                        if not seen_folders[fkey] then
+                            seen_folders[fkey] = true
+                            folder.source_id = folder.source_id or source_id
+                            table.insert(folders, folder)
+                        end
+                    end
+                end
+                if next_page then
+                    new_next_pages[source_id] = { query = info.query, page = next_page }
+                end
+            elseif err then
+                table.insert(errors, {
+                    source_id = source_id,
+                    name = source.NAME,
+                    error = err,
+                })
+            end
+        end
+    end
+
+    return {
+        books = books,
+        folders = folders,
+        errors = errors,
+        next_pages = new_next_pages,
     }
 end
 

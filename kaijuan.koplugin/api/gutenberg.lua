@@ -7,7 +7,7 @@ local Settings = require("settings.settings")
 
 local Gutenberg = Source:extend {
     ID = "gutenberg",
-    NAME = "Project Gutenberg",
+    NAME = "古騰堡中文書庫",
     CAN_BROWSE = true,
 }
 
@@ -50,7 +50,7 @@ end
 
 function Gutenberg.parseResults(body, file_types)
     if type(body) ~= "string" or not body:find("<feed", 1, true) then
-        return nil, "無法解析 Project Gutenberg OPDS"
+        return nil, "無法解析古騰堡中文書庫 OPDS"
     end
     local file_type = preferredFileType(file_types)
     local books = {}
@@ -117,7 +117,7 @@ function Gutenberg:search(query, page)
     local url = Gutenberg.buildSearchUrl(query, page)
     local body, err, status = Http.getBody(url)
     if not body or (status and status >= 400) then
-        return nil, err or string.format("Project Gutenberg 回應錯誤（HTTP %s）", tostring(status))
+        return nil, err or string.format("古騰堡中文書庫回應錯誤（HTTP %s）", tostring(status))
     end
     local books, parse_err, next_url = Gutenberg.parseResults(body, Settings:getPreferredFileTypes())
     if not books then
@@ -131,14 +131,14 @@ function Gutenberg:browse(url)
     url = url or Gutenberg.buildSearchUrl("", 1)
     local body, err, status = Http.getBody(url)
     if not body or (status and status >= 400) then
-        return nil, err or string.format("Project Gutenberg 回應錯誤（HTTP %s）", tostring(status))
+        return nil, err or string.format("古騰堡中文書庫回應錯誤（HTTP %s）", tostring(status))
     end
     local books, parse_err, next_url = Gutenberg.parseResults(body, Settings:getPreferredFileTypes())
     if not books then
         return nil, parse_err
     end
     return {
-        title = "Project Gutenberg 中文館藏",
+        title = "古騰堡中文書庫",
         folders = {},
         books = books,
         next_url = next_url,
@@ -148,12 +148,12 @@ end
 function Gutenberg:resolveDownload(book)
     local id = tonumber(book.gutenberg_id)
     if not id then
-        return nil, "缺少 Project Gutenberg 書籍編號"
+        return nil, "缺少古騰堡中文書庫書籍編號"
     end
     local entry_url = string.format("%s/ebooks/%d.opds", SITE, id)
     local body, err, status = Http.getBody(entry_url)
     if not body or (status and status >= 400) or not body:find("<feed", 1, true) then
-        return nil, err or string.format("無法取得 Project Gutenberg 書籍資訊（HTTP %s）", tostring(status))
+        return nil, err or string.format("無法取得古騰堡中文書庫書籍資訊（HTTP %s）", tostring(status))
     end
     if body:find('<category [^>]*term="Sound"') then
         return nil, "此項目為有聲書，已略過"
@@ -172,7 +172,7 @@ function Gutenberg:resolveDownload(book)
             end
         end
     end
-    return nil, string.format("Project Gutenberg 未提供 %s 格式", file_type:upper())
+    return nil, string.format("古騰堡中文書庫未提供 %s 格式", file_type:upper())
 end
 
 return Gutenberg

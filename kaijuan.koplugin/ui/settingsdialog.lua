@@ -1,10 +1,7 @@
--- 開卷設定頁面：繁簡偏好、繁簡雙向搜尋、檔案格式順序、啟用書源、下載資料夾
-local UIManager = require("ui/uimanager")
-local Menu = require("ui/widget/menu")
-local InputDialog = require("ui/widget/inputdialog")
-local InfoMessage = require("ui/widget/infomessage")
+-- 開卷卡片式設定頁面：繁簡雙向搜尋、偏好字體、電子書格式、啟用書源、下載資料夾
 local Settings = require("settings.settings")
 local Sources = require("api.sources")
+local UIKit = require("ui.uikit")
 
 local SettingsDialog = {}
 
@@ -41,98 +38,165 @@ local function toggleInList(list, val)
     return out
 end
 
-local function chooseScript(on_change)
-    local menu
-    local items = {}
+local function notifyChanged(cb)
+    if type(cb) == "function" then
+        cb()
+    end
+end
+
+local function formatSummary(formats)
+    if type(formats) ~= "table" or #formats == 0 then
+        return "EPUB"
+    end
+    if #formats == 1 then
+        return formats[1]:upper()
+    end
+    return string.format("%s 等 %d 種", formats[1]:upper(), #formats)
+end
+
+local function showScriptPicker(on_changed)
+    local deps = UIKit.loadDeps()
     local current = Settings:getScript()
-    for __, key in ipairs({ "zh-hant", "zh-hans", "any" }) do
-        local label = SCRIPT_LABELS[key]
-        table.insert(items, {
-            text = (key == current and "✓ " or "　 ") .. label,
-            callback = function()
-                Settings:setScript(key)
-                UIManager:close(menu)
-                on_change()
-            end,
+    local dialog
+    local buttons = {}
+    for __, key in ipairs { "zh-hant", "zh-hans", "any" } do
+        local chosen = key
+        table.insert(buttons, {
+            {
+                text = (chosen == current and "✓ " or "　 ") .. SCRIPT_LABELS[chosen],
+                callback = function()
+                    Settings:setScript(chosen)
+                    deps.UIManager:close(dialog)
+                    notifyChanged(on_changed)
+                end,
+            },
         })
     end
-    menu = Menu:new {
-        title = "偏好字體（繁／簡）",
-        item_table = items,
+    table.insert(buttons, {
+        {
+            text = "關閉",
+            callback = function()
+                deps.UIManager:close(dialog)
+            end,
+        },
+    })
+    dialog = deps.ButtonDialog:new {
+        title = "偏好字體（繁／簡）\n維基文庫會優先回傳所選字體版本。",
+        title_align = "left",
+        buttons = buttons,
     }
-    UIManager:show(menu)
+    deps.UIManager:show(dialog)
+    return dialog
 end
 
-local function chooseFileTypes(on_change)
-    local menu
-    local function build()
+local function showFormatPicker(on_changed)
+    local deps = UIKit.loadDeps()
+    local dialog
+    local function reopen()
         local chosen = Settings:getPreferredFileTypes()
-        local items = {}
+        local buttons = {}
         for __, ft in ipairs(ALL_FORMATS) do
-            table.insert(items, {
-                text = (contains(chosen, ft) and "✓ " or "　 ") .. ft:upper(),
-                keep_menu_open = true,
-                callback = function()
-                    local next_list = toggleInList(Settings:getPreferredFileTypes(), ft)
-                    if #next_list == 0 then
-                        UIManager:show(InfoMessage:new { text = "至少需保留一種電子書格式。" })
-                        return
-                    end
-                    Settings:setPreferredFileTypes(next_list)
-                    menu:switchItemTable(nil, build())
-                    on_change()
-                end,
+            local fmt = ft
+            local label = fmt:upper()
+            if fmt == "epub" then
+                label = "EPUB（最推薦）"
+            end
+            table.insert(buttons, {
+                {
+                    text = (contains(chosen, fmt) and "✓ " or "　 ") .. label,
+                    callback = function()
+                        local next_list = toggleInList(Settings:getPreferredFileTypes(), fmt)
+                        if #next_list == 0 then
+                            deps.UIManager:show(deps.InfoMessage:new {
+                                text = "至少需保留一種電子書格式。",
+                            })
+                            return
+                        end
+                        Settings:setPreferredFileTypes(next_list)
+                        deps.UIManager:close(dialog)
+                        notifyChanged(on_changed)
+                        reopen()
+                    end,
+                },
             })
         end
-        return items
+        table.insert(buttons, {
+            {
+                text = "完成",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "偏好電子書格式（可複選）",
+            title_align = "left",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
     end
-    menu = Menu:new {
-        title = "偏好檔案格式",
-        item_table = build(),
-    }
-    UIManager:show(menu)
+    reopen()
+    return dialog
 end
 
-local function chooseSources(on_change)
-    local menu
-    local function build()
+-- 供首頁「搜尋範圍」與設定頁共用的書源勾選器
+function SettingsDialog.showSourcePicker(on_changed)
+    local deps = UIKit.loadDeps()
+    local dialog
+    local function reopen()
         local enabled = Settings:getEnabledSources()
-        local items = {}
+        local buttons = {}
         for __, sid in ipairs(Sources.allIds()) do
             local src = Sources.get(sid)
             if src then
-                table.insert(items, {
-                    text = (contains(enabled, sid) and "✓ " or "　 ") .. src.NAME,
-                    keep_menu_open = true,
-                    callback = function()
-                        local next_list = toggleInList(Settings:getEnabledSources(), sid)
-                        Settings:setEnabledSources(next_list)
-                        menu:switchItemTable(nil, build())
-                        on_change()
-                    end,
+                local info = UIKit.getSourceInfo(sid, src)
+                local mark = contains(enabled, sid) and "✓ " or "　 "
+                local source_id = sid
+                table.insert(buttons, {
+                    {
+                        text = string.format("%s%s\n%s", mark, info.display_name, info.badge),
+                        callback = function()
+                            local next_list = toggleInList(Settings:getEnabledSources(), source_id)
+                            Settings:setEnabledSources(next_list)
+                            deps.UIManager:close(dialog)
+                            notifyChanged(on_changed)
+                            reopen()
+                        end,
+                    },
                 })
             end
         end
-        return items
+        table.insert(buttons, {
+            {
+                text = "完成",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "啟用的搜尋書源（可複選）",
+            title_align = "left",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
     end
-    menu = Menu:new {
-        title = "搜尋書源",
-        item_table = build(),
-    }
-    UIManager:show(menu)
+    reopen()
+    return dialog
 end
 
-local function editDownloadDir(on_change)
+local function editDownloadDirManually(on_changed)
+    local deps = UIKit.loadDeps()
     local dialog
-    dialog = InputDialog:new {
-        title = "下載資料夾路徑",
+    dialog = deps.InputDialog:new {
+        title = "手動輸入下載資料夾路徑",
         input = Settings:getDownloadDir(),
         buttons = {
             {
                 {
                     text = "取消",
                     callback = function()
-                        UIManager:close(dialog)
+                        deps.UIManager:close(dialog)
                     end,
                 },
                 {
@@ -142,86 +206,357 @@ local function editDownloadDir(on_change)
                         local dir = dialog:getInputText()
                         local ok, err = Settings:setDownloadDir(dir)
                         if not ok then
-                            UIManager:show(InfoMessage:new { text = err })
+                            deps.UIManager:show(deps.InfoMessage:new { text = err })
                             return
                         end
-                        UIManager:close(dialog)
-                        on_change()
+                        deps.UIManager:close(dialog)
+                        notifyChanged(on_changed)
                     end,
                 },
             },
         },
     }
-    UIManager:show(dialog)
-    dialog:onShowKeyboard()
+    deps.UIManager:show(dialog)
+    if type(dialog.onShowKeyboard) == "function" then
+        dialog:onShowKeyboard()
+    end
+    return dialog
 end
 
-function SettingsDialog.show()
-    local menu
-    local function buildItems()
-        local script = Settings:getScript()
+local function showDownloadDirOptions(on_changed)
+    local deps = UIKit.loadDeps()
+    local dialog
+    local buttons = {}
+
+    if deps.PathChooser then
+        table.insert(buttons, {
+            {
+                text = "從資料夾清單選擇",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                    local chooser = deps.PathChooser:new {
+                        select_directory = true,
+                        select_file = false,
+                        path = Settings:getDownloadDir(),
+                        onConfirm = function(dir_path)
+                            local ok, err = Settings:setDownloadDir(dir_path)
+                            if not ok then
+                                deps.UIManager:show(deps.InfoMessage:new { text = err })
+                                return
+                            end
+                            notifyChanged(on_changed)
+                        end,
+                    }
+                    deps.UIManager:show(chooser)
+                end,
+            },
+        })
+    end
+
+    table.insert(buttons, {
+        {
+            text = "手動輸入資料夾路徑",
+            callback = function()
+                deps.UIManager:close(dialog)
+                editDownloadDirManually(on_changed)
+            end,
+        },
+    })
+    table.insert(buttons, {
+        {
+            text = "恢復預設資料夾",
+            callback = function()
+                deps.UIManager:close(dialog)
+                Settings:resetDownloadDir()
+                notifyChanged(on_changed)
+                deps.UIManager:show(deps.InfoMessage:new {
+                    text = "已恢復預設下載資料夾：\n" .. UIKit.shortenPath(Settings:getDownloadDir(), 42),
+                })
+            end,
+        },
+    })
+    table.insert(buttons, {
+        {
+            text = "關閉",
+            callback = function()
+                deps.UIManager:close(dialog)
+            end,
+        },
+    })
+
+    dialog = deps.ButtonDialog:new {
+        title = "下載儲存資料夾\n目前：" .. UIKit.shortenPath(Settings:getDownloadDir(), 40),
+        title_align = "left",
+        buttons = buttons,
+    }
+    deps.UIManager:show(dialog)
+    return dialog
+end
+
+local function buildSettingCard(deps, width, opts)
+    local sc = deps.sc
+    local pad_h = sc(12)
+    local pad_v = sc(10)
+    local inner_w = width - (pad_h * 2) - sc(2)
+    local gap = sc(10)
+    local btn_w = math.max(sc(110), math.floor(inner_w * 0.28))
+    local left_w = math.max(sc(140), inner_w - btn_w - gap)
+
+    local left_col = deps.VerticalGroup:new {
+        align = "left",
+        deps.TextWidget:new {
+            text = opts.title,
+            face = deps.getFace(20, true),
+            bold = true,
+            fgcolor = deps.Blitbuffer.COLOR_BLACK,
+            max_width = left_w,
+        },
+        deps.VerticalSpan:new { width = sc(3) },
+        deps.TextBoxWidget:new {
+            text = opts.desc,
+            face = deps.getFace(16, false),
+            fgcolor = deps.Blitbuffer.COLOR_BLACK,
+            width = left_w,
+            alignment = "left",
+        },
+    }
+
+    local action_btn = UIKit.createButton(deps, {
+        text = opts.button_text,
+        width = btn_w,
+        height = sc(44),
+        text_font_size = 17,
+        min_font_size = 14,
+        primary = opts.button_primary == true,
+        show_parent = opts.show_parent,
+        callback = opts.callback,
+    })
+
+    local row = deps.HorizontalGroup:new {
+        align = "center",
+        deps.LeftContainer:new {
+            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
+            left_col,
+        },
+        deps.HorizontalSpan:new { width = gap },
+        deps.RightContainer:new {
+            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
+            action_btn,
+        },
+    }
+
+    return UIKit.createTappableCard(deps, {
+        width = width,
+        child = row,
+        action_btn = action_btn,
+        on_tap = opts.callback,
+        frame_opts = {
+            padding_left = pad_h,
+            padding_right = pad_h,
+            padding_top = pad_v,
+            padding_bottom = pad_v,
+        },
+    })
+end
+
+local function buildSettingsViewClass(deps)
+    local View = deps.FocusManager:extend {
+        covers_fullscreen = true,
+        on_changed = nil,
+    }
+
+    function View:init()
+        local sw = deps.Device.screen:getWidth()
+        local sh = deps.Device.screen:getHeight()
+        self.dimen = deps.Geom:new { w = sw, h = sh }
+        self.key_events = {
+            Close = { { "Back" }, { "Escape" } },
+        }
+        self:buildLayout()
+    end
+
+    function View:changed()
+        self:refresh()
+        notifyChanged(self.on_changed)
+    end
+
+    function View:buildLayout()
+        local sc = deps.sc
+        local sw = deps.Device.screen:getWidth()
+        local sh = deps.Device.screen:getHeight()
+        self.dimen = deps.Geom:new { w = sw, h = sh }
+
+        local side_pad = sc(16)
+        local content_w = sw - (side_pad * 2)
+
+        local header_block = UIKit.createHeader(deps, {
+            content_w = content_w,
+            title = "中文書城設定",
+            subtitle = "調整搜尋偏好與下載位置",
+            show_parent = self,
+            left_button = {
+                text = "← 返回",
+                width = sc(96),
+                callback = function()
+                    self:onClose()
+                end,
+            },
+            right_buttons = {
+                {
+                    text = "關閉",
+                    width = sc(76),
+                    callback = function()
+                        self:onClose()
+                    end,
+                },
+            },
+        })
+
         local expand = Settings:getExpandZhSearch()
+        local script = Settings:getScript()
         local formats = Settings:getPreferredFileTypes()
+        local all_ids = Sources.allIds()
         local enabled = Settings:getEnabledSources()
-        local names = {}
+        local enabled_count = 0
         for __, sid in ipairs(enabled) do
-            local src = Sources.get(sid)
-            if src then
-                table.insert(names, src.NAME)
+            if Sources.get(sid) then
+                enabled_count = enabled_count + 1
             end
         end
-        return {
-            {
-                text = "偏好字體：" .. (SCRIPT_LABELS[script] or script),
-                keep_menu_open = true,
-                callback = function()
-                    chooseScript(function()
-                        menu:switchItemTable(nil, buildItems())
-                    end)
-                end,
-            },
-            {
-                text = "繁簡雙向搜尋：" .. (expand and "開啟" or "關閉"),
-                keep_menu_open = true,
+        local dir_short = UIKit.shortenPath(Settings:getDownloadDir(), 34)
+        local history_count = #Settings:getSearchHistory()
+
+        local card_gap = sc(9)
+        local cards_col = deps.VerticalGroup:new {
+            align = "center",
+            buildSettingCard(deps, content_w, {
+                title = "繁簡雙向搜尋",
+                desc = "輸入繁體或簡體，自動同時搜尋兩邊書名",
+                button_text = expand and "已開啟" or "已關閉",
+                button_primary = expand,
+                show_parent = self,
                 callback = function()
                     Settings:setExpandZhSearch(not Settings:getExpandZhSearch())
-                    menu:switchItemTable(nil, buildItems())
+                    self:changed()
                 end,
-            },
-            {
-                text = "檔案格式：" .. table.concat(formats, ", "):upper(),
-                keep_menu_open = true,
+            }),
+            deps.VerticalSpan:new { width = card_gap },
+            buildSettingCard(deps, content_w, {
+                title = "偏好字體",
+                desc = "維基文庫優先顯示繁體或簡體版本",
+                button_text = SCRIPT_LABELS[script] or script,
+                show_parent = self,
                 callback = function()
-                    chooseFileTypes(function()
-                        menu:switchItemTable(nil, buildItems())
+                    showScriptPicker(function()
+                        self:changed()
                     end)
                 end,
-            },
-            {
-                text = "啟用書源：" .. (#names > 0 and table.concat(names, "、") or "無"),
-                keep_menu_open = true,
+            }),
+            deps.VerticalSpan:new { width = card_gap },
+            buildSettingCard(deps, content_w, {
+                title = "偏好電子書格式",
+                desc = "下載時優先挑選的格式，推薦 EPUB",
+                button_text = formatSummary(formats),
+                show_parent = self,
                 callback = function()
-                    chooseSources(function()
-                        menu:switchItemTable(nil, buildItems())
+                    showFormatPicker(function()
+                        self:changed()
                     end)
                 end,
-            },
-            {
-                text = "下載資料夾：" .. Settings:getDownloadDir(),
-                keep_menu_open = true,
+            }),
+            deps.VerticalSpan:new { width = card_gap },
+            buildSettingCard(deps, content_w, {
+                title = "啟用的搜尋書源",
+                desc = "搜尋時要查詢哪些免費與私人書庫",
+                button_text = string.format("%d / %d 個", enabled_count, #all_ids),
+                show_parent = self,
                 callback = function()
-                    editDownloadDir(function()
-                        menu:switchItemTable(nil, buildItems())
+                    SettingsDialog.showSourcePicker(function()
+                        self:changed()
                     end)
                 end,
-            },
+            }),
+            deps.VerticalSpan:new { width = card_gap },
+            buildSettingCard(deps, content_w, {
+                title = "下載儲存資料夾",
+                desc = dir_short,
+                button_text = "變更",
+                show_parent = self,
+                callback = function()
+                    showDownloadDirOptions(function()
+                        self:changed()
+                    end)
+                end,
+            }),
         }
+
+        local bottom_area = deps.VerticalGroup:new {
+            align = "center",
+            deps.LineWidget:new {
+                dimen = deps.Geom:new { w = content_w, h = sc(1) },
+                background = deps.Blitbuffer.COLOR_DARK_GRAY,
+            },
+            deps.VerticalSpan:new { width = sc(10) },
+            UIKit.createButton(deps, {
+                text = string.format("清除最近搜尋紀錄 (%d)", history_count),
+                width = content_w,
+                height = sc(46),
+                text_font_size = 18,
+                min_font_size = 15,
+                enabled = (history_count > 0),
+                show_parent = self,
+                callback = function()
+                    Settings:clearSearchHistory()
+                    self:changed()
+                    deps.UIManager:show(deps.InfoMessage:new {
+                        text = "已清除最近搜尋紀錄。",
+                        timeout = 2,
+                    })
+                end,
+            }),
+            deps.VerticalSpan:new { width = sc(12) },
+        }
+
+        local main_col = deps.VerticalGroup:new {
+            align = "center",
+            header_block,
+            deps.VerticalSpan:new { width = sc(12) },
+            cards_col,
+        }
+
+        self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, bottom_area)
     end
-    menu = Menu:new {
-        title = "開卷設定",
-        item_table = buildItems(),
-    }
-    UIManager:show(menu)
+
+    function View:refresh()
+        self:buildLayout()
+        deps.UIManager:setDirty(self, "ui")
+    end
+
+    function View:onClose()
+        deps.UIManager:close(self)
+        return true
+    end
+
+    function View:onShow()
+        deps.UIManager:setDirty(self, "ui")
+        return true
+    end
+
+    function View:onCloseWidget()
+        deps.UIManager:setDirty(nil, "ui")
+    end
+
+    return View
 end
+
+function SettingsDialog.show(on_changed)
+    local deps = UIKit.loadDeps()
+    local View = buildSettingsViewClass(deps)
+    local view = View:new { on_changed = on_changed }
+    deps.UIManager:show(view)
+    return view
+end
+
+SettingsDialog._buildSettingsViewClass = buildSettingsViewClass
 
 return SettingsDialog

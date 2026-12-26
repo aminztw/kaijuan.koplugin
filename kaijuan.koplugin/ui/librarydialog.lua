@@ -1,35 +1,32 @@
--- 自訂 OPDS 書庫管理 UI（新增、瀏覽、刪除）
-local UIManager = require("ui/uimanager")
-local Menu = require("ui/widget/menu")
-local MultiInputDialog = require("ui/widget/multiinputdialog")
-local ConfirmBox = require("ui/widget/confirmbox")
-local InfoMessage = require("ui/widget/infomessage")
+-- 自訂 OPDS 私人書庫管理對話框（新增探測、安全管理與移除確認）
 local Settings = require("settings.settings")
 local Libraries = require("api.libraries")
 local OpdsSource = require("api.opds")
 local Sources = require("api.sources")
+local UIKit = require("ui.uikit")
 
 local LibraryDialog = {}
 
 function LibraryDialog.showAdd(on_done)
+    local deps = UIKit.loadDeps()
     local dialog
-    dialog = MultiInputDialog:new {
-        title = "新增 OPDS 書庫",
+    dialog = deps.MultiInputDialog:new {
+        title = "新增私人書庫（OPDS）",
         fields = {
             {
-                hint = "OPDS 網址（例如 http://192.168.1.10:8080/opds）",
+                hint = "書庫網址（例如 http://192.168.1.10:8080/opds）",
                 input_type = "string",
             },
             {
-                hint = "自訂名稱（可留空，自動讀取）",
+                hint = "書庫名稱（可留空，會自動抓取）",
                 input_type = "string",
             },
             {
-                hint = "帳號（選填）",
+                hint = "帳號（書庫需要登入再填）",
                 input_type = "string",
             },
             {
-                hint = "密碼（選填）",
+                hint = "密碼（書庫需要登入再填）",
                 input_type = "string",
                 text_type = "password",
             },
@@ -39,11 +36,11 @@ function LibraryDialog.showAdd(on_done)
                 {
                     text = "取消",
                     callback = function()
-                        UIManager:close(dialog)
+                        deps.UIManager:close(dialog)
                     end,
                 },
                 {
-                    text = "探測並加入",
+                    text = "連線並加入",
                     is_enter_default = true,
                     callback = function()
                         local fields = dialog:getFields()
@@ -53,82 +50,162 @@ function LibraryDialog.showAdd(on_done)
                         local password = fields[4] or ""
                         local login = username ~= "" and { username = username, password = password } or nil
 
-                        local found, err = OpdsSource.discover(url, login)
-                        if not found then
-                            UIManager:show(InfoMessage:new {
-                                text = "無法加入書庫：" .. tostring(err),
-                            })
-                            return
-                        end
-                        local added, add_err = Libraries.add(found, login, custom_name)
-                        if not added then
-                            UIManager:show(InfoMessage:new {
-                                text = "儲存失敗：" .. tostring(add_err),
-                            })
-                            return
-                        end
-                        UIManager:close(dialog)
-                        UIManager:show(InfoMessage:new {
-                            text = string.format("已新增書庫：%s（%s）", added.name, added.kind),
-                            timeout = 3,
+                        UIKit.runAsyncTask(deps, {
+                            message = "正在連線探測書庫…\n請稍候",
+                            work = function()
+                                return OpdsSource.discover(url, login)
+                            end,
+                            on_done = function(completed, found, err)
+                                if not completed then
+                                    deps.UIManager:show(deps.InfoMessage:new {
+                                        text = "已取消連線探測。",
+                                        timeout = 2,
+                                    })
+                                    return
+                                end
+                                if not found then
+                                    deps.UIManager:show(deps.InfoMessage:new {
+                                        text = "無法加入書庫：\n" .. UIKit.friendlyError(err),
+                                    })
+                                    return
+                                end
+                                local added, add_err = Libraries.add(found, login, custom_name)
+                                if not added then
+                                    deps.UIManager:show(deps.InfoMessage:new {
+                                        text = "儲存失敗：\n" .. tostring(add_err),
+                                    })
+                                    return
+                                end
+                                deps.UIManager:close(dialog)
+                                deps.UIManager:show(deps.InfoMessage:new {
+                                    text = string.format(
+                                        "已成功加入《%s》！\n現在可以直接逛書庫，搜尋時也會一起找。",
+                                        added.name
+                                    ),
+                                    timeout = 4,
+                                })
+                                if type(on_done) == "function" then
+                                    on_done(added)
+                                end
+                            end,
                         })
-                        if on_done then
-                            on_done()
-                        end
                     end,
                 },
             },
         },
     }
-    UIManager:show(dialog)
-    dialog:onShowKeyboard()
+    deps.UIManager:show(dialog)
+    if type(dialog.onShowKeyboard) == "function" then
+        dialog:onShowKeyboard()
+    end
+    return dialog
 end
 
-function LibraryDialog.show(on_browse)
-    local menu
-    local function buildItems()
-        local items = {
+-- 單一書庫安全管理視窗（取代舊版誤按取消即刪除的 ConfirmBox）
+function LibraryDialog.showManageLibrary(lib, on_browse, on_changed)
+    local deps = UIKit.loadDeps()
+    local dialog
+    dialog = deps.ButtonDialog:new {
+        title = string.format("書庫：%s\n%s", lib.name, UIKit.shortenPath(lib.url, 42)),
+        title_align = "left",
+        buttons = {
             {
-                text = "＋ 新增 OPDS 書庫…",
-                keep_menu_open = true,
-                callback = function()
-                    LibraryDialog.showAdd(function()
-                        menu:switchItemTable(nil, buildItems())
-                    end)
-                end,
+                {
+                    text = "前往逛書庫",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        local src = Sources.get(Libraries.sourceId(lib))
+                        if src and type(on_browse) == "function" then
+                            on_browse(src, lib.url)
+                        end
+                    end,
+                },
+            },
+            {
+                {
+                    text = "移除此書庫",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        deps.UIManager:show(deps.ConfirmBox:new {
+                            text = string.format(
+                                "確定要移除私人書庫《%s》嗎？\n（只會從我的書庫清單移除，不會刪除書庫裡的任何檔案）",
+                                lib.name
+                            ),
+                            ok_text = "確認移除",
+                            cancel_text = "取消",
+                            ok_callback = function()
+                                Libraries.remove(lib.id)
+                                if type(on_changed) == "function" then
+                                    on_changed()
+                                end
+                            end,
+                        })
+                    end,
+                },
+            },
+            {
+                {
+                    text = "關閉",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                    end,
+                },
+            },
+        },
+    }
+    deps.UIManager:show(dialog)
+    return dialog
+end
+
+-- 向後相容的彈窗清單入口
+function LibraryDialog.show(on_browse)
+    local deps = UIKit.loadDeps()
+    local dialog
+    local function openList()
+        local buttons = {
+            {
+                {
+                    text = "＋ 新增私人書庫（OPDS）",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        LibraryDialog.showAdd(function()
+                            openList()
+                        end)
+                    end,
+                },
             },
         }
         for __, lib in ipairs(Settings:getLibraries()) do
-            table.insert(items, {
-                text = string.format("%s（%s）", lib.name, lib.url),
-                keep_menu_open = true,
-                callback = function()
-                    UIManager:show(ConfirmBox:new {
-                        text = string.format("書庫：%s\n網址：%s", lib.name, lib.url),
-                        ok_text = "瀏覽書庫",
-                        cancel_text = "移除書庫",
-                        ok_callback = function()
-                            local src = Sources.get(Libraries.sourceId(lib))
-                            if src and on_browse then
-                                UIManager:close(menu)
-                                on_browse(src, lib.url)
-                            end
-                        end,
-                        cancel_callback = function()
-                            Libraries.remove(lib.id)
-                            menu:switchItemTable(nil, buildItems())
-                        end,
-                    })
-                end,
+            local entry = lib
+            table.insert(buttons, {
+                {
+                    text = string.format("%s（%s）", entry.name, UIKit.shortenPath(entry.url, 28)),
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        LibraryDialog.showManageLibrary(entry, on_browse, function()
+                            openList()
+                        end)
+                    end,
+                },
             })
         end
-        return items
+        table.insert(buttons, {
+            {
+                text = "關閉",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "管理私人書庫（OPDS）",
+            title_align = "center",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
     end
-    menu = Menu:new {
-        title = "管理 OPDS 書庫",
-        item_table = buildItems(),
-    }
-    UIManager:show(menu)
+    openList()
+    return dialog
 end
 
 return LibraryDialog

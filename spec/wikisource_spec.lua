@@ -61,4 +61,62 @@ describe("Wikisource", function()
         assert.equals("道德經", books[1].display_title)
         assert.equals("老子", books[1].authors)
     end)
+
+    it("enables categorized browsing with classics and live category pagination", function()
+        assert.is_true(Wikisource.CAN_BROWSE)
+
+        local root, rerr = Wikisource:browse()
+        assert.is_nil(rerr)
+        assert.equals(6, #root.folders)
+        assert.equals("wikisource:classics", root.folders[1].url)
+        assert.equals("必讀古典名著", root.folders[1].title)
+        assert.equals("古典小說", root.folders[2].title)
+        assert.equals("諸子百家", root.folders[6].title)
+
+        local classics, cerr = Wikisource:browse("wikisource:classics")
+        assert.is_nil(cerr)
+        assert.equals("維基文庫 · 必讀古典名著", classics.title)
+        assert.equals(20, #classics.books)
+        assert.is_string(classics.books[1].page_title)
+        assert.is_string(classics.books[1].authors)
+
+        local cat_json = '{"continue":{"cmcontinue":"page|123"},"query":{"categorymembers":['
+            .. '{"pageid":10,"title":"三國演義"},'
+            .. '{"pageid":11,"title":"全唐詩/卷517"},'
+            .. '{"pageid":12,"title":"某書 (消歧義)"}'
+            .. "]}}"
+        local parsed, perr, next_cont = Wikisource.parseCategoryResults(cat_json, "epub")
+        assert.is_nil(perr)
+        assert.equals(1, #parsed)
+        assert.equals("三國演義", parsed[1].display_title)
+        assert.equals("page|123", next_cont)
+
+        Settings:setScript("zh-hant")
+        Wikisource.clearCache()
+        local cat_hits = 0
+        Http.setHandler(function(url)
+            cat_hits = cat_hits + 1
+            assert.matches("list=categorymembers", url)
+            assert.matches("variant=zh%-hant", url)
+            return cat_json, nil, 200
+        end)
+        local page_data, berr = Wikisource:browse("wikisource:cat:Category:章回小說")
+        assert.is_nil(berr)
+        assert.equals(1, #page_data.books)
+        assert.equals("wikisource:cat:Category:章回小說|cont:page|123", page_data.next_url)
+        assert.equals(1, cat_hits)
+
+        -- 5 分鐘內重複瀏覽相同分類會命中快取，不再打 API
+        local cached_data = Wikisource:browse("wikisource:cat:Category:章回小說")
+        assert.equals(1, #cached_data.books)
+        assert.equals(1, cat_hits)
+
+        Wikisource.clearCache()
+        Wikisource:browse("wikisource:cat:Category:章回小說")
+        assert.equals(2, cat_hits)
+
+        local bad, bad_err = Wikisource:browse("wikisource:invalid")
+        assert.is_nil(bad)
+        assert.is_not_nil(bad_err)
+    end)
 end)

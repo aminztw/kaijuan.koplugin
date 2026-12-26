@@ -6,7 +6,7 @@ local StringUtil = require("util.stringutil")
 local Settings = {}
 
 local DEFAULT_FILE_TYPES = { "epub", "mobi", "pdf", "txt" }
-local DEFAULT_SOURCES = { "wikisource", "gutenberg", "archive" }
+local DEFAULT_SOURCES = { "epubtw", "wikisource", "gutenberg", "archive" }
 
 local instance = nil
 local settings_path = nil
@@ -97,6 +97,10 @@ function Settings:setPreferredFileTypes(file_types)
 end
 
 -- 下載儲存資料夾
+function Settings:getDefaultDownloadDir()
+    return defaultDownloadDir()
+end
+
 function Settings:getDownloadDir()
     local dir = getStore():readSetting("download_dir")
     if StringUtil.assertValidString(dir) then
@@ -112,6 +116,62 @@ function Settings:setDownloadDir(dir)
     getStore():saveSetting("download_dir", dir)
     self:save()
     return true
+end
+
+function Settings:resetDownloadDir()
+    getStore():saveSetting("download_dir", nil)
+    self:save()
+end
+
+-- 是否已看過新手歡迎提示橫幅
+function Settings:isWelcomeSeen()
+    return getStore():readSetting("welcome_seen") == true
+end
+
+function Settings:setWelcomeSeen(seen)
+    getStore():saveSetting("welcome_seen", seen == true)
+    self:save()
+end
+
+-- 最近搜尋紀錄（最多保留 8 筆，最新在最前，自動去重）
+local MAX_SEARCH_HISTORY = 8
+
+function Settings:getSearchHistory()
+    local saved = getStore():readSetting("search_history")
+    if type(saved) ~= "table" then
+        return {}
+    end
+    local out = {}
+    for __, item in ipairs(saved) do
+        if type(item) == "string" then
+            local trimmed = StringUtil.trim(item)
+            if trimmed ~= "" then
+                table.insert(out, trimmed)
+            end
+        end
+    end
+    return out
+end
+
+function Settings:addSearchHistory(query)
+    local trimmed = StringUtil.trim(query or "")
+    if trimmed == "" then
+        return
+    end
+    local history = {}
+    table.insert(history, trimmed)
+    for __, item in ipairs(self:getSearchHistory()) do
+        if item ~= trimmed and #history < MAX_SEARCH_HISTORY then
+            table.insert(history, item)
+        end
+    end
+    getStore():saveSetting("search_history", history)
+    self:save()
+end
+
+function Settings:clearSearchHistory()
+    getStore():saveSetting("search_history", {})
+    self:save()
 end
 
 -- 啟用搜尋的書源 ID 列表

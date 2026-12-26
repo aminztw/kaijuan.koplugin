@@ -1,36 +1,26 @@
--- 開卷主選單：搜尋、瀏覽書架、管理 OPDS 書庫、設定
-local UIManager = require("ui/uimanager")
-local Menu = require("ui/widget/menu")
-local SearchDialog = require("ui/searchdialog")
-local BrowserView = require("ui/browserview")
-local LibraryDialog = require("ui/librarydialog")
-local SettingsDialog = require("ui/settingsdialog")
-local Sources = require("api.sources")
+-- 開卷選單入口：直開全螢幕主畫面，並保留舊有函式以相容呼叫
+local HomeView = require("ui.homeview")
+local SearchDialog = require("ui.searchdialog")
+local SettingsDialog = require("ui.settingsdialog")
 
 local MainMenu = {}
 
+function MainMenu.openHome(on_open_book, opts)
+    return HomeView.show(on_open_book, opts)
+end
+
 function MainMenu.showBrowseShelf(on_open_book)
-    local items = {}
-    for __, sid in ipairs(Sources.allIds()) do
-        local src = Sources.get(sid)
-        if src and src.CAN_BROWSE then
-            table.insert(items, {
-                text = src.NAME,
-                callback = function()
-                    BrowserView.browseSource(src, nil, on_open_book)
-                end,
-            })
-        end
-    end
-    local menu = Menu:new {
-        title = "瀏覽中文書架",
-        item_table = items,
-    }
-    UIManager:show(menu)
+    return HomeView.show(on_open_book, { initial_tab = "browse" })
 end
 
 function MainMenu.subMenuItems(on_open_book)
     return {
+        {
+            text = "開啟中文書城",
+            callback = function()
+                MainMenu.openHome(on_open_book)
+            end,
+        },
         {
             text = "搜尋中文書",
             callback = function()
@@ -46,9 +36,7 @@ function MainMenu.subMenuItems(on_open_book)
         {
             text = "管理 OPDS 書庫",
             callback = function()
-                LibraryDialog.show(function(src, url)
-                    BrowserView.browseSource(src, url, on_open_book)
-                end)
+                HomeView.show(on_open_book, { initial_tab = "libraries" })
             end,
         },
         {

@@ -57,4 +57,22 @@ function Book.path(book, folder)
     return dir .. "/" .. Book.fileName(book)
 end
 
+-- 檢查下載資料夾中是否已有非空同名書檔；有則回傳完整路徑，否則回傳 nil
+function Book.existingPath(book, folder)
+    if type(book) ~= "table" then
+        return nil
+    end
+    local path = Book.path(book, folder)
+    local f = io.open(path, "rb")
+    if not f then
+        return nil
+    end
+    local size = f:seek("end") or 0
+    f:close()
+    if size > 0 then
+        return path
+    end
+    return nil
+end
+
 return Book

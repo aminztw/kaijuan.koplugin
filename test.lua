@@ -169,12 +169,14 @@ local spec_files = {
     "spec/zhutil_spec.lua",
     "spec/opdsfeed_spec.lua",
     "spec/filecheck_spec.lua",
+    "spec/epubtw_spec.lua",
     "spec/wikisource_spec.lua",
     "spec/gutenberg_spec.lua",
     "spec/archive_spec.lua",
     "spec/opds_spec.lua",
     "spec/multisearch_spec.lua",
     "spec/settings_spec.lua",
+    "spec/ui_spec.lua",
 }
 
 for __, file in ipairs(spec_files) do

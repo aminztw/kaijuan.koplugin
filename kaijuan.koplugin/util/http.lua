@@ -4,7 +4,7 @@ local FileCheck = require("util.filecheck")
 
 local Http = {}
 
-Http.USER_AGENT = "KaiJuan.koplugin/0.1 (KOReader)"
+Http.USER_AGENT = "KaiJuan.koplugin/0.1 (KOReader; https://github.com/arming/KaiJuan.koplugin)"
 Http.DEFAULT_TIMEOUT = 20
 
 local custom_handler = nil
@@ -67,6 +67,23 @@ local function writeCurlConfig(url, opts, output_path)
     return cfg_path
 end
 
+-- 透過 PID 檔安全終止背景 curl 子程序，並清除暫存 PID 檔
+function Http.killPidFile(pid_file)
+    if type(pid_file) ~= "string" or pid_file == "" then
+        return
+    end
+    local f = io.open(pid_file, "rb")
+    if f then
+        local content = f:read(64) or ""
+        f:close()
+        local pid = content:match("(%d+)")
+        if pid then
+            os.execute("kill -TERM " .. pid .. " 2>/dev/null")
+        end
+    end
+    os.remove(pid_file)
+end
+
 local function requestWithCurl(url, opts, output_path)
     local body_file = output_path or os.tmpname()
     local cfg_path, cfg_err = writeCurlConfig(url, opts, body_file)
@@ -77,17 +94,29 @@ local function requestWithCurl(url, opts, output_path)
         return nil, cfg_err, nil, url
     end
 
-    local cmd = string.format(
+    local curl_cmd = string.format(
         "curl -K %s -w %s 2>/dev/null",
         shellQuote(cfg_path),
         shellQuote("\n%{http_code}\t%{url_effective}")
     )
+    local pid_file = (type(opts.pid_file) == "string" and opts.pid_file ~= "") and opts.pid_file or nil
+    local cmd = curl_cmd
+    if pid_file then
+        cmd = string.format(
+            "(%s & pid=$!; echo $pid > %s; wait $pid)",
+            curl_cmd,
+            shellQuote(pid_file)
+        )
+    end
     local pipe = io.popen(cmd, "r")
     local meta = pipe and pipe:read("*a") or ""
     if pipe then
         pipe:close()
     end
     os.remove(cfg_path)
+    if pid_file then
+        os.remove(pid_file)
+    end
 
     local code_str, final_url = meta:match("(%d%d%d)\t([^\r\n]*)")
     local status = tonumber(code_str)
@@ -199,7 +228,9 @@ function Http.download(url, dest_path, opts)
     if not StringUtil.isSafeUrl(url) then
         return nil, "無效的下載網址"
     end
-    local part_path = dest_path .. ".part"
+    local part_path = (type(opts.part_path) == "string" and opts.part_path ~= "")
+            and opts.part_path
+        or (dest_path .. ".part")
     os.remove(part_path)
 
     local ok, err, status

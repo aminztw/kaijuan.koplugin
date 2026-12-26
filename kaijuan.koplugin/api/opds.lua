@@ -74,16 +74,32 @@ local function acquisitionFileType(acq)
     return ext and ext:lower() or "epub"
 end
 
+local INDIRECT_MIME_TYPES = {
+    ["text/html"] = true,
+    ["application/xhtml+xml"] = true,
+}
+
 function OpdsSource:pickAcquisition(acquisitions)
     local by_type = {}
     local first
+    local first_indirect
     for __, acq in ipairs(acquisitions or {}) do
         if StringUtil.isSafeUrl(acq.url) then
-            local ft = acquisitionFileType(acq)
-            if not by_type[ft] then
-                by_type[ft] = { url = acq.url, file_type = ft, bytes = acq.length }
+            local mime = ((acq.type or ""):match("^[^;%s]+") or ""):lower()
+            if INDIRECT_MIME_TYPES[mime] then
+                first_indirect = first_indirect or {
+                    url = acq.url,
+                    file_type = "epub",
+                    is_indirect = true,
+                    indirect_title = acq.title,
+                }
+            else
+                local ft = acquisitionFileType(acq)
+                if not by_type[ft] then
+                    by_type[ft] = { url = acq.url, file_type = ft, bytes = acq.length }
+                end
+                first = first or by_type[ft]
             end
-            first = first or by_type[ft]
         end
     end
     for __, preferred in ipairs(Settings:getPreferredFileTypes()) do
@@ -91,7 +107,7 @@ function OpdsSource:pickAcquisition(acquisitions)
             return by_type[preferred]
         end
     end
-    return first
+    return first or first_indirect
 end
 
 function OpdsSource:parseFeed(body, base_url)
@@ -127,10 +143,14 @@ function OpdsSource:parseFeed(body, base_url)
                     title = entry.title,
                     authors = #entry.authors > 0 and table.concat(entry.authors, ", ") or nil,
                     year = (year and year >= 1000) and tostring(year) or nil,
+                    description = entry.summary,
                     file_type = chosen.file_type,
                     file_size = Book.formatSize(chosen.bytes),
                     bytes = chosen.bytes,
-                    download_url = chosen.url,
+                    download_url = (not chosen.is_indirect) and chosen.url or nil,
+                    is_indirect = chosen.is_indirect == true or nil,
+                    indirect_url = chosen.is_indirect and chosen.url or nil,
+                    indirect_title = chosen.is_indirect and chosen.indirect_title or nil,
                     image_url = entry.thumbnail or entry.image,
                 }, id)
             )
@@ -217,6 +237,9 @@ function OpdsSource:search(query, page)
 end
 
 function OpdsSource:resolveDownload(book)
+    if book and book.is_indirect then
+        return nil, "此書需前往外部網頁取得：" .. tostring(book.indirect_url or "")
+    end
     if not StringUtil.isSafeUrl(book.download_url) then
         return nil, "缺少有效的下載連結"
     end

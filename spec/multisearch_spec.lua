@@ -52,4 +52,45 @@ describe("MultiSearch", function()
         assert.equals("連線逾時", res.errors[1].error)
         assert.equals(2, res.next_pages.mock_ok.page)
     end)
+
+    it("tags folders with source_id and supports deterministic loadMore pagination", function()
+        local calls = {}
+        Sources.registerDynamic("mock_opds", {
+            ID = "mock_opds",
+            NAME = "Mock OPDS",
+            search = function(__, q, page)
+                table.insert(calls, q .. ":" .. tostring(page))
+                if page == 1 then
+                    return {
+                        { id = "b1", source = "mock_opds", title = "紅樓夢", display_title = "紅樓夢" },
+                    },
+                        nil,
+                        2,
+                        {
+                            { id = "f1", title = "古典文學", url = "http://example.test/opds/classics" },
+                        }
+                end
+                return {
+                    { id = "b1", source = "mock_opds", title = "紅樓夢", display_title = "紅樓夢" },
+                    { id = "b2", source = "mock_opds", title = "紅樓夢續", display_title = "紅樓夢續" },
+                },
+                    nil,
+                    nil,
+                    {}
+            end,
+        })
+
+        local first = MultiSearch.search("紅樓夢", {
+            sources = { "mock_opds" },
+            expand_zh = false,
+        })
+        assert.equals(1, #first.folders)
+        assert.equals("mock_opds", first.folders[1].source_id)
+        assert.equals(2, first.next_pages.mock_opds.page)
+
+        local more = MultiSearch.loadMore(first.next_pages)
+        assert.same({ "紅樓夢:1", "紅樓夢:2" }, calls)
+        assert.equals(2, #more.books)
+        assert.is_nil(more.next_pages.mock_opds)
+    end)
 end)

@@ -8,12 +8,45 @@ local Settings = require("settings.settings")
 
 local Archive = Source:extend {
     ID = "archive",
-    NAME = "Internet Archive",
-    CAN_BROWSE = false,
+    NAME = "公開數位圖書館",
+    CAN_BROWSE = true,
 }
 
 local SITE = "https://archive.org"
 local RESULTS_PER_PAGE = 30
+
+Archive.BROWSE_CATEGORIES = {
+    {
+        id = "popular",
+        title = "熱門公開中文書",
+        summary = "依下載次數排序的免費免借閱中文公開文本",
+        filter = nil,
+    },
+    {
+        id = "literature",
+        title = "古典文學與小說",
+        summary = "中文詩詞、古典文學與小說館藏",
+        filter = 'subject:("Chinese fiction" OR "Chinese literature" OR "Chinese poetry")',
+    },
+    {
+        id = "history",
+        title = "中國歷史與古籍",
+        summary = "中國歷史典籍與史料文獻",
+        filter = 'subject:("China -- History" OR "Chinese history")',
+    },
+    {
+        id = "philosophy",
+        title = "哲學與思想",
+        summary = "儒家、道家、佛典與中國哲學著作",
+        filter = 'subject:("Philosophy, Chinese" OR "Confucianism" OR "Taoism" OR "Buddhism")',
+    },
+    {
+        id = "taiwan",
+        title = "臺灣文獻",
+        summary = "與臺灣相關之公開中文書籍與史料",
+        filter = '(subject:("Taiwan" OR "Formosa") OR title:("臺灣" OR "台灣"))',
+    },
+}
 
 local FORMATS = {
     epub = { "EPUB" },
@@ -118,7 +151,7 @@ function Archive.parseResults(body, page, file_types)
     local ok, data = pcall(JSON.decode, body)
     local response = ok and type(data) == "table" and data.response
     if type(response) ~= "table" or type(response.docs) ~= "table" then
-        return nil, "無法解析 Internet Archive 回應"
+        return nil, "無法解析公開數位圖書館回應"
     end
 
     local books = {}
@@ -191,29 +224,121 @@ function Archive:search(query, page)
     local url = Archive.buildSearchUrl(query, page, file_types)
     local body, err, status = Http.getBody(url)
     if not body or (status and status >= 400) then
-        return nil, err or string.format("Internet Archive 回應錯誤（HTTP %s）", tostring(status))
+        return nil, err or string.format("公開數位圖書館回應錯誤（HTTP %s）", tostring(status))
     end
     return Archive.parseResults(body, page, file_types)
+end
+
+local function findBrowseCategory(category_id)
+    for __, cat in ipairs(Archive.BROWSE_CATEGORIES) do
+        if cat.id == category_id then
+            return cat
+        end
+    end
+    return nil
+end
+
+function Archive.buildCategoryQuery(category_id, file_types)
+    local cat = findBrowseCategory(category_id)
+    local clauses = {
+        "mediatype:texts",
+        "NOT access-restricted-item:true",
+        'language:("chi" OR "zho" OR "Chinese")',
+        "format:(" .. table.concat(formatTerms(file_types), " OR ") .. ")",
+    }
+    if cat and cat.filter then
+        table.insert(clauses, cat.filter)
+    end
+    return table.concat(clauses, " AND ")
+end
+
+function Archive.buildCategoryUrl(category_id, page, file_types)
+    page = page or 1
+    local q = Archive.buildCategoryQuery(category_id, file_types)
+    local params = {
+        "q=" .. StringUtil.urlEncode(q),
+        "fl%5B%5D=identifier",
+        "fl%5B%5D=title",
+        "fl%5B%5D=creator",
+        "fl%5B%5D=year",
+        "fl%5B%5D=language",
+        "fl%5B%5D=format",
+        "sort%5B%5D=downloads%20desc",
+        "rows=" .. tostring(RESULTS_PER_PAGE),
+        "page=" .. tostring(page),
+        "output=json",
+    }
+    return SITE .. "/advancedsearch.php?" .. table.concat(params, "&")
+end
+
+function Archive:browse(url)
+    if not url or url == "" then
+        local folders = {}
+        for __, cat in ipairs(Archive.BROWSE_CATEGORIES) do
+            table.insert(folders, {
+                id = "ia_cat_" .. cat.id,
+                title = cat.title,
+                summary = cat.summary,
+                url = "archive:cat:" .. cat.id .. ":1",
+                is_folder = true,
+            })
+        end
+        return {
+            title = "公開數位圖書館中文書架",
+            folders = folders,
+            books = {},
+            next_url = nil,
+        },
+            nil
+    end
+
+    local cat_id, page_str = url:match("^archive:cat:([%w_%-]+):(%d+)$")
+    local cat = cat_id and findBrowseCategory(cat_id)
+    local page = tonumber(page_str)
+    if not cat or not page or page < 1 then
+        return nil, "無效的公開數位圖書館書架路徑"
+    end
+
+    local file_types = Settings:getPreferredFileTypes()
+    local api_url = Archive.buildCategoryUrl(cat_id, page, file_types)
+    local body, err, status = Http.getBody(api_url)
+    if not body or (status and status >= 400) then
+        return nil, err or string.format("公開數位圖書館回應錯誤（HTTP %s）", tostring(status))
+    end
+
+    local books, parse_err, next_page = Archive.parseResults(body, page, file_types)
+    if not books then
+        return nil, parse_err
+    end
+
+    local next_url = next_page and ("archive:cat:" .. cat_id .. ":" .. tostring(next_page)) or nil
+    return {
+        title = "公開數位圖書館 · " .. cat.title,
+        folders = {},
+        books = books,
+        next_url = next_url,
+    },
+        nil
 end
 
 function Archive:resolveDownload(book)
     local identifier = book.identifier
     if not StringUtil.assertValidString(identifier) then
-        return nil, "缺少 Internet Archive 館藏識別碼"
+        return nil, "缺少公開數位圖書館館藏識別碼"
     end
     local meta_url = string.format("%s/metadata/%s/files", SITE, identifier)
     local body, err, status = Http.getBody(meta_url)
     if not body or (status and status >= 400) then
-        return nil, err or string.format("無法取得 Internet Archive 檔案清單（HTTP %s）", tostring(status))
+        return nil, err or string.format("無法取得公開數位圖書館檔案清單（HTTP %s）", tostring(status))
     end
     local ok, data = pcall(JSON.decode, body)
     if not ok or type(data) ~= "table" then
-        return nil, "無法解析 Internet Archive 檔案清單"
+        return nil, "無法解析公開數位圖書館檔案清單"
     end
     local file_type = book.file_type or "pdf"
     local file = Archive.pickFile(data.result, file_type)
     if not file then
-        return nil, string.format("Internet Archive 目前無可下載的 %s 檔案", file_type:upper())
+        return nil, string.format("公開數位圖書館目前無可下載的 %s 檔案", file_type:upper())
     end
     local url = string.format("%s/download/%s/%s", SITE, identifier, encodePath(file.name))
     return url, nil, {
