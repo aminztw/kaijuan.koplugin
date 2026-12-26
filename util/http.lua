@@ -4,7 +4,7 @@ local FileCheck = require("kaijuan.util.filecheck")
 
 local Http = {}
 
-Http.USER_AGENT = "kaijuan.koplugin/0.1 (KOReader; https://github.com/arming/kaijuan.koplugin)"
+Http.USER_AGENT = "kaijuan.koplugin/0.1 (KOReader; https://github.com/aminztw/kaijuan.koplugin)"
 Http.DEFAULT_TIMEOUT = 20
 
 local custom_handler = nil
