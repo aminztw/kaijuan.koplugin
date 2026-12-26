@@ -1,60 +1,40 @@
+<div align="center">
+
 # kaijuan.koplugin — Chinese Ebook Catalog
 
-[繁體中文](README.md) | English
+Search, browse, and download legal Chinese ebooks directly on Kindle, Kobo, or Android e-readers over Wi-Fi, with four built-in free catalogs, custom OPDS libraries, and bidirectional Traditional/Simplified search.
 
-![KOReader Plugin](https://img.shields.io/badge/KOReader-Plugin-2ea44f)
-![Devices](https://img.shields.io/badge/Devices-Kindle%20%7C%20Kobo%20%7C%20Android-blue)
-![License](https://img.shields.io/badge/License-MIT-lightgrey)
+[![Release](https://img.shields.io/github/v/release/aminztw/kaijuan.koplugin?label=Release&style=flat-square&color=2f363d)](https://github.com/aminztw/kaijuan.koplugin/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Kindle%20%7C%20Kobo%20%7C%20Android-586069?style=flat-square)](#install)
+[![License](https://img.shields.io/badge/License-MIT-586069?style=flat-square)](LICENSE)
 
-**Search, browse, and download legal Chinese ebooks directly on Kindle, Kobo, or Android e-readers over Wi-Fi—no hunting for files or transferring over USB.**
+[⬇️ Download Latest](https://github.com/aminztw/kaijuan.koplugin/releases/latest/download/kaijuan.koplugin.zip) · [🚀 Quick Install](#install) · [⭐ Key Features](#features) · [📚 Sources](#sources) · [❓ FAQ](#faq) · [📝 Changelog](CHANGELOG.md) · [🛠️ Development](DEVELOPMENT.md) · [🌐 繁體中文](README.md)
 
-Includes four built-in free Chinese ebook catalogs (**epub.tw / 寶島書庫**, **Chinese Wikisource**, **Project Gutenberg Chinese**, and **Internet Archive Public Chinese**) plus custom **Calibre / Calibre-Web / Kavita / Komga** OPDS libraries. Designed with a high-contrast, large-text E-Ink card UI, bidirectional Traditional/Simplified search, already-downloaded detection, free-space checks, and tap-to-cancel downloads.
+</div>
 
-[Features](#features) · [Sources](#sources) · [Install](#install) · [Quick Start](#usage) · [FAQ](#faq) · [Related Plugins](#related) · [Development](DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
+---
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="260" alt="Home search screen" /><br /><sub>Search home (quick picks &amp; scope toggle)</sub></td>
-    <td align="center"><img src="docs/screenshots/browse.png" width="260" alt="Browse shelves screen" /><br /><sub>Browse shelves (all 4 built-in sources on 1 page)</sub></td>
-    <td align="center"><img src="docs/screenshots/guide.png" width="260" alt="Beginner guide" /><br /><sub>Built-in 4-page beginner guide</sub></td>
-  </tr>
-</table>
+| <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/guide.png" width="240" alt="Beginner guide" /> |
+| :---: | :---: | :---: |
+| **Search Home**<br />Quick picks &amp; scope toggle | **Browse Shelves**<br />All 4 built-in sources on 1 page | **Beginner Guide**<br />Built-in 4-page walkthrough |
 
 <a id="features"></a>
-## 📖 Features
+## ⭐ Key Features
 
 - **Direct Wi-Fi search & download**: Prompts to enable Wi-Fi when offline, checks free disk space before downloading, shows live progress on a tap-to-cancel toast, and offers a one-tap **Read Now** button when finished.
 - **Recent downloads quick open**: Keeps the latest 10 downloaded books (deduplicated by path) so you can reopen them in one tap from the home screen even after continuing to browse.
-- **Four built-in legal Chinese catalogs + custom OPDS**: Browse every built-in source by shelf/category without typing, or add your own self-hosted OPDS 1.2 library.
+- **Four built-in legal Chinese catalogs + custom OPDS**: Browse every built-in source by shelf/category without typing, or add your own **Calibre / Calibre-Web / Kavita / Komga** OPDS 1.2 library.
 - **Bidirectional Traditional/Simplified search**: Searching `紅樓夢` or `红楼梦` queries both scripts simultaneously and deduplicates merged results automatically.
 - **E-Ink friendly card layout**: High-contrast black-on-white design that measures actual widget height to compute `per_page` dynamically (fits 5+ complete book cards on a 6" 300dpi Kindle without clipping), with swipe and hardware page-turn support.
 - **Already-downloaded detection**: Marks books already present in your download folder as `✓ 已下載` and flips the action button to **Read** to avoid accidental duplicate downloads.
 - **Safe filenames & integrity verification**: Truncates Chinese filenames strictly on UTF-8 boundaries, downloads to `.part` temporary files, and rejects HTML/JSON error pages or truncated EPUB/PDF files before saving.
 - **Isolated `kaijuan.*` module namespace**: Keeps all internal modules isolated via `kaijuan_loader.lua`, preventing `package.loaded` collisions with sibling plugins such as `KindleFetch.koplugin`.
 
-<a id="sources"></a>
-## 📚 Supported Sources
-
-### 1. Built-in free Chinese catalogs (all support Browse)
-
-| Source | Highlights | Browse Categories | Formats |
-| --- | --- | --- | --- |
-| **寶島書庫** ([`epub.tw`](https://www.epub.tw/)) | Curated Taiwanese Creative Commons and public-domain Traditional Chinese ebooks | Live website categories (biography, history, society, tech, etc.) | EPUB (some titles link to external pages) |
-| **維基文庫** ([`Wikisource`](https://zh.wikisource.org/)) | Public-domain classics, poetry, and history exported on demand via WS-Export | Must-read classics (20 curated titles), classic novels, poetry, Song ci, ancient history, Hundred Schools | EPUB 3, TXT |
-| **古騰堡中文書庫** ([`Project Gutenberg`](https://www.gutenberg.org/)) | Public-domain Chinese catalog (audiobooks automatically excluded) | Paginated full Chinese catalog | EPUB, MOBI, TXT |
-| **公開數位圖書館** ([`Internet Archive`](https://archive.org/)) | Publicly accessible Chinese ebooks and scans (restricted lending items excluded) | Popular Chinese books, classic literature, Chinese history, philosophy, Taiwan archives | EPUB, MOBI, PDF, DjVu, TXT, CBZ, CBR |
-
-> **Caching**: Wikisource categories cache for 5 minutes and epub.tw searches cache for 10 minutes to speed up browsing and reduce repeated requests.
-
-### 2. Custom OPDS libraries
-
-Supports **Calibre, Calibre-Web, Kavita, Komga**, and static OPDS 1.2 feeds:
-- Automatically probes the catalog URL (retrying with `/opds` if needed) and discovers OpenSearch templates.
-- Supports nested folder navigation with a back stack.
-- Supports optional HTTP authentication passed securely via a temporary `curl` config file (never exposed on CLI arguments or logs).
-
 <a id="install"></a>
-## 📥 Installation
+## 🚀 Quick Install
+
+> [!TIP]
+> **[KOReader TW](https://github.com/aminztw/koreader-tw)** already bundles this plugin at **Search → 中文書城**—no separate installation needed.
 
 ### 1. Download the plugin
 
@@ -73,6 +53,28 @@ Copy `kaijuan.koplugin/` into your device's KOReader `plugins/` directory:
 ### 3. Restart and open
 
 Restart KOReader and open **Search → 中文書城** (placed at the top of the Search menu). You can also bind it to a gesture or QuickMenu action.
+
+<a id="sources"></a>
+## 📚 Supported Sources
+
+### 1. Built-in free Chinese catalogs (all support Browse)
+
+| Source | Highlights | Browse Categories | Formats |
+| --- | --- | --- | --- |
+| **寶島書庫** ([`epub.tw`](https://www.epub.tw/)) | Curated Taiwanese Creative Commons and public-domain Traditional Chinese ebooks | Live website categories (biography, history, society, tech, etc.) | EPUB (some titles link to external pages) |
+| **維基文庫** ([`Wikisource`](https://zh.wikisource.org/)) | Public-domain classics, poetry, and history exported on demand via WS-Export | Must-read classics (20 curated titles), classic novels, poetry, Song ci, ancient history, Hundred Schools | EPUB 3, TXT |
+| **古騰堡中文書庫** ([`Project Gutenberg`](https://www.gutenberg.org/)) | Public-domain Chinese catalog (audiobooks automatically excluded) | Paginated full Chinese catalog | EPUB, MOBI, TXT |
+| **公開數位圖書館** ([`Internet Archive`](https://archive.org/)) | Publicly accessible Chinese ebooks and scans (restricted lending items excluded) | Popular Chinese books, classic literature, Chinese history, philosophy, Taiwan archives | EPUB, MOBI, PDF, DjVu, TXT, CBZ, CBR |
+
+> [!TIP]
+> Wikisource categories cache for 5 minutes and epub.tw searches cache for 10 minutes to speed up browsing and reduce repeated requests.
+
+### 2. Custom OPDS libraries
+
+Supports **Calibre, Calibre-Web, Kavita, Komga**, and static OPDS 1.2 feeds:
+- Automatically probes the catalog URL (retrying with `/opds` if needed) and discovers OpenSearch templates.
+- Supports nested folder navigation with a back stack.
+- Supports optional HTTP authentication passed securely via a temporary `curl` config file (never exposed on CLI arguments or logs).
 
 <a id="usage"></a>
 ## 🧭 Quick Start
@@ -112,18 +114,16 @@ A small number of epub.tw titles link to external storefronts (such as Kobo or G
 No. All internal modules are isolated under the `kaijuan.*` namespace so they never overwrite identically named modules in `package.loaded`.
 </details>
 
-<a id="related"></a>
-## 🔗 Compatibility and Related Plugins
+## 🧩 Related Plugins & KOReader TW
 
-Works on stock [KOReader](https://github.com/koreader/koreader) and [KOReader-TW](https://github.com/aminztw/koreader-tw) across Kindle, Kobo, and Android.
+| Project | Description |
+| --- | --- |
+| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | Traditional Chinese vertical-reading fork (bundles all four plugins below out of the box) |
+| [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) | Download and manage 15 free Traditional Chinese, S2T, and Bopomofo fonts over Wi-Fi |
+| [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) | Download MOE Chinese and multilingual offline dictionaries with S2T/T2S and Kobo/BOOX/HyRead native export |
+| [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) | Offline Traditional Chinese Bopomofo input |
 
-Related plugins:
-- [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) — download and manage 15 free Traditional Chinese, S2T, and Bopomofo fonts over Wi-Fi
-- [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) — download MOE Chinese and multilingual offline dictionaries with S2T/T2S and Kobo/BOOX/HyRead native export
-- [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) — offline Traditional Chinese Bopomofo input
-
-<a id="license"></a>
-## 📄 Copyright, Development, and License
+## 🙏 Copyright, Development & License
 
 - This plugin is a neutral KOReader client and **does not host, reproduce, or redistribute any ebooks**. Rights and licensing remain with each source platform and uploader.
 - Architecture, module isolation, tests, and release packaging are documented in [`DEVELOPMENT.md`](DEVELOPMENT.md); version history is in [`CHANGELOG.md`](CHANGELOG.md).

@@ -1,60 +1,40 @@
+<div align="center">
+
 # kaijuan.koplugin — 中文書城
 
-繁體中文 | [English](README.en.md)
+在 Kindle、Kobo 或 Android 閱讀器上連 Wi-Fi 直接搜尋、逛書架與下載合法中文電子書，支援四大免費書源與私人 OPDS 書庫，並內建繁簡雙向搜尋與已下載標記。
 
-![KOReader 外掛](https://img.shields.io/badge/KOReader-%E5%A4%96%E6%8E%9B-2ea44f)
-![支援裝置](https://img.shields.io/badge/%E6%94%AF%E6%8F%B4%E8%A3%9D%E7%BD%AE-Kindle%20%7C%20Kobo%20%7C%20Android-blue)
-![License](https://img.shields.io/badge/License-MIT-lightgrey)
+[![Release](https://img.shields.io/github/v/release/aminztw/kaijuan.koplugin?label=Release&style=flat-square&color=2f363d)](https://github.com/aminztw/kaijuan.koplugin/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Kindle%20%7C%20Kobo%20%7C%20Android-586069?style=flat-square)](#快速安裝)
+[![License](https://img.shields.io/badge/License-MIT-586069?style=flat-square)](LICENSE)
 
-**在 Kindle、Kobo 或 Android 閱讀器上連 Wi-Fi 直接搜尋、逛書架與下載合法中文電子書，不用再上網找載點、接電腦傳檔。**
+[⬇️ 下載最新版](https://github.com/aminztw/kaijuan.koplugin/releases/latest/download/kaijuan.koplugin.zip) · [🚀 快速安裝](#快速安裝) · [⭐ 核心特色](#核心特色) · [📚 支援書源](#支援書源) · [❓ 常見問題](#常見問題) · [📝 更新紀錄](CHANGELOG.md) · [🛠️ 開發說明](DEVELOPMENT.md) · [🌐 English](README.en.md)
 
-內建 **寶島書庫**、**維基文庫**、**古騰堡中文書庫**、**公開數位圖書館** 四大免費中文書源，也支援連接自己的 **Calibre／Calibre-Web／Kavita／Komga** 私人 OPDS 書庫。採用高對比大字卡片介面，支援繁簡雙向搜尋、已下載標記與點螢幕取消下載，新手裝好就能馬上上手。
+</div>
 
-[特色](#features) · [支援書源](#sources) · [安裝步驟](#install) · [快速上手](#usage) · [常見問題](#faq) · [相關外掛](#related) · [版權與授權](#license) · [開發說明](DEVELOPMENT.md) · [更新紀錄](CHANGELOG.md)
+---
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="260" alt="中文書城找書首頁實機截圖" /><br /><sub>找書首頁（一鍵試搜與範圍切換）</sub></td>
-    <td align="center"><img src="docs/screenshots/browse.png" width="260" alt="中文書城逛書架實機截圖" /><br /><sub>逛書架（四大書源單頁完整顯示）</sub></td>
-    <td align="center"><img src="docs/screenshots/guide.png" width="260" alt="中文書城新手使用指南實機截圖" /><br /><sub>內建 4 頁新手使用指南</sub></td>
-  </tr>
-</table>
+| <img src="docs/screenshots/home.png" width="240" alt="中文書城找書首頁實機截圖" /> | <img src="docs/screenshots/browse.png" width="240" alt="中文書城逛書架實機截圖" /> | <img src="docs/screenshots/guide.png" width="240" alt="中文書城新手使用指南實機截圖" /> |
+| :---: | :---: | :---: |
+| **找書首頁**<br />一鍵試搜與範圍切換 | **逛書架**<br />四大書源單頁完整顯示 | **新手指南**<br />內建 4 頁大字操作說明 |
 
-<a id="features"></a>
-## 📖 特色
+<a id="核心特色"></a>
+## ⭐ 核心特色
 
 - **閱讀器上連 Wi-Fi 直接找書下載**：離線時會自動詢問開啟 Wi-Fi，下載前先檢查剩餘儲存空間，過程即時顯示進度、點一下螢幕就能取消，完成後一鍵「**立即閱讀**」。
 - **最近下載一鍵續讀**：自動保留最近 10 本下載紀錄，若下載後選擇「繼續找書」，隨時都能從首頁「**最近下載**」按鈕一鍵打開閱讀。
-- **四大合法中文書源＋私人書庫**：預設整合四個免費公開中文書源，全部都能直接依分類「逛書架」；也能加入家裡的 OPDS 私人書庫一起搜尋與瀏覽。
+- **四大合法中文書源＋私人書庫**：預設整合四個免費公開中文書源，全部都能直接依分類「逛書架」；也能加入家裡的 **Calibre／Calibre-Web／Kavita／Komga** 私人 OPDS 書庫一起搜尋與瀏覽。
 - **繁簡雙向自動查詢**：輸入 `紅樓夢` 或 `红楼梦` 都會同時搜尋繁簡書名並自動合併去重，不必煩惱關鍵字用字。
 - **專為電子紙排的大字卡片**：白底黑字高對比設計，依螢幕與字型實測高度動態計算每頁筆數（6 吋螢幕一頁完整顯示 5 筆以上、不裁切），支援左右滑動與實體翻頁鍵。
 - **已下載自動標記**：已存入下載資料夾的書籍會在列表顯示 `✓ 已下載`，按鈕直接變成「**閱讀**」，避免不小心重複下載。
 - **檔名安全與完整度檢查**：依 UTF-8 字元邊界截斷中文檔名，先寫入 `.part` 暫存檔並檢查格式完整性（阻擋 HTML 錯誤頁與截斷的 EPUB／PDF），通過才存檔。
 - **獨立模組隔離不撞名**：內部模組全部隔離於 `kaijuan.*` 命名空間，就算同時安裝 `KindleFetch` 等其他外掛也不會互相覆蓋衝突。
 
-<a id="sources"></a>
-## 📚 支援書源
+<a id="快速安裝"></a>
+## 🚀 快速安裝
 
-### 1. 內建 4 大免費中文書源（全部支援「逛書架」）
-
-| 書源名稱 | 特色與內容 | 逛書架分類 | 支援格式 |
-| --- | --- | --- | --- |
-| **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選創用 CC 與公領域繁體中文電子書 | 依網站分類即時瀏覽（人物傳記、歷史、社會、科技等） | EPUB（部分書目為外部頁面取得） |
-| **維基文庫**（[`Wikisource`](https://zh.wikisource.org/)） | 公領域古籍、詩詞、史書與經典文學，由官方 WS-Export 即時打包 | **必讀古典名著**（20 部精選）、古典小說、古典詩集、宋詞與詞集、古代歷史、諸子百家 | EPUB 3、TXT |
-| **古騰堡中文書庫**（[`Project Gutenberg`](https://www.gutenberg.org/)） | 國際公領域中文館藏，已自動排除有聲書 | 直接翻頁瀏覽全部中文館藏 | EPUB、MOBI、TXT |
-| **公開數位圖書館**（[`Internet Archive`](https://archive.org/)） | 海量免借閱公開中文書與古籍掃描本（已排除受限借閱項目） | 熱門公開中文書、古典文學與小說、中國歷史與古籍、哲學與思想、臺灣文獻 | EPUB、MOBI、PDF、DjVu、TXT、CBZ、CBR |
-
-> **貼心設計**：維基文庫分類頁內建 5 分鐘快取、寶島書庫搜尋內建 10 分鐘快取，來回逛書架更快，也降低對公開網站的重複請求。
-
-### 2. 自訂私人 OPDS 書庫
-
-支援 **Calibre、Calibre-Web、Kavita、Komga** 與各類靜態 OPDS 1.2 目錄：
-- 輸入網址後會自動探測 OPDS 目錄（必要時自動補 `/opds` 重試）與 OpenSearch 搜尋範本。
-- 支援多層分類資料夾瀏覽與「`← 上一層`」返回堆疊。
-- 支援選填帳號密碼（透過暫存 curl 設定檔傳遞，不暴露於命令列參數或日誌）。
-
-<a id="install"></a>
-## 📥 安裝步驟
+> [!TIP]
+> 若使用繁中直排版 **[KOReader TW](https://github.com/aminztw/koreader-tw)**，本外掛**已內建並置於「搜尋 → 中文書城」**，不需要另外下載安裝。
 
 ### 1. 下載外掛
 
@@ -74,7 +54,29 @@
 
 重新啟動 KOReader，點上方選單 **搜尋 → 中文書城** 即可使用（也可以在手勢管理或 QuickMenu 綁定快速開啟／直接搜尋動作）。
 
-<a id="usage"></a>
+<a id="支援書源"></a>
+## 📚 支援書源
+
+### 1. 內建 4 大免費中文書源（全部支援「逛書架」）
+
+| 書源名稱 | 特色與內容 | 逛書架分類 | 支援格式 |
+| --- | --- | --- | --- |
+| **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選創用 CC 與公領域繁體中文電子書 | 依網站分類即時瀏覽（人物傳記、歷史、社會、科技等） | EPUB（部分書目為外部頁面取得） |
+| **維基文庫**（[`Wikisource`](https://zh.wikisource.org/)） | 公領域古籍、詩詞、史書與經典文學，由官方 WS-Export 即時打包 | **必讀古典名著**（20 部精選）、古典小說、古典詩集、宋詞與詞集、古代歷史、諸子百家 | EPUB 3、TXT |
+| **古騰堡中文書庫**（[`Project Gutenberg`](https://www.gutenberg.org/)） | 國際公領域中文館藏，已自動排除有聲書 | 直接翻頁瀏覽全部中文館藏 | EPUB、MOBI、TXT |
+| **公開數位圖書館**（[`Internet Archive`](https://archive.org/)） | 海量免借閱公開中文書與古籍掃描本（已排除受限借閱項目） | 熱門公開中文書、古典文學與小說、中國歷史與古籍、哲學與思想、臺灣文獻 | EPUB、MOBI、PDF、DjVu、TXT、CBZ、CBR |
+
+> [!TIP]
+> 維基文庫分類頁內建 5 分鐘快取、寶島書庫搜尋內建 10 分鐘快取，來回逛書架更快，也降低對公開網站的重複請求。
+
+### 2. 自訂私人 OPDS 書庫
+
+支援 **Calibre、Calibre-Web、Kavita、Komga** 與各類靜態 OPDS 1.2 目錄：
+- 輸入網址後會自動探測 OPDS 目錄（必要時自動補 `/opds` 重試）與 OpenSearch 搜尋範本。
+- 支援多層分類資料夾瀏覽與「`← 上一層`」返回堆疊。
+- 支援選填帳號密碼（透過暫存 curl 設定檔傳遞，不暴露於命令列參數或日誌）。
+
+<a id="快速上手"></a>
 ## 🧭 快速上手
 
 開啟後會直接進入三分頁全螢幕主畫面：
@@ -85,7 +87,7 @@
 - **右上角「說明」**：內建 4 頁大字新手指南（3 步驟、找書來源、私人書庫、小提醒）。
 - **右上角「設定」**：可開關繁簡雙向搜尋、切換偏好字體（繁／簡／不限）、調整偏好電子書格式（推薦 EPUB）、啟用書源、變更下載資料夾（支援資料夾清單選擇／手動輸入／恢復預設）與清除最近搜尋紀錄。
 
-<a id="faq"></a>
+<a id="常見問題"></a>
 ## ❓ 常見問題
 
 <details>
@@ -124,18 +126,16 @@
 不會。本外掛內部所有模組皆隔離於 `kaijuan.*` 命名空間下，不會覆寫或污染其他外掛在 `package.loaded` 裡的同名模組。
 </details>
 
-<a id="related"></a>
-## 🔗 適用環境與相關外掛
+## 🧩 相關外掛與 KOReader TW
 
-適用原版 [KOReader](https://github.com/koreader/koreader) 與繁中直排版 [KOReader-TW](https://github.com/aminztw/koreader-tw)，支援 Kindle、Kobo 與 Android 常見安裝路徑。
+| 專案 | 做什麼用 |
+| --- | --- |
+| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | 繁中直排版 KOReader（已內建下列全部四款外掛與台灣直排標點、安裝腳本） |
+| [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) | 連 Wi-Fi 下載並管理 15 款免費繁中、簡轉繁與注音字型 |
+| [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) | 離線下載並查詢教育部與多語辭典，支援繁簡互通與 Kobo／BOOX／HyRead 原生字典 |
+| [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) | 離線繁體中文注音輸入法 |
 
-同系列可搭配使用的 KOReader 外掛：
-- [tcfontman.koplugin](https://github.com/aminztw/tcfontman.koplugin) — 連 Wi-Fi 下載並管理 15 款免費繁中、簡轉繁與注音字型
-- [pocketdictionary.koplugin](https://github.com/aminztw/pocketdictionary.koplugin) — 離線下載並查詢教育部與多語辭典，支援繁簡互通與 Kobo／BOOX／HyRead 原生字典
-- [bopomofo.koplugin](https://github.com/aminztw/bopomofo.koplugin) — 離線繁體中文注音輸入法
-
-<a id="license"></a>
-## 📄 版權、開發與授權
+## 🙏 致謝與授權
 
 ### 版權與來源說明
 
