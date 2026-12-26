@@ -5,7 +5,7 @@ local Gutenberg = require("kaijuan.api.gutenberg")
 local Archive = require("kaijuan.api.archive")
 local DataGov = require("kaijuan.api.datagov")
 
-local BUILTIN_ORDER = { "epubtw", "wikisource", "gutenberg", "archive", "datagov" }
+local BUILTIN_ORDER = { "datagov", "epubtw", "wikisource", "gutenberg", "archive" }
 
 local Sources = {
     builtin = {

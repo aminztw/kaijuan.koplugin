@@ -427,6 +427,7 @@ describe("UI Redesign", function()
 
         local view = HomeView.show(function() end, { initial_tab = "browse" })
         assert.is_nil(findButton("去新增"))
+        assert.equals("datagov", Sources.allIds()[1])
         assert(view.per_page >= 4, "expected per_page >= 4, got " .. tostring(view.per_page))
         assert.equals(1, view.total_pages)
     end)
