@@ -2,6 +2,7 @@
 local Settings = require("kaijuan.settings.settings")
 local Sources = require("kaijuan.api.sources")
 local Libraries = require("kaijuan.api.libraries")
+local StringUtil = require("kaijuan.util.stringutil")
 local GuideView = require("kaijuan.ui.guideview")
 local SearchDialog = require("kaijuan.ui.searchdialog")
 local BrowserView = require("kaijuan.ui.browserview")
@@ -10,6 +11,102 @@ local SettingsDialog = require("kaijuan.ui.settingsdialog")
 local UIKit = require("kaijuan.ui.uikit")
 
 local HomeView = {}
+
+local function fileExists(path)
+    if type(path) ~= "string" or path == "" then
+        return false
+    end
+    local f = io.open(path, "rb")
+    if not f then
+        return false
+    end
+    f:close()
+    return true
+end
+
+function HomeView.showRecentDownloads(on_open_book, on_changed)
+    local deps = UIKit.loadDeps()
+    local recent = Settings:getRecentDownloads()
+    if #recent == 0 then
+        deps.UIManager:show(deps.InfoMessage:new {
+            text = "目前還沒有下載紀錄。",
+        })
+        return nil
+    end
+
+    local dialog
+    local buttons = {}
+    for __, item in ipairs(recent) do
+        local entry = item
+        local src = Sources.get(entry.source)
+        local sinfo = UIKit.getSourceInfo(entry.source, src)
+        local book_title = StringUtil.assertValidString(entry.title) and entry.title or "未命名書籍"
+        local subtitle = StringUtil.joinDetails(
+            StringUtil.assertValidString(entry.authors) and entry.authors or nil,
+            sinfo.short_name
+        )
+        local exists = fileExists(entry.path)
+        local label = string.format("《%s》", book_title)
+        if subtitle ~= "" then
+            label = label .. "\n" .. subtitle
+        end
+        if not exists then
+            label = "[已移除] " .. label
+        end
+        table.insert(buttons, {
+            {
+                text = label,
+                callback = function()
+                    deps.UIManager:close(dialog)
+                    if fileExists(entry.path) then
+                        if type(on_open_book) == "function" then
+                            on_open_book(entry.path)
+                        end
+                    else
+                        Settings:removeRecentDownload(entry.path)
+                        if type(on_changed) == "function" then
+                            on_changed()
+                        end
+                        deps.UIManager:show(deps.InfoMessage:new {
+                            text = "找不到此書檔，已從紀錄移除：\n" .. UIKit.shortenPath(entry.path, 42),
+                        })
+                    end
+                end,
+            },
+        })
+    end
+
+    table.insert(buttons, {
+        {
+            text = "清除紀錄",
+            callback = function()
+                Settings:clearRecentDownloads()
+                deps.UIManager:close(dialog)
+                if type(on_changed) == "function" then
+                    on_changed()
+                end
+                deps.UIManager:show(deps.InfoMessage:new {
+                    text = "已清除最近下載紀錄。",
+                    timeout = 2,
+                })
+            end,
+        },
+        {
+            text = "關閉",
+            callback = function()
+                deps.UIManager:close(dialog)
+            end,
+        },
+    })
+
+    dialog = deps.ButtonDialog:new {
+        title = "最近下載的書籍（點一下立即閱讀）",
+        title_align = "left",
+        buttons = buttons,
+    }
+    deps.UIManager:show(dialog)
+    return dialog
+end
 
 local function countEnabledSources()
     local all_ids = Sources.allIds()
@@ -152,12 +249,18 @@ local function buildHomeViewClass(deps)
             on_history_changed = function()
                 self:refresh()
             end,
+            on_downloaded = function()
+                self:refresh()
+            end,
         })
     end
 
     function View:runQuickSearch(query)
         SearchDialog.executeSearch(query, self.on_open_book, nil, {
             on_history_changed = function()
+                self:refresh()
+            end,
+            on_downloaded = function()
                 self:refresh()
             end,
         })
@@ -288,6 +391,27 @@ local function buildHomeViewClass(deps)
             end,
         })
         table.insert(items, scope_btn)
+        local recent = Settings:getRecentDownloads()
+        if #recent > 0 then
+            table.insert(items, deps.VerticalSpan:new { width = sc(8) })
+            local recent_btn = UIKit.createButton(deps, {
+                text = string.format("最近下載（%d 本）· 點此快速閱讀", #recent),
+                width = math.min(content_w, sc(480)),
+                height = sc(38),
+                text_font_size = 16,
+                min_font_size = 14,
+                bold = false,
+                radius = sc(18),
+                border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
+                show_parent = self,
+                callback = function()
+                    HomeView.showRecentDownloads(self.on_open_book, function()
+                        self:refresh()
+                    end)
+                end,
+            })
+            table.insert(items, recent_btn)
+        end
         table.insert(items, deps.VerticalSpan:new { width = sc(16) })
 
         -- 最近搜尋（最多顯示 6 個標籤）
@@ -390,77 +514,22 @@ local function buildHomeViewClass(deps)
         return deps.VerticalGroup:new(items), footer
     end
 
-    function View:buildBrowseTab(content_w, body_h, browsable, lib_count)
+    function View:buildBrowseTab(content_w, full_body_h, paged_body_h, browsable)
         local sc = deps.sc
         local card_gap = sc(8)
         local noop = function() end
-
-        local tip_card = nil
-        local tip_h = 0
-        if lib_count == 0 then
-            local tip_btn_w = sc(96)
-            local tip_pad = sc(12)
-            local tip_left_w = math.max(sc(140), content_w - (tip_pad * 2) - tip_btn_w - sc(10) - sc(2))
-            tip_card = UIKit.createCardFrame(
-                deps,
-                content_w,
-                deps.HorizontalGroup:new {
-                    align = "center",
-                    deps.LeftContainer:new {
-                        dimen = deps.Geom:new { w = tip_left_w, h = sc(54) },
-                        deps.VerticalGroup:new {
-                            align = "left",
-                            deps.TextWidget:new {
-                                text = "想逛自己的私人書庫嗎？",
-                                face = deps.getFace(19, true),
-                                bold = true,
-                                fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                                max_width = tip_left_w,
-                            },
-                            deps.VerticalSpan:new { width = sc(3) },
-                            deps.TextWidget:new {
-                                text = "支援 Calibre、Calibre-Web、Kavita 與 Komga",
-                                face = deps.getFace(16, false),
-                                fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                                max_width = tip_left_w,
-                            },
-                        },
-                    },
-                    deps.HorizontalSpan:new { width = sc(10) },
-                    deps.RightContainer:new {
-                        dimen = deps.Geom:new { w = tip_btn_w, h = sc(44) },
-                        UIKit.createButton(deps, {
-                            text = "去新增",
-                            width = tip_btn_w,
-                            height = sc(42),
-                            text_font_size = 17,
-                            min_font_size = 14,
-                            show_parent = self,
-                            callback = function()
-                                self:switchTab("libraries")
-                            end,
-                        }),
-                    },
-                },
-                {
-                    padding_left = tip_pad,
-                    padding_right = tip_pad,
-                    padding_top = sc(10),
-                    padding_bottom = sc(10),
-                    background = deps.Blitbuffer.COLOR_LIGHT_GRAY,
-                }
-            )
-            local tsz = tip_card.getSize and tip_card:getSize()
-            tip_h = ((tsz and tonumber(tsz.h)) or sc(76)) + card_gap
-        end
 
         local per_page = 1
         if #browsable > 0 then
             local sample = buildShelfCard(deps, content_w, browsable[1], self, noop)
             local ssz = sample and sample.getSize and sample:getSize()
             local sample_h = ((ssz and tonumber(ssz.h)) or sc(100)) + sc(2)
-            local avail_h = math.max(sample_h, body_h - tip_h)
-            per_page = UIKit.computePerPage(avail_h, sample_h, card_gap)
+            local fit_without_footer = UIKit.computePerPage(full_body_h, sample_h, card_gap)
+            if #browsable <= fit_without_footer then
+                per_page = #browsable
+            else
+                per_page = UIKit.computePerPage(paged_body_h, sample_h, card_gap)
+            end
         end
         self.per_page = per_page
 
@@ -474,19 +543,16 @@ local function buildHomeViewClass(deps)
             table.insert(
                 col,
                 buildShelfCard(deps, content_w, chosen, self, function()
-                    BrowserView.browseSource(chosen.source, nil, self.on_open_book)
+                    BrowserView.browseSource(chosen.source, nil, self.on_open_book, {
+                        on_downloaded = function()
+                            self:refresh()
+                        end,
+                    })
                 end)
             )
             if idx < #paged.items then
                 table.insert(col, deps.VerticalSpan:new { width = card_gap })
             end
-        end
-
-        if tip_card then
-            if #paged.items > 0 then
-                table.insert(col, deps.VerticalSpan:new { width = card_gap })
-            end
-            table.insert(col, tip_card)
         end
 
         local footer = nil
@@ -574,7 +640,11 @@ local function buildHomeViewClass(deps)
                 buildLibraryCard(deps, content_w, entry, self, function()
                     local src = Sources.get(Libraries.sourceId(entry))
                     if src then
-                        BrowserView.browseSource(src, entry.url, self.on_open_book)
+                        BrowserView.browseSource(src, entry.url, self.on_open_book, {
+                            on_downloaded = function()
+                                self:refresh()
+                            end,
+                        })
                     else
                         deps.UIManager:show(deps.InfoMessage:new {
                             text = "找不到此書庫來源，請嘗試移除後重新新增。",
@@ -582,7 +652,11 @@ local function buildHomeViewClass(deps)
                     end
                 end, function()
                     LibraryDialog.showManageLibrary(entry, function(src, url)
-                        BrowserView.browseSource(src, url, self.on_open_book)
+                        BrowserView.browseSource(src, url, self.on_open_book, {
+                            on_downloaded = function()
+                                self:refresh()
+                            end,
+                        })
                     end, function()
                         self:refresh()
                     end)
@@ -682,11 +756,12 @@ local function buildHomeViewClass(deps)
         local welcome_bar = self:buildWelcomeBanner(content_w)
         local welcome_h = welcome_bar and (welcome_bar:getSize().h + sc(10)) or 0
         local top_used_h = header_block:getSize().h + sc(8) + tab_bar:getSize().h + sc(10) + welcome_h
+        local full_body_h = math.max(sc(180), sh - top_used_h - sc(12))
         local body_h = math.max(sc(180), sh - top_used_h - footer_h - sc(10))
 
         local body_widget, footer_widget
         if self.tab == "browse" then
-            body_widget, footer_widget = self:buildBrowseTab(content_w, body_h, browsable, #libraries)
+            body_widget, footer_widget = self:buildBrowseTab(content_w, full_body_h, body_h, browsable)
         elseif self.tab == "libraries" then
             body_widget, footer_widget = self:buildLibrariesTab(content_w, body_h, libraries)
         else

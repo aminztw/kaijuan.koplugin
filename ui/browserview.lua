@@ -275,6 +275,7 @@ local function buildResultsViewClass(deps)
             source_filter = "all",
             page = 1,
             on_open_book = nil,
+            on_downloaded = nil,
             on_browse_folder = nil,
             on_load_more = nil,
             on_new_search = nil,
@@ -489,7 +490,10 @@ local function buildResultsViewClass(deps)
                     end)
                 else
                     local book = entry.data
-                    local refresh_cb = function()
+                    local refresh_cb = function(path)
+                        if type(self.on_downloaded) == "function" then
+                            self.on_downloaded(path)
+                        end
                         self:refresh()
                     end
                     card = buildBookCard(deps, content_w, book, self, function()
@@ -556,6 +560,7 @@ function BrowserView.showSearchResults(title, result, on_open_book, on_browse_fo
         title = title or "搜尋結果",
         result = result,
         on_open_book = on_open_book,
+        on_downloaded = opts.on_downloaded,
         on_browse_folder = on_browse_folder,
         on_load_more = on_load_more,
         on_new_search = opts.on_new_search,
@@ -573,6 +578,7 @@ local function buildShelfViewClass(deps)
             stack = nil,
             page = 1,
             on_open_book = nil,
+            on_downloaded = nil,
         },
         on_close = function(self)
             return self:goBackOrClose()
@@ -757,7 +763,10 @@ local function buildShelfViewClass(deps)
                     end)
                 else
                     local book = entry.data
-                    local refresh_cb = function()
+                    local refresh_cb = function(path)
+                        if type(self.on_downloaded) == "function" then
+                            self.on_downloaded(path)
+                        end
                         self:refresh()
                     end
                     card = buildBookCard(deps, content_w, book, self, function()
@@ -808,7 +817,8 @@ local function buildShelfViewClass(deps)
 end
 
 -- 瀏覽單一支援 browse() 的書源（OPDS 多層資料夾堆疊）
-function BrowserView.browseSource(source, initial_url, on_open_book)
+function BrowserView.browseSource(source, initial_url, on_open_book, opts)
+    opts = opts or {}
     local deps = UIKit.loadDeps()
     local need_online = true
     if source and type(source.needsOnline) == "function" then
@@ -841,6 +851,7 @@ function BrowserView.browseSource(source, initial_url, on_open_book)
                 stack = {},
                 page = 1,
                 on_open_book = on_open_book,
+                on_downloaded = opts.on_downloaded,
             }
             deps.UIManager:show(view)
             return view

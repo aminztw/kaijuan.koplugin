@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install LuaJIT and zip tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit zip unzip
+
+      - name: Syntax check Lua runtime files
+        run: |
+          for f in _meta.lua main.lua kaijuan.lua kaijuan_loader.lua api/*.lua ui/*.lua settings/*.lua util/*.lua; do
+            echo "Checking $f"
+            luajit -bl "$f" /dev/null
+          done
+
+      - name: Run unit tests
+        run: luajit test.lua
+
+      - name: Test zip packaging
+        run: |
+          rm -rf dist
+          mkdir -p dist/kaijuan.koplugin
+          cp -R \
+            _meta.lua \
+            main.lua \
+            kaijuan.lua \
+            kaijuan_loader.lua \
+            version.txt \
+            api \
+            ui \
+            settings \
+            util \
+            LICENSE \
+            README.md \
+            dist/kaijuan.koplugin/
+
+          (
+            cd dist
+            zip -r kaijuan.koplugin.zip kaijuan.koplugin
+            sha256sum kaijuan.koplugin.zip > kaijuan.koplugin.zip.sha256
+            sha256sum -c kaijuan.koplugin.zip.sha256
+          )
+
+          unzip -l dist/kaijuan.koplugin.zip
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/main.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/_meta.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan_loader.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/epubtw.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/ui/homeview.lua'
+          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(spec/|docs/|test\.lua|\.git/|\.github/|.*\._)'; then
+            echo "Unexpected development or metadata files found in zip"
+            exit 1
+          fi

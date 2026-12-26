@@ -12,6 +12,10 @@ describe("KaiJuan Module Isolation", function()
         package.preload["ui/widget/container/widgetcontainer"] = nil
         package.preload["dispatcher"] = nil
         package.preload["apps/reader/readerui"] = nil
+        package.preload["ui/elements/filemanager_menu_order"] = nil
+        package.preload["ui/elements/reader_menu_order"] = nil
+        package.loaded["ui/elements/filemanager_menu_order"] = nil
+        package.loaded["ui/elements/reader_menu_order"] = nil
         helper.cleanup()
     end)
 
@@ -63,5 +67,41 @@ describe("KaiJuan Module Isolation", function()
         assert.is_table(plugin)
         assert.equals("kaijuan", plugin.name)
         assert.is_table(package.loaded["kaijuan.kaijuan"])
+    end)
+
+    it("places kaijuan at the top of both search menus without duplicates", function()
+        package.preload["ui/widget/container/widgetcontainer"] = function()
+            return {
+                new = function(self, o)
+                    o = o or {}
+                    setmetatable(o, self)
+                    self.__index = self
+                    return o
+                end,
+            }
+        end
+        package.preload["dispatcher"] = function()
+            return { registerAction = function() end }
+        end
+        package.preload["apps/reader/readerui"] = function()
+            return { showReader = function() end }
+        end
+        local fm_order = { search = { "dictionary", "calibre", "kaijuan" } }
+        local rd_order = { search = { "dictionary", "bookmarks" } }
+        package.preload["ui/elements/filemanager_menu_order"] = function()
+            return fm_order
+        end
+        package.preload["ui/elements/reader_menu_order"] = function()
+            return rd_order
+        end
+
+        local plugin = dofile("main.lua")
+        local items = {}
+        plugin:addToMainMenu(items)
+        plugin:addToMainMenu(items)
+
+        assert.same({ "kaijuan", "dictionary", "calibre" }, fm_order.search)
+        assert.same({ "kaijuan", "dictionary", "bookmarks" }, rd_order.search)
+        assert.equals("中文書城", items.kaijuan.text)
     end)
 end)

@@ -71,4 +71,50 @@ describe("Settings", function()
         Settings:clearSearchHistory()
         assert.same({}, Settings:getSearchHistory())
     end)
+
+    it("manages recent downloads with deduplication, removal, and cap of 10", function()
+        assert.same({}, Settings:getRecentDownloads())
+        Settings:addRecentDownload({ title = "缺路徑" })
+        Settings:addRecentDownload({ path = "   ", title = "空白路徑" })
+        assert.same({}, Settings:getRecentDownloads())
+
+        for i = 1, 12 do
+            Settings:addRecentDownload({
+                title = "書籍" .. i,
+                authors = "作者" .. i,
+                path = "/books/book" .. i .. ".epub",
+                source = "epubtw",
+                downloaded_at = 1000 + i,
+            })
+        end
+        local recent = Settings:getRecentDownloads()
+        assert.equals(10, #recent)
+        assert.equals("書籍12", recent[1].title)
+        assert.equals("/books/book12.epub", recent[1].path)
+        assert.equals(1012, recent[1].downloaded_at)
+        assert.equals("書籍3", recent[10].title)
+
+        -- 重複路徑會移至最前並更新標題，總數維持 10
+        Settings:addRecentDownload({
+            title = "書籍5（更新）",
+            authors = "新作者",
+            path = "/books/book5.epub",
+            source = "wikisource",
+            downloaded_at = 2000,
+        })
+        recent = Settings:getRecentDownloads()
+        assert.equals(10, #recent)
+        assert.equals("/books/book5.epub", recent[1].path)
+        assert.equals("書籍5（更新）", recent[1].title)
+        assert.equals("wikisource", recent[1].source)
+        assert.equals("/books/book12.epub", recent[2].path)
+
+        Settings:removeRecentDownload("/books/book5.epub")
+        recent = Settings:getRecentDownloads()
+        assert.equals(9, #recent)
+        assert.equals("/books/book12.epub", recent[1].path)
+
+        Settings:clearRecentDownloads()
+        assert.same({}, Settings:getRecentDownloads())
+    end)
 end)

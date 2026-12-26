@@ -174,6 +174,77 @@ function Settings:clearSearchHistory()
     self:save()
 end
 
+-- 最近下載紀錄（最多保留 10 筆，最新在最前，依檔案路徑去重）
+local MAX_RECENT_DOWNLOADS = 10
+
+local function normalizeDownloadEntry(entry)
+    return {
+        title = entry.title or "",
+        authors = entry.authors or "",
+        path = entry.path,
+        source = entry.source or "",
+        downloaded_at = tonumber(entry.downloaded_at) or 0,
+    }
+end
+
+function Settings:getRecentDownloads()
+    local saved = getStore():readSetting("recent_downloads")
+    if type(saved) ~= "table" then
+        return {}
+    end
+    local out = {}
+    for __, item in ipairs(saved) do
+        if type(item) == "table" and StringUtil.trim(item.path or "") ~= "" then
+            table.insert(out, normalizeDownloadEntry(item))
+        end
+    end
+    return out
+end
+
+function Settings:addRecentDownload(entry)
+    if type(entry) ~= "table" then
+        return
+    end
+    local clean_path = StringUtil.trim(entry.path or "")
+    if clean_path == "" then
+        return
+    end
+    local list = {}
+    table.insert(list, normalizeDownloadEntry({
+        title = entry.title,
+        authors = entry.authors,
+        path = clean_path,
+        source = entry.source,
+        downloaded_at = tonumber(entry.downloaded_at) or os.time(),
+    }))
+    for __, item in ipairs(self:getRecentDownloads()) do
+        if item.path ~= clean_path and #list < MAX_RECENT_DOWNLOADS then
+            table.insert(list, item)
+        end
+    end
+    getStore():saveSetting("recent_downloads", list)
+    self:save()
+end
+
+function Settings:removeRecentDownload(path)
+    if not StringUtil.assertValidString(path) then
+        return
+    end
+    local list = {}
+    for __, item in ipairs(self:getRecentDownloads()) do
+        if item.path ~= path then
+            table.insert(list, item)
+        end
+    end
+    getStore():saveSetting("recent_downloads", list)
+    self:save()
+end
+
+function Settings:clearRecentDownloads()
+    getStore():saveSetting("recent_downloads", {})
+    self:save()
+end
+
 -- 啟用搜尋的書源 ID 列表
 function Settings:getEnabledSources()
     local saved = getStore():readSetting("enabled_sources")

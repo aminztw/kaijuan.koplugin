@@ -11,6 +11,7 @@ describe("FileCheck", function()
     end)
 
     after_each(function()
+        FileCheck.setFreeSpaceCommand(nil)
         helper.cleanup()
     end)
 
@@ -65,5 +66,46 @@ describe("FileCheck", function()
         local saved, err = Http.download("https://example.org/book.epub", dest, { file_type = "epub" })
         assert.is_nil(err)
         assert.equals(helper.TMP_ROOT .. "/道德經 (2).epub", saved)
+    end)
+
+    it("parses POSIX df -Pk output and checks free disk space gracefully", function()
+        local sample_df = "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
+            .. "/dev/mmcblk0p1 31457280 20971520 10485760 67% /mnt/us\n"
+        assert.equals(10485760 * 1024, FileCheck.parseDfFreeBytes(sample_df))
+
+        local multi_line_df = "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
+            .. "/dev/very/long/device/name\n"
+            .. "    31457280 20971520 8192 99% /mnt/us\n"
+        -- 第二行只有裝置名稱，第三行第 4 欄為 8192，但此行欄位只有 5 欄（前段換行），確認標準 POSIX -P 單行格式
+        assert.is_nil(FileCheck.parseDfFreeBytes("Filesystem 1024-blocks Used Available Capacity Mounted on\n"))
+        assert.is_nil(FileCheck.parseDfFreeBytes(""))
+        assert.is_nil(FileCheck.parseDfFreeBytes(nil))
+        assert.is_nil(FileCheck.parseDfFreeBytes(multi_line_df))
+
+        local valid_df_3mb = "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
+            .. "/dev/disk1 100000 96928 3072 97% /\n"
+        FileCheck.setFreeSpaceCommand(function()
+            return valid_df_3mb
+        end)
+        local ok_known, info_known = FileCheck.checkDownloadSpace(helper.TMP_ROOT, 2 * 1024 * 1024)
+        assert.is_false(ok_known)
+        assert.equals(3 * 1024 * 1024, info_known.free_bytes)
+        assert.equals(4 * 1024 * 1024, info_known.required_bytes)
+
+        local ok_small, info_small = FileCheck.checkDownloadSpace(helper.TMP_ROOT, 512 * 1024)
+        assert.is_true(ok_small)
+        assert.equals(512 * 1024 + FileCheck.MIN_FREE_BYTES, info_small.required_bytes)
+
+        local ok_unknown, info_unknown = FileCheck.checkDownloadSpace(helper.TMP_ROOT, nil)
+        assert.is_false(ok_unknown)
+        assert.equals(FileCheck.UNKNOWN_SIZE_MIN_FREE_BYTES, info_unknown.required_bytes)
+
+        -- df 無法取得時優雅降級，不阻擋下載
+        FileCheck.setFreeSpaceCommand(function()
+            return nil
+        end)
+        local ok_fallback, info_fallback = FileCheck.checkDownloadSpace(helper.TMP_ROOT, 10 * 1024 * 1024)
+        assert.is_true(ok_fallback)
+        assert.is_nil(info_fallback)
     end)
 end)

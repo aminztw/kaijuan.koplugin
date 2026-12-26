@@ -406,11 +406,24 @@ describe("UI Redesign", function()
         view:switchTab("browse")
         assert.equals("browse", view.tab)
         assert.is_not_nil(findButton("前往逛逛"))
+        assert.is_nil(findButton("去新增"))
+        assert.equals(1, view.total_pages)
 
         clearButtons()
         view:switchTab("libraries")
         assert.equals("libraries", view.tab)
         assert.is_not_nil(findButton("＋ 新增第一個私人書庫"))
+    end)
+
+    it("fits all 4 built-in sources on 1 browse page on 6-inch 300dpi Kindle without tip card", function()
+        local deps, __, findButton = createMockDeps { scale = 1.8, real_text_height = true }
+        UIKit._setDepsForTest(deps)
+        Settings:setWelcomeSeen(true)
+
+        local view = HomeView.show(function() end, { initial_tab = "browse" })
+        assert.is_nil(findButton("去新增"))
+        assert.equals(4, view.per_page)
+        assert.equals(1, view.total_pages)
     end)
 
     it("navigates GuideView pages and closes cleanly", function()
@@ -728,5 +741,129 @@ describe("UI Redesign", function()
         assert.equals(2, online_calls)
         assert.is_true(cancel_cleaned)
         assert.is_false(done_args.completed)
+    end)
+
+    it("blocks download when disk space is insufficient and records recent downloads on success", function()
+        local FileCheck = require("kaijuan.util.filecheck")
+        local Http = require("kaijuan.util.http")
+        local deps, state = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        Sources.registerDynamic("mock_space_dl", {
+            ID = "mock_space_dl",
+            NAME = "空間測試書源",
+            resolveDownload = function()
+                return "https://example.test/lunyu.epub", nil, { file_type = "epub" }
+            end,
+        })
+
+        local book = {
+            id = "space_test",
+            source = "mock_space_dl",
+            title = "論語",
+            display_title = "論語",
+            authors = "孔子",
+            file_type = "epub",
+            bytes = 2 * 1024 * 1024,
+        }
+
+        local download_called = false
+        Http.setDownloadHandler(function(__, part_path)
+            download_called = true
+            helper.writeFile(part_path, "PK\3\4valid-epub-dataPK\5\6\0\0\0\0")
+            return true, nil, 200
+        end)
+
+        -- 模擬剩餘 1 MB，小於 2 MB + 2 MB 緩衝
+        FileCheck.setFreeSpaceCommand(function()
+            return "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
+                .. "/dev/disk1 10000 8976 1024 90% /\n"
+        end)
+        local ok_res, err = BookDialog.downloadBook(book, nil, nil)
+        FileCheck.setFreeSpaceCommand(nil)
+
+        assert.is_nil(ok_res)
+        assert.equals("剩餘空間不足", err)
+        assert.is_false(download_called)
+        assert.matches("剩餘空間不足", state.shown[#state.shown].text)
+
+        -- 模擬空間充足並成功下載
+        FileCheck.setFreeSpaceCommand(function()
+            return "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
+                .. "/dev/disk1 100000 10000 90000 10% /\n"
+        end)
+        local downloaded_cb_path = nil
+        local saved_path, dl_err = BookDialog.downloadBook(book, nil, function(p)
+            downloaded_cb_path = p
+        end)
+        FileCheck.setFreeSpaceCommand(nil)
+        Http.setDownloadHandler(nil)
+
+        assert.is_nil(dl_err)
+        assert.is_not_nil(saved_path)
+        assert.equals(saved_path, downloaded_cb_path)
+
+        local recent = Settings:getRecentDownloads()
+        assert.equals(1, #recent)
+        assert.equals("論語", recent[1].title)
+        assert.equals("孔子", recent[1].authors)
+        assert.equals("mock_space_dl", recent[1].source)
+        assert.equals(saved_path, recent[1].path)
+    end)
+
+    it("shows recent downloads button on HomeView and handles existing vs missing files", function()
+        local deps, state, findButton = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local existing_path = helper.writeFile(helper.TMP_ROOT .. "/recent_ok.epub", "epub-content")
+        local missing_path = helper.TMP_ROOT .. "/recent_gone.epub"
+        Settings:addRecentDownload({
+            title = "紅樓夢",
+            authors = "曹雪芹",
+            path = missing_path,
+            source = "wikisource",
+            downloaded_at = 100,
+        })
+        Settings:addRecentDownload({
+            title = "西遊記",
+            authors = "吳承恩",
+            path = existing_path,
+            source = "gutenberg",
+            downloaded_at = 200,
+        })
+
+        HomeView.show(function() end)
+        local recent_btn = findButton("最近下載（2 本）· 點此快速閱讀")
+        assert.is_not_nil(recent_btn)
+
+        local opened = nil
+        local changed_count = 0
+        local dialog = HomeView.showRecentDownloads(function(p)
+            opened = p
+        end, function()
+            changed_count = changed_count + 1
+        end)
+        assert.is_not_nil(dialog)
+        assert.equals(3, #dialog.buttons)
+        assert.matches("西遊記", dialog.buttons[1][1].text)
+        assert.matches("%[已移除%]", dialog.buttons[2][1].text)
+
+        -- 點擊存在的書籍會直接呼叫 on_open_book
+        dialog.buttons[1][1].callback()
+        assert.equals(existing_path, opened)
+
+        -- 點擊已移除的書籍會自動清除該筆紀錄並提示
+        dialog.buttons[2][1].callback()
+        assert.equals(1, changed_count)
+        assert.equals(1, #Settings:getRecentDownloads())
+        assert.matches("找不到此書檔", state.shown[#state.shown].text)
+
+        -- 點擊清除紀錄
+        dialog = HomeView.showRecentDownloads(function() end, function()
+            changed_count = changed_count + 1
+        end)
+        dialog.buttons[2][1].callback()
+        assert.equals(2, changed_count)
+        assert.equals(0, #Settings:getRecentDownloads())
     end)
 end)

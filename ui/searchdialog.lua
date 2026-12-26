@@ -42,7 +42,9 @@ function SearchDialog.executeSearch(query, on_open_book, on_browse_folder, opts)
         or function(folder)
             local src = folder and folder.source_id and Sources.get(folder.source_id)
             if src and src.CAN_BROWSE then
-                BrowserView.browseSource(src, folder.url, on_open_book)
+                BrowserView.browseSource(src, folder.url, on_open_book, {
+                    on_downloaded = opts.on_downloaded,
+                })
             else
                 deps.UIManager:show(deps.InfoMessage:new {
                     text = "找不到對應的書庫，無法開啟此目錄。",
@@ -88,10 +90,12 @@ function SearchDialog.executeSearch(query, on_open_book, on_browse_folder, opts)
                 browse_folder_fn,
                 load_more_fn,
                 {
+                    on_downloaded = opts.on_downloaded,
                     on_new_search = function()
                         SearchDialog.show(on_open_book, on_browse_folder, {
                             initial_query = trimmed,
                             on_history_changed = opts.on_history_changed,
+                            on_downloaded = opts.on_downloaded,
                         })
                     end,
                 }

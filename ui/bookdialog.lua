@@ -2,7 +2,9 @@
 local Book = require("kaijuan.api.book")
 local Sources = require("kaijuan.api.sources")
 local Settings = require("kaijuan.settings.settings")
+local FileCheck = require("kaijuan.util.filecheck")
 local Http = require("kaijuan.util.http")
+local Progress = require("kaijuan.ui.progress")
 local StringUtil = require("kaijuan.util.stringutil")
 local UIKit = require("kaijuan.ui.uikit")
 
@@ -31,6 +33,19 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded)
     local part_path = dest_path .. ".part"
     local pid_file = dest_path .. ".pid"
     local total_bytes = book.bytes or Book.parseSize(book.file_size)
+
+    local ok_space, space_info = FileCheck.checkDownloadSpace(download_dir, total_bytes)
+    if not ok_space and space_info then
+        deps.UIManager:show(deps.InfoMessage:new {
+            text = string.format(
+                "下載資料夾剩餘空間不足，已取消下載。\n\n需要：約 %s\n剩餘：%s\n位置：%s",
+                Progress.formatBytes(space_info.required_bytes),
+                Progress.formatBytes(space_info.free_bytes),
+                UIKit.shortenPath(download_dir, 40)
+            ),
+        })
+        return nil, "剩餘空間不足"
+    end
 
     return UIKit.runAsyncTask(deps, {
         message = dl_message,
@@ -68,6 +83,13 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded)
                 })
                 return nil, dl_err
             end
+            Settings:addRecentDownload({
+                title = title,
+                authors = book.authors or "",
+                path = saved_path,
+                source = book.source or "",
+                downloaded_at = os.time(),
+            })
             if type(on_downloaded) == "function" then
                 on_downloaded(saved_path)
             end

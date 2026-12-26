@@ -10,10 +10,19 @@
 
 [特色](#features) · [支援書源](#sources) · [安裝步驟](#install) · [快速上手](#usage) · [常見問題](#faq) · [相關外掛](#related) · [版權與授權](#license)
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="260" alt="中文書城找書首頁實機截圖" /><br /><sub>找書首頁（一鍵試搜與範圍切換）</sub></td>
+    <td align="center"><img src="docs/screenshots/browse.png" width="260" alt="中文書城逛書架實機截圖" /><br /><sub>逛書架（四大書源單頁完整顯示）</sub></td>
+    <td align="center"><img src="docs/screenshots/guide.png" width="260" alt="中文書城新手使用指南實機截圖" /><br /><sub>內建 4 頁新手使用指南</sub></td>
+  </tr>
+</table>
+
 <a id="features"></a>
 ## 📖 特色
 
-- **閱讀器上連 Wi-Fi 直接找書下載**：離線時會自動詢問開啟 Wi-Fi，下載過程即時顯示進度、點一下螢幕就能取消，完成後一鍵「**立即閱讀**」。
+- **閱讀器上連 Wi-Fi 直接找書下載**：離線時會自動詢問開啟 Wi-Fi，下載前先檢查剩餘儲存空間，過程即時顯示進度、點一下螢幕就能取消，完成後一鍵「**立即閱讀**」。
+- **最近下載一鍵續讀**：自動保留最近 10 本下載紀錄，若下載後選擇「繼續找書」，隨時都能從首頁「**最近下載**」按鈕一鍵打開閱讀。
 - **四大合法中文書源＋私人書庫**：預設整合四個免費公開中文書源，全部都能直接依分類「逛書架」；也能加入家裡的 OPDS 私人書庫一起搜尋與瀏覽。
 - **繁簡雙向自動查詢**：輸入 `紅樓夢` 或 `红楼梦` 都會同時搜尋繁簡書名並自動合併去重，不必煩惱關鍵字用字。
 - **專為電子紙排的大字卡片**：白底黑字高對比設計，依螢幕與字型實測高度動態計算每頁筆數（6 吋螢幕一頁完整顯示 5 筆以上、不裁切），支援左右滑動與實體翻頁鍵。
@@ -47,7 +56,9 @@
 
 ### 1. 下載外掛
 
-從專案頁面下載或 `git clone` 取得原始碼，確認資料夾名稱為 `kaijuan.koplugin/`（單層結構，直接看得到 `main.lua` 與 `_meta.lua`，不要多包一層資料夾）。
+直接下載最新版：**[kaijuan.koplugin.zip](https://github.com/aminztw/kaijuan.koplugin/releases/latest/download/kaijuan.koplugin.zip)**（也可至 [Releases 頁面](https://github.com/aminztw/kaijuan.koplugin/releases/latest) 下載或直接 `git clone`）。
+
+解壓縮後會直接得到 `kaijuan.koplugin/` 資料夾（單層結構，直接看得到 `main.lua` 與 `_meta.lua`，不用改名也不要多包一層資料夾）。
 
 ### 2. 放進閱讀器
 
@@ -66,7 +77,7 @@
 
 開啟後會直接進入三分頁全螢幕主畫面：
 
-- **找書**：點擊搜尋列輸入書名或作者，或直接點「最近搜尋」與「新手試搜推薦」標籤一鍵查詢；點「搜尋範圍」可快速勾選要查哪些書源。
+- **找書**：點擊搜尋列輸入書名或作者，或直接點「最近搜尋」與「新手試搜推薦」標籤一鍵查詢；點「搜尋範圍」可快速勾選要查哪些書源；有下載紀錄時下方也會出現「**最近下載**」按鈕，點一下即可快速開啟先前下載的書籍。
 - **逛書架**：不用打字，直接挑選 **寶島書庫 / 維基文庫 / 古騰堡中文書庫 / 公開數位圖書館** 或已新增的私人書庫，依分類翻頁找書。
 - **我的書庫**：新增與管理 OPDS 私人書庫；移除時採兩段式確認，不會誤按刪除。
 - **右上角「說明」**：內建 4 頁大字新手指南（3 步驟、找書來源、私人書庫、小提醒）。
@@ -150,3 +161,4 @@ busted
 - 感謝 **寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
 - 架構設計參考自 [`KindleFetch.koplugin`](https://github.com/william-spongberg/KindleFetch.koplugin)（MIT License），卡片式 UI 與下載進度設計對齊本系列外掛風格。
 - 本專案採用 [`MIT License`](LICENSE) 授權。
+- <sub>命名小記：`kaijuan` 取自「開卷有益」，外掛介面則以更直覺的「中文書城」呈現。</sub>

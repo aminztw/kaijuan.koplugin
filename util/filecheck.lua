@@ -137,4 +137,108 @@ function FileCheck.isCutOff(path)
     return false
 end
 
+FileCheck.MIN_FREE_BYTES = 2 * 1024 * 1024
+FileCheck.UNKNOWN_SIZE_MIN_FREE_BYTES = 5 * 1024 * 1024
+
+local free_space_cmd_fn = nil
+
+function FileCheck.setFreeSpaceCommand(fn)
+    free_space_cmd_fn = fn
+end
+
+local function shellQuote(str)
+    return "'" .. tostring(str):gsub("'", "'\\''") .. "'"
+end
+
+local function dirExists(path)
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not (ok_lfs and lfs and type(lfs.attributes) == "function") then
+        ok_lfs, lfs = pcall(require, "lfs")
+    end
+    if ok_lfs and lfs and type(lfs.attributes) == "function" then
+        local ok, mode = pcall(lfs.attributes, path, "mode")
+        if ok then
+            return mode == "directory"
+        end
+    end
+    local res = os.execute("test -d " .. shellQuote(path))
+    return res == 0 or res == true
+end
+
+function FileCheck.parseDfFreeBytes(output)
+    if type(output) ~= "string" or output == "" then
+        return nil
+    end
+    local line_no = 0
+    for line in output:gmatch("[^\r\n]+") do
+        line_no = line_no + 1
+        if line_no >= 2 then
+            local cols = {}
+            for col in line:gmatch("%S+") do
+                table.insert(cols, col)
+            end
+            -- POSIX df -Pk 欄位：Filesystem, 1024-blocks, Used, Available, Capacity, Mounted
+            local avail_kb = tonumber(cols[4])
+            if avail_kb and avail_kb >= 0 then
+                return avail_kb * 1024
+            end
+        end
+    end
+    return nil
+end
+
+function FileCheck.getFreeSpaceBytes(dir)
+    if type(dir) ~= "string" or dir == "" then
+        return nil
+    end
+    local cur = dir:gsub("[/\\]+$", "")
+    if cur == "" then
+        cur = "/"
+    end
+    while cur and cur ~= "" do
+        if dirExists(cur) then
+            break
+        end
+        local parent = cur:match("^(.*)/[^/]+$")
+        if not parent then
+            cur = nil
+            break
+        end
+        cur = (parent == "") and "/" or parent
+    end
+    if not cur then
+        return nil
+    end
+    local cmd = "df -Pk " .. shellQuote(cur) .. " 2>/dev/null"
+    local out
+    if free_space_cmd_fn then
+        out = free_space_cmd_fn(cmd, cur)
+    else
+        local fh = io.popen(cmd, "r")
+        if fh then
+            out = fh:read("*a")
+            fh:close()
+        end
+    end
+    return FileCheck.parseDfFreeBytes(out)
+end
+
+function FileCheck.checkDownloadSpace(dir, total_bytes)
+    local free_bytes = FileCheck.getFreeSpaceBytes(dir)
+    if free_bytes == nil then
+        return true, nil
+    end
+    local known = tonumber(total_bytes)
+    local required = (known and known > 0) and (known + FileCheck.MIN_FREE_BYTES)
+        or FileCheck.UNKNOWN_SIZE_MIN_FREE_BYTES
+    local info = {
+        free_bytes = free_bytes,
+        required_bytes = required,
+    }
+    if free_bytes < required then
+        return false, info
+    end
+    return true, info
+end
+
 return FileCheck

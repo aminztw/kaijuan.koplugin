@@ -50,7 +50,34 @@ function KaiJuan:onKaiJuanSearch()
     return true
 end
 
+local function placeAtTopOfSearchMenu()
+    local order_modules = {
+        "ui/elements/filemanager_menu_order",
+        "ui/elements/reader_menu_order",
+    }
+    for __, mod_name in ipairs(order_modules) do
+        local ok, order = pcall(require, mod_name)
+        if ok and type(order) == "table" and type(order.search) == "table" then
+            local list = order.search
+            local existing_idx = nil
+            for i, id in ipairs(list) do
+                if id == "kaijuan" then
+                    existing_idx = i
+                    break
+                end
+            end
+            if existing_idx ~= 1 then
+                if existing_idx then
+                    table.remove(list, existing_idx)
+                end
+                table.insert(list, 1, "kaijuan")
+            end
+        end
+    end
+end
+
 function KaiJuan:addToMainMenu(menu_items)
+    placeAtTopOfSearchMenu()
     menu_items.kaijuan = {
         text = _("中文書城"),
         sorting_hint = "search",
