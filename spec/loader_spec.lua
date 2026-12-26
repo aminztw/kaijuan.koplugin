@@ -102,6 +102,6 @@ describe("KaiJuan Module Isolation", function()
 
         assert.same({ "kaijuan", "dictionary", "calibre" }, fm_order.search)
         assert.same({ "kaijuan", "dictionary", "bookmarks" }, rd_order.search)
-        assert.equals("中文書城", items.kaijuan.text)
+        assert.equals("開卷書房", items.kaijuan.text)
     end)
 end)

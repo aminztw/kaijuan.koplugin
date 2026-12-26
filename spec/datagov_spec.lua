@@ -646,4 +646,52 @@ describe("DataGov (data.gov.tw)", function()
         assert(#res.folders > 0)
         assert.equals("datagov", res.folders[1].source_id)
     end)
+
+    it("browses BOCH regional groups, parses slim JSON, and returns group folders in search", function()
+        assert.is_false(DataGov:needsOnline("datagov:group:boch_monuments"))
+        local grp, grp_err = DataGov:browse("datagov:group:boch_monuments")
+        assert.is_nil(grp_err)
+        assert.equals(5, #grp.folders)
+        assert.equals("datagov:preset:boch_monuments_north", grp.folders[1].url)
+
+        local slim_json = [[
+        [
+          {
+            "t": "臺北府城北門",
+            "c": "國定古蹟",
+            "g": "臺北市政府",
+            "b": "清光緒年間建置，承恩門為僅存閩南式城門。\n\n保留原始磚石構造。",
+            "u": "https://nchdb.boch.gov.tw/assets/overview/monument/19831228000001"
+          }
+        ]
+        ]]
+        Http.setHandler(function(url)
+            if url == DataGov.BOCH_BASE_URL .. "monuments_north.json" then
+                return slim_json, nil, 200, url
+            end
+            return nil, "offline", nil, url
+        end)
+
+        local north, n_err = DataGov:browse("datagov:preset:boch_monuments_north")
+        assert.is_nil(n_err)
+        assert.equals(1, #north.books)
+        local html = assert(DataGov.renderArticleHtml(north.books[1]))
+        assert.matches("類別：國定古蹟", html)
+        assert.matches("主管機關：臺北市政府", html)
+        assert.matches("政府資料開放授權條款－第1版", html)
+
+        -- 搜尋「古蹟」會回傳區域分組資料夾而不報錯
+        local books, s_err, __, folders = DataGov:search("古蹟", 1)
+        assert.is_nil(s_err)
+        assert.is_table(books)
+        assert.is_table(folders)
+        local found_group = false
+        for __, f in ipairs(folders) do
+            if f.url == "datagov:group:boch_monuments" then
+                found_group = true
+                break
+            end
+        end
+        assert.is_true(found_group)
+    end)
 end)

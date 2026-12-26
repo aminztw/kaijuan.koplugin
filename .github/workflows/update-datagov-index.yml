@@ -19,14 +19,17 @@ jobs:
       - name: Build lightweight data.gov.tw index
         run: python3 scripts/build_datagov_index.py --check-links --output data/datagov_index.json
 
+      - name: Build slim BOCH heritage regional splits
+        run: python3 scripts/build_boch_splits.py --output-dir data/boch
+
       - name: Commit and push if changed
         run: |
-          if git diff --quiet data/datagov_index.json; then
-            echo "No changes to data/datagov_index.json"
+          if git diff --quiet data/datagov_index.json data/boch && [ -z "$(git status --porcelain data/boch)" ]; then
+            echo "No changes to data/datagov_index.json or data/boch"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/datagov_index.json
-          git commit -m "更新：自動同步政府開放資料可讀索引清單"
+          git add data/datagov_index.json data/boch
+          git commit -m "更新：自動同步臺灣政府書庫索引與文資拆檔"
           git push

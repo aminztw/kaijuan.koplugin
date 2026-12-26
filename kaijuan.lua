@@ -27,13 +27,13 @@ function KaiJuan:onDispatcherRegisterActions()
     Dispatcher:registerAction("kaijuan_open_action", {
         category = "none",
         event = "KaiJuanOpen",
-        title = _("中文書城：開啟書城"),
+        title = _("開卷書房：開啟書房"),
         general = true,
     })
     Dispatcher:registerAction("kaijuan_search_action", {
         category = "none",
         event = "KaiJuanSearch",
-        title = _("中文書城：搜尋合法中文書"),
+        title = _("開卷書房：搜尋合法中文書"),
         general = true,
     })
 end
@@ -81,7 +81,7 @@ end
 function KaiJuan:addToMainMenu(menu_items)
     placeAtTopOfSearchMenu()
     menu_items.kaijuan = {
-        text = _("中文書城"),
+        text = _("開卷書房"),
         sorting_hint = "search",
         callback = function()
             MainMenu.openHome(function(path)

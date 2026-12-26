@@ -9,13 +9,14 @@ local Cache = require("kaijuan.util.cache")
 
 local DataGov = Source:extend {
     ID = "datagov",
-    NAME = "政府開放資料",
+    NAME = "臺灣政府書庫",
     CAN_BROWSE = true,
 }
 
 DataGov.LICENSE_NAME = "政府資料開放授權條款－第1版"
 DataGov.LICENSE_URL = "https://data.gov.tw/license"
 DataGov.INDEX_URL = "https://raw.githubusercontent.com/aminztw/kaijuan.koplugin/main/data/datagov_index.json"
+DataGov.BOCH_BASE_URL = "https://raw.githubusercontent.com/aminztw/kaijuan.koplugin/main/data/boch/"
 DataGov.LOCAL_INDEX_RELPATH = "data/datagov_index.json"
 
 local DATASET_API_BASE = "https://data.gov.tw/api/v2/rest/dataset/"
@@ -150,12 +151,44 @@ local function buildAttribution(agency, dataset_title, extra_summary)
     return table.concat(parts, "\n")
 end
 
--- 內建精選 4 大均衡閱讀分類（27 組實測 OGDL-TW-1.0 / license="1" 輕量端點）
+local BOCH_SLIM_FIELDS = {
+    title = { "t" },
+    meta = { "c", "g" },
+    body = { "b" },
+    ref_url = { "u" },
+}
+
+local function buildBochRegionPresets(prefix, label, file_stem, summary_prefix, keywords)
+    local regions = {
+        { id = "north", name = "北部地區", desc = "基隆、雙北、桃園、新竹" },
+        { id = "central", name = "中部地區", desc = "苗栗、臺中、彰化、南投、雲林" },
+        { id = "south", name = "南部地區", desc = "嘉義、臺南、高雄、屏東" },
+        { id = "east", name = "東部地區", desc = "宜蘭、花蓮、臺東" },
+        { id = "islands", name = "離島地區", desc = "澎湖、金門、連江" },
+    }
+    local out = {}
+    for __, reg in ipairs(regions) do
+        table.insert(out, {
+            key = prefix .. "_" .. reg.id,
+            title = string.format("%s · %s", label, reg.name),
+            agency = "文化部文化資產局",
+            kind = "article_json",
+            url = DataGov.BOCH_BASE_URL .. file_stem .. "_" .. reg.id .. ".json",
+            anthology = false,
+            summary = string.format("%s（%s）", summary_prefix, reg.desc),
+            keywords = keywords .. " " .. reg.name .. " " .. reg.desc,
+            fields = BOCH_SLIM_FIELDS,
+        })
+    end
+    return out
+end
+
+-- 內建精選 4 大均衡閱讀分類（實測 OGDL-TW-1.0 / license="1" 輕量端點與拆檔）
 DataGov.CATEGORIES = {
     {
         id = "culture",
-        title = "臺灣文史與文化資產",
-        summary = "故宮特展、客家文藝沙龍、文化景觀、口述傳統、表演藝術與考古遺址",
+        title = "臺灣文史典藏",
+        summary = "故宮特展、客家沙龍、古蹟與歷史建築、傳統工藝、民俗、口述傳統與考古遺址",
         presets = {
             {
                 key = "npm_exhibitions",
@@ -272,11 +305,63 @@ DataGov.CATEGORIES = {
                     ref_url = { "caseUrl" },
                 },
             },
+            {
+                key = "boch_monuments",
+                title = "臺灣古蹟導覽（依區域）",
+                agency = "文化部文化資產局",
+                kind = "region_group",
+                summary = "全臺國定與縣市定古蹟歷史沿革與建築特色，分 5 大區域按需載入",
+                keywords = "古蹟 歷史 建築 文資 廟宇 文化 導覽",
+                presets = buildBochRegionPresets(
+                    "boch_monuments",
+                    "臺灣古蹟導覽",
+                    "monuments",
+                    "古蹟歷史沿革與建築特色導覽",
+                    "古蹟 建築 歷史 文資"
+                ),
+            },
+            {
+                key = "boch_historic",
+                title = "臺灣歷史建築導覽（依區域）",
+                agency = "文化部文化資產局",
+                kind = "region_group",
+                summary = "全臺歷史建築沿革與空間特色導覽，分 5 大區域按需載入",
+                keywords = "歷史建築 古蹟 老屋 文資 文化 導覽",
+                presets = buildBochRegionPresets(
+                    "boch_historic",
+                    "臺灣歷史建築導覽",
+                    "historic",
+                    "歷史建築沿革與構造特色導覽",
+                    "歷史建築 老屋 文化 文資"
+                ),
+            },
+            {
+                key = "boch_crafts",
+                title = "臺灣傳統工藝",
+                agency = "文化部文化資產局",
+                kind = "article_json",
+                url = DataGov.BOCH_BASE_URL .. "crafts.json",
+                anthology = false,
+                summary = "雕刻、陶藝、織繡與傳統工藝技法源流介紹（精簡輕量版）",
+                keywords = "傳統 工藝 雕刻 陶藝 漆藝 編織 文化",
+                fields = BOCH_SLIM_FIELDS,
+            },
+            {
+                key = "boch_folklore",
+                title = "臺灣民俗典藏",
+                agency = "文化部文化資產局",
+                kind = "article_json",
+                url = DataGov.BOCH_BASE_URL .. "folklore.json",
+                anthology = false,
+                summary = "全臺重要民俗祭典、中元祭與信仰儀式特色（精簡輕量版）",
+                keywords = "民俗 祭典 信仰 儀式 中元祭 文化",
+                fields = BOCH_SLIM_FIELDS,
+            },
         },
     },
     {
         id = "science",
-        title = "自然生態與科普讀物",
+        title = "自然與科普讀物",
         summary = "科博館動植物與地質故事、水產與水利科普、河川復育專欄與科工館特展",
         presets = {
             {
@@ -399,7 +484,7 @@ DataGov.CATEGORIES = {
     },
     {
         id = "indigenous_local",
-        title = "原住民族與地方出版品",
+        title = "原民與地方書刊",
         summary = "原民會專書百科、臺中原住民教材、《飛．行》季刊與地方文化期刊",
         presets = {
             {
@@ -483,7 +568,7 @@ DataGov.CATEGORIES = {
     },
     {
         id = "policy",
-        title = "政策白皮書、年報與公報",
+        title = "白皮書與政府年報",
         summary = "央行與衛福年報、陸委會出版品、海洋／氣象白皮書與地方政府公報",
         presets = {
             {
@@ -557,6 +642,24 @@ local function findPreset(preset_key)
     for __, cat in ipairs(DataGov.CATEGORIES) do
         for __, preset in ipairs(cat.presets) do
             if preset.key == preset_key then
+                return preset
+            end
+            if preset.kind == "region_group" and type(preset.presets) == "table" then
+                for __, sub in ipairs(preset.presets) do
+                    if sub.key == preset_key then
+                        return sub
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function findGroup(group_key)
+    for __, cat in ipairs(DataGov.CATEGORIES) do
+        for __, preset in ipairs(cat.presets) do
+            if preset.kind == "region_group" and preset.key == group_key then
                 return preset
             end
         end
@@ -848,6 +951,8 @@ local META_LABELS = {
     assetsClassifyName = "類別",
     govInstitutionName = "主管機關",
     recorder = "保存者／記錄者",
+    c = "類別",
+    g = "主管機關",
 }
 
 local function collectMetaList(rec, meta_fields)
@@ -1323,7 +1428,11 @@ function DataGov:needsOnline(url)
     if not url or url == "" then
         return false
     end
-    if url:match("^datagov:cat:") or url:match("^datagov:explore") ~= nil then
+    if
+        url:match("^datagov:cat:")
+        or url:match("^datagov:group:")
+        or url:match("^datagov:explore") ~= nil
+    then
         return false
     end
     return true
@@ -1360,7 +1469,7 @@ function DataGov:browse(url)
             })
         end
         return {
-            title = "政府開放資料書架",
+            title = "臺灣政府書庫",
             folders = folders,
             books = {},
             next_url = nil,
@@ -1375,7 +1484,7 @@ function DataGov:browse(url)
             local folders = {}
             for __, item in ipairs(Settings:getDataGovDatasets()) do
                 local summary = item.summary ~= "" and item.summary
-                    or (item.agency ~= "" and ("提供機關：" .. item.agency) or "自訂政府開放資料集")
+                    or (item.agency ~= "" and ("提供機關：" .. item.agency) or "自訂臺灣政府書庫資料集")
                 table.insert(folders, {
                     id = "dg_custom_" .. item.id,
                     title = item.title,
@@ -1385,7 +1494,7 @@ function DataGov:browse(url)
                 })
             end
             return {
-                title = "政府開放資料 · 我的自訂資料集",
+                title = "臺灣政府書庫 · 我的自訂資料集",
                 folders = folders,
                 books = {},
                 next_url = nil,
@@ -1395,20 +1504,49 @@ function DataGov:browse(url)
 
         local cat = findCategory(cat_id)
         if not cat then
-            return nil, "找不到指定的政府開放資料分類"
+            return nil, "找不到指定的臺灣政府書庫分類"
         end
         local folders = {}
         for __, preset in ipairs(cat.presets) do
+            local target_url = (preset.kind == "region_group")
+                    and ("datagov:group:" .. preset.key)
+                or ("datagov:preset:" .. preset.key)
             table.insert(folders, {
                 id = "dg_preset_" .. preset.key,
                 title = preset.title,
                 summary = preset.agency .. " · " .. preset.summary,
-                url = "datagov:preset:" .. preset.key,
+                url = target_url,
                 is_folder = true,
             })
         end
         return {
-            title = "政府開放資料 · " .. cat.title,
+            title = "臺灣政府書庫 · " .. cat.title,
+            folders = folders,
+            books = {},
+            next_url = nil,
+        },
+            nil
+    end
+
+    -- 區域分組層：列出 5 大區域子資料集（免連網）
+    local group_key = url:match("^datagov:group:([%w_%-]+)$")
+    if group_key then
+        local group = findGroup(group_key)
+        if not group then
+            return nil, "找不到指定的區域分組"
+        end
+        local folders = {}
+        for __, sub in ipairs(group.presets or {}) do
+            table.insert(folders, {
+                id = "dg_preset_" .. sub.key,
+                title = sub.title,
+                summary = sub.agency .. " · " .. sub.summary,
+                url = "datagov:preset:" .. sub.key,
+                is_folder = true,
+            })
+        end
+        return {
+            title = group.title,
             folders = folders,
             books = {},
             next_url = nil,
@@ -1720,6 +1858,7 @@ function DataGov:search(query, page)
     end
 
     local matched_presets = {}
+    local matched_folders = {}
     local seen_keys = {}
     local cached_keys = {}
 
@@ -1727,8 +1866,19 @@ function DataGov:search(query, page)
         local key = tostring(preset.key or preset.id)
         if matchesText(needle, preset.title, preset.agency, preset.summary, preset.keywords) then
             seen_keys[key] = true
-            table.insert(matched_presets, preset)
-        elseif dataset_cache:get(key) then
+            if preset.kind == "region_group" then
+                table.insert(matched_folders, {
+                    id = "dg_group_" .. preset.key,
+                    title = preset.title,
+                    summary = preset.agency .. " · " .. preset.summary,
+                    url = "datagov:group:" .. preset.key,
+                    source_id = DataGov.ID,
+                    is_folder = true,
+                })
+            else
+                table.insert(matched_presets, preset)
+            end
+        elseif preset.kind ~= "region_group" and dataset_cache:get(key) then
             table.insert(cached_keys, preset)
         end
     end
@@ -1771,7 +1921,6 @@ function DataGov:search(query, page)
     end
 
     -- 同步以本機／快取探索索引做零延遲關鍵字比對，回傳資料夾卡供直接點入
-    local matched_folders = {}
     local idx_items = loadIndexForSearch()
     if idx_items then
         for __, item in ipairs(idx_items) do

@@ -281,8 +281,8 @@ describe("UI Redesign", function()
         assert.equals("數位圖書館", ia_info.short_name)
 
         local dg_info = UIKit.getSourceInfo("datagov", Sources.get("datagov"))
-        assert.equals("政府開放資料", dg_info.display_name)
-        assert.equals("政府資料", dg_info.short_name)
+        assert.equals("臺灣政府書庫", dg_info.display_name)
+        assert.equals("政府書庫", dg_info.short_name)
         assert.matches("OGDL", dg_info.badge)
 
         local custom_info = UIKit.getSourceInfo("library_abc", {

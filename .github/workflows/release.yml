@@ -58,7 +58,7 @@ jobs:
       - name: Package kaijuan.koplugin.zip
         run: |
           rm -rf dist
-          mkdir -p dist/kaijuan.koplugin
+          mkdir -p dist/kaijuan.koplugin/data
           cp -R \
             _meta.lua \
             main.lua \
@@ -66,7 +66,6 @@ jobs:
             kaijuan_loader.lua \
             version.txt \
             api \
-            data \
             ui \
             settings \
             util \
@@ -74,6 +73,7 @@ jobs:
             CHANGELOG.md \
             README.md \
             dist/kaijuan.koplugin/
+          cp data/datagov_index.json dist/kaijuan.koplugin/data/
 
           (
             cd dist
@@ -91,7 +91,7 @@ jobs:
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/datagov_index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/ui/homeview.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/CHANGELOG.md'
-          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|test\.lua|\.git/|\.github/|.*\._)'; then
+          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|data/boch/|test\.lua|\.git/|\.github/|.*\._)'; then
             echo "Unexpected development or metadata files found in zip"
             exit 1
           fi
@@ -134,7 +134,7 @@ jobs:
               "zip_size_bytes": os.path.getsize("dist/kaijuan.koplugin.zip"),
               "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "release_notes_i18n": {
-                  "zh_TW": "中文書城外掛正式版本 v" + version,
+                  "zh_TW": "開卷書房外掛正式版本 v" + version,
                   "en": "KaiJuan Chinese ebook catalog plugin v" + version,
               },
           }
@@ -163,7 +163,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           NOTES=$(cat <<'EOF'
-          ## 中文書城外掛（kaijuan.koplugin）
+          ## 開卷書房外掛（kaijuan.koplugin）
 
           ### 安裝方式 / Installation
           1. 下載下方 **`kaijuan.koplugin.zip`** 並解壓縮。
@@ -171,11 +171,11 @@ jobs:
              - **Kindle**：`koreader/plugins/kaijuan.koplugin/`
              - **Kobo**：`.adds/koreader/plugins/kaijuan.koplugin/`
              - **Android**：`/sdcard/koreader/plugins/kaijuan.koplugin/`
-          3. 重新啟動 KOReader，於 **搜尋 → 中文書城** 開啟外掛。
+          3. 重新啟動 KOReader，於 **搜尋 → 開卷書房** 開啟外掛。
 
           ---
 
-          Download **`kaijuan.koplugin.zip`**, extract `kaijuan.koplugin/` into your KOReader `plugins/` folder, restart KOReader, and open **Search → 中文書城**.
+          Download **`kaijuan.koplugin.zip`**, extract `kaijuan.koplugin/` into your KOReader `plugins/` folder, restart KOReader, and open **Search → 開卷書房**.
           EOF
           )
           if gh release view "${TAG}" >/dev/null 2>&1; then

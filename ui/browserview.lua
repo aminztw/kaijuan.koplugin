@@ -806,7 +806,7 @@ local function buildShelfViewClass(deps)
             },
         })
         dialog = deps.ButtonDialog:new {
-            title = "自訂政府開放資料（進階）\n一般閱讀直接逛下方精選分類即可。\n"
+            title = "自訂臺灣政府書庫（進階）\n一般閱讀直接逛下方精選分類即可。\n"
                 .. "若想補充其他 data.gov.tw 公開資料，可從這裡新增或管理。",
             title_align = "left",
             buttons = buttons,
@@ -821,7 +821,7 @@ local function buildShelfViewClass(deps)
         end
         local dialog
         dialog = deps.InputDialog:new {
-            title = "新增政府開放資料（進階）",
+            title = "新增臺灣政府書庫資料集（進階）",
             input_hint = "填寫 data.gov.tw 網址最後的數字（例：175492）",
             buttons = {
                 {

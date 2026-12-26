@@ -43,8 +43,8 @@ Format.SOURCE_INFO = {
         download_tip = "提示：來自公開數位圖書館公開館藏，免借閱、免費下載。",
     },
     datagov = {
-        display_name = "政府開放資料",
-        short_name = "政府資料",
+        display_name = "臺灣政府書庫",
+        short_name = "政府書庫",
         badge = "台灣官方免費公開 · OGDL 授權",
         summary = "精選台灣政府文史典藏、科普專欄、施政白皮書、年報與公報，支援本地過濾與自訂資料集。",
         download_tip = "授權說明：資料來自政府資料開放平臺（data.gov.tw），"

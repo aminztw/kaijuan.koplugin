@@ -582,7 +582,7 @@ local function buildHomeViewClass(deps)
                 content_w = content_w,
                 title = "尚未新增私人書庫",
                 body = "如果你平常有用 Calibre、Calibre-Web、Kavita 或 Komga 整理電子書，"
-                    .. "可以把 OPDS 網址加進來，直接在中文書城逛書庫與下載。",
+                    .. "可以把 OPDS 網址加進來，直接在開卷書房逛書庫與下載。",
                 top_span = sc(16),
                 padding = sc(22),
                 show_parent = self,
@@ -701,7 +701,7 @@ local function buildHomeViewClass(deps)
 
         local header_block = UIKit.createHeader(deps, {
             content_w = content_w,
-            title = "中文書城",
+            title = "開卷書房",
             subtitle = string.format("免費合法中文書 · 已啟用 %d 個書源", enabled_count),
             show_parent = self,
             right_buttons = {
