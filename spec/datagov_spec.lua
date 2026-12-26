@@ -564,16 +564,25 @@ describe("DataGov (data.gov.tw)", function()
         end)
 
         assert.is_false(DataGov:needsOnline("datagov:explore"))
+        assert.is_false(DataGov:needsOnline("datagov:explore:recent"))
         assert.is_false(DataGov:needsOnline("datagov:explore:policy_annual"))
         assert.is_false(DataGov:needsOnline("datagov:explore:all"))
 
-        -- 舊版 policy 應自動對應至 policy_annual，最末附全部資料集入口
+        -- 第 1 個為最近更新，舊版 policy 應自動對應至 policy_annual，最末附全部資料集入口
         local explore, exp_err = DataGov:browse("datagov:explore")
         assert.is_nil(exp_err)
-        assert.equals(3, #explore.folders)
-        assert.equals("datagov:explore:culture_travel", explore.folders[1].url)
-        assert.equals("datagov:explore:policy_annual", explore.folders[2].url)
-        assert.equals("datagov:explore:all", explore.folders[3].url)
+        assert.equals(4, #explore.folders)
+        assert.equals("datagov:explore:recent", explore.folders[1].url)
+        assert.equals("datagov:explore:culture_travel", explore.folders[2].url)
+        assert.equals("datagov:explore:policy_annual", explore.folders[3].url)
+        assert.equals("datagov:explore:all", explore.folders[4].url)
+
+        -- 最近更新依 updated 由新到舊排序
+        local recent_list, r_err = DataGov:browse("datagov:explore:recent")
+        assert.is_nil(r_err)
+        assert.equals(2, #recent_list.folders)
+        assert.equals("datagov:index:175401", recent_list.folders[1].url)
+        assert.equals("datagov:index:176453", recent_list.folders[2].url)
 
         local policy_list, p_err = DataGov:browse("datagov:explore:policy_annual")
         assert.is_nil(p_err)
@@ -596,7 +605,7 @@ describe("DataGov (data.gov.tw)", function()
         assert.is_not_nil(ds.bookmark_entry)
         assert.equals("ds_175492", ds.bookmark_entry.id)
 
-        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（含 5 大主題 + 全部）
+        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（最近更新 + 5 大主題 + 全部）
         DataGov.clearCache()
         Http.setHandler(function(url)
             return nil, "無法連線至伺服器", nil, url
@@ -606,7 +615,35 @@ describe("DataGov (data.gov.tw)", function()
         assert(#fallback > 150, "expected local fallback data/datagov_index.json to have >150 entries")
         local local_explore, le_err = DataGov:browse("datagov:explore")
         assert.is_nil(le_err)
-        assert.equals(6, #local_explore.folders)
-        assert.equals("datagov:explore:all", local_explore.folders[6].url)
+        assert.equals(7, #local_explore.folders)
+        assert.equals("datagov:explore:recent", local_explore.folders[1].url)
+        assert.equals("datagov:explore:all", local_explore.folders[7].url)
+        local local_recent, lr_err = DataGov:browse("datagov:explore:recent")
+        assert.is_nil(lr_err)
+        assert(#local_recent.folders <= 30)
+        assert(#local_recent.folders > 0)
+    end)
+
+    it("searches exploration index offline via DataGov:search and MultiSearch without extra HTTP calls", function()
+        local calls = 0
+        Http.setHandler(function(url)
+            calls = calls + 1
+            return nil, "offline", nil, url
+        end)
+        local books, err, next_page, folders = DataGov:search("白海豚", 1)
+        assert.is_nil(err)
+        assert.is_nil(next_page)
+        assert.equals(0, calls)
+        assert.is_table(books)
+        assert.is_table(folders)
+        assert(#folders > 0, "expected at least one exploration index match for 白海豚")
+        assert.equals("datagov", folders[1].source_id)
+        assert.matches("^datagov:index:%d+$", folders[1].url)
+
+        local MultiSearch = require("kaijuan.api.multisearch")
+        local res = MultiSearch.search("白海豚", { sources = { "datagov" }, expand_zh = false })
+        assert.equals(0, calls)
+        assert(#res.folders > 0)
+        assert.equals("datagov", res.folders[1].source_id)
     end)
 end)

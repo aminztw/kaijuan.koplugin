@@ -24,13 +24,34 @@ local DOWNLOAD_TIMEOUT = 120
 local CACHE_TTL_SECONDS = 600
 local INDEX_CACHE_TTL_SECONDS = 3600
 local MAX_SEARCH_PRESETS = 3
+local MAX_SEARCH_INDEX_FOLDERS = 20
+local RECENT_EXPLORE_LIMIT = 30
 
 local dataset_cache = Cache.new(CACHE_TTL_SECONDS, 16)
 local index_cache = Cache.new(INDEX_CACHE_TTL_SECONDS, 2)
+local local_index_cache = nil
 
 function DataGov.clearCache()
     dataset_cache:clear()
     index_cache:clear()
+    local_index_cache = nil
+end
+
+-- 供搜尋使用的零網路延遲索引載入（優先用遠端快取，否則讀本機備援索引並快取）
+local function loadIndexForSearch()
+    local cached = index_cache:get("all")
+    if cached then
+        return cached
+    end
+    if local_index_cache then
+        return local_index_cache
+    end
+    local items = DataGov.loadLocalIndex()
+    if items and #items > 0 then
+        local_index_cache = items
+        return items
+    end
+    return nil
 end
 
 local function normalizeGovUrl(raw_url)
@@ -1222,7 +1243,7 @@ function DataGov.loadIndex()
     return nil, http_err or local_err or "無法載入政府開放資料索引清單"
 end
 
--- 探索索引 5 大主題（向下相容舊版分類 ID）
+-- 探索索引 5 大主題（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
 DataGov.EXPLORE_CATEGORIES = {
     {
         id = "culture_travel",
@@ -1230,24 +1251,24 @@ DataGov.EXPLORE_CATEGORIES = {
         summary = "觀光漫遊手冊、燈塔與古蹟修復、博物館與地方故事",
     },
     {
-        id = "nature_ocean",
-        title = "海洋與自然生態",
-        summary = "海洋保育、野生動植物、地質氣候與生態調查報告",
-    },
-    {
         id = "digital_life",
         title = "數位科技與生活手冊",
         summary = "數位與 AI 指南、綠建築與居家、防災、健康與原民語教材",
     },
     {
-        id = "transport_tech",
-        title = "交通工程與專題研究",
-        summary = "鐵道公路、港灣航空與基礎設施工程專題研究",
-    },
-    {
         id = "policy_annual",
         title = "政策年報與產業報告",
         summary = "金融穩定報告、白皮書、產業調查與各機關年報",
+    },
+    {
+        id = "nature_ocean",
+        title = "海洋與自然生態",
+        summary = "海洋保育、野生動植物、地質氣候與生態調查報告",
+    },
+    {
+        id = "transport_tech",
+        title = "交通工程與專題研究",
+        summary = "鐵道公路、港灣航空與基礎設施工程專題研究",
     },
 }
 
@@ -1427,6 +1448,15 @@ function DataGov:browse(url)
             counts[cid] = (counts[cid] or 0) + 1
         end
         local folders = {}
+        if #items > 0 then
+            table.insert(folders, {
+                id = "dg_explore_recent",
+                title = string.format("最近更新（前 %d 筆）", math.min(#items, RECENT_EXPLORE_LIMIT)),
+                summary = "依政府開放資料最新更新日期排序，快速查看新上架出版品",
+                url = "datagov:explore:recent",
+                is_folder = true,
+            })
+        end
         for __, cat in ipairs(DataGov.EXPLORE_CATEGORIES) do
             local cnt = counts[cat.id] or 0
             if cnt > 0 then
@@ -1461,6 +1491,33 @@ function DataGov:browse(url)
         local items, err = DataGov.loadIndex()
         if not items then
             return nil, err
+        end
+        if explore_cat == "recent" then
+            local sorted = {}
+            for i, item in ipairs(items) do
+                sorted[i] = item
+            end
+            table.sort(sorted, function(a, b)
+                if (a.updated or "") ~= (b.updated or "") then
+                    return (a.updated or "") > (b.updated or "")
+                end
+                if (a.count or 0) ~= (b.count or 0) then
+                    return (a.count or 0) > (b.count or 0)
+                end
+                return (a.id or 0) > (b.id or 0)
+            end)
+            local recent = {}
+            local cap = math.min(#sorted, RECENT_EXPLORE_LIMIT)
+            for i = 1, cap do
+                recent[i] = sorted[i]
+            end
+            return {
+                title = "探索 · 最近更新",
+                folders = buildExploreFolderCards(recent),
+                books = {},
+                next_url = nil,
+            },
+                nil
         end
         if explore_cat == "all" then
             return {
@@ -1713,10 +1770,26 @@ function DataGov:search(query, page)
         end
     end
 
-    if #results == 0 and last_err and fetched > 0 then
+    -- 同步以本機／快取探索索引做零延遲關鍵字比對，回傳資料夾卡供直接點入
+    local matched_folders = {}
+    local idx_items = loadIndexForSearch()
+    if idx_items then
+        for __, item in ipairs(idx_items) do
+            if #matched_folders >= MAX_SEARCH_INDEX_FOLDERS then
+                break
+            end
+            if matchesText(needle, item.title, item.agency, item.summary) then
+                local card = buildExploreFolderCards({ item })[1]
+                card.source_id = DataGov.ID
+                table.insert(matched_folders, card)
+            end
+        end
+    end
+
+    if #results == 0 and #matched_folders == 0 and last_err and fetched > 0 then
         return nil, last_err
     end
-    return results, nil, nil
+    return results, nil, nil, (#matched_folders > 0) and matched_folders or nil
 end
 
 function DataGov:resolveDownload(book)

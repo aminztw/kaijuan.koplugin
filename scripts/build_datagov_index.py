@@ -5,11 +5,15 @@
 """
 
 import argparse
+import concurrent.futures
 import datetime
 import gzip
 import json
 import re
+import ssl
 import sys
+import urllib.error
+import urllib.parse
 import urllib.request
 
 EXPORT_URL = "https://data.gov.tw/datasets/export/json?type=json"
@@ -50,18 +54,35 @@ EXCLUDE_KEYWORDS = (
     "決算審核", "補助計畫", "補助案", "經費", "財務報告", "會計報告",
     "決算報告", "預算案", "審計", "人權報告", "工作計畫", "新聞稿",
     "修業規範", "系所簡介", "實施計畫", "擴展計畫",
+    "Q&A", "q&a", "國民旅遊卡", "修業規定", "宣導單張", "海報", "摺頁",
+    "推廣計畫", "員工性別",
+)
+
+GENERIC_EXCLUDE_TITLES = {
+    "研究報告", "成果報告", "調查報告", "年度報告",
+    "工作報告", "專題報告", "出版品", "年報",
+}
+
+BOOKLIKE_TITLE_KEYWORDS = (
+    "專書", "圖鑑", "手冊", "教材", "漫遊", "導覽", "指南", "秘笈",
+    "白皮書", "年報", "年鑑", "年刊", "季刊", "月刊", "專刊", "叢書",
+    "電子書", "百科", "辭典", "選集", "故事",
 )
 
 POLICY_ANNUAL_TITLE_KEYWORDS = (
     "白皮書", "金融穩定", "年鑑", "公報", "產業報告", "轉型現況",
-    "人力資源", "都市發展年報", "民航局年報",
+    "人力資源", "都市發展年報", "民航局年報", "文化政策",
+)
+
+OCEAN_CULTURE_KEYWORDS = (
+    "文化資產", "兒童畫", "意象", "傳統海洋知識", "阿美族", "原住民",
 )
 
 CATEGORY_RULES = (
     ("culture_travel", (
         "古蹟", "燈塔", "歷史建築", "博物館", "文化資產", "文獻", "遺址",
         "漫遊", "導覽", "旅遊", "故事", "工藝", "展覽", "特展", "戲曲",
-        "民俗", "客家", "古道",
+        "民俗", "客家", "古道", "兒童畫", "意象", "傳統海洋知識", "阿美族",
     )),
     ("transport_tech", (
         "鐵道", "公路", "橋梁", "橋樑", "商港", "港口", "防波堤", "機場",
@@ -71,8 +92,8 @@ CATEGORY_RULES = (
     ("nature_ocean", (
         "海洋", "海域", "鯨豚", "海龜", "海鳥", "軟骨魚", "賞鯨", "珊瑚",
         "保育", "生態", "棲地", "猛禽", "植物", "動物", "地質", "氣象",
-        "氣候", "水質", "水資源", "生物", "濕地", "減塑", "科普", "農",
-        "林", "漁",
+        "氣候", "水質", "水資源", "生物", "濕地", "減塑", "科普", "農業",
+        "林業", "漁業",
     )),
     ("digital_life", (
         "數位", "資安", "AI", "人工智慧", "遊戲", "綠建築", "建築", "居家",
@@ -112,26 +133,37 @@ def classify(title: str, agency: str) -> str:
     # 1. 明確的政策／年報／產業報告
     if any(k in title for k in POLICY_ANNUAL_TITLE_KEYWORDS):
         return "policy_annual"
-    # 2. 海洋研究／保育主管機關（排除明確的文化資產調查）
-    if ("海洋保育" in title or "海洋保育署" in agency or "海洋研究院" in agency) and "文化資產" not in title:
+    # 2. 衛生與衛教機關（優先留在生活手冊區，避免誤歸自然生態）
+    if "衛生局" in agency or "衛生福利部" in agency:
+        return "digital_life"
+    # 3. 數位通訊研討會與 NCC（避免因「展覽」誤歸旅遊區）
+    if "通訊傳播委員會" in agency or "數位多媒體" in title:
+        if any(k in title for k in ("數位", "資安", "廣播")):
+            return "digital_life"
+        return "policy_annual"
+    # 4. 海洋研究／保育主管機關（保留人文海洋作品給文化旅遊區）
+    if (
+        ("海洋保育" in title or "海洋保育署" in agency or "海洋研究院" in agency)
+        and not any(k in title for k in OCEAN_CULTURE_KEYWORDS)
+    ):
         return "nature_ocean"
-    # 3. 觀光旅遊與文化古蹟
+    # 5. 觀光旅遊與文化古蹟
     if "觀光署" in agency or any(k in title for k in CATEGORY_RULES[0][1]):
         return "culture_travel"
-    # 4. 交通工程與運輸研究
+    # 6. 交通工程與運輸研究
     if "運輸研究所" in agency or "高速公路局" in agency or any(k in title for k in CATEGORY_RULES[1][1]):
         return "transport_tech"
-    # 5. 自然生態與科普（比對標題與機關）
+    # 7. 自然生態與科普（比對標題與機關，已改用雙字詞避免誤中布農族）
     hay = f"{title} {agency}"
     if any(k in hay for k in CATEGORY_RULES[2][1]):
         return "nature_ocean"
-    # 6. 數位科技、建築與生活手冊
+    # 8. 數位科技、建築與生活手冊
     if (
-        any(ag in agency for ag in ("數位發展部", "建築研究所", "衛生局", "衛生福利部"))
+        any(ag in agency for ag in ("數位發展部", "建築研究所"))
         or any(k in title for k in CATEGORY_RULES[3][1])
     ):
         return "digital_life"
-    # 7. 其餘歸入政策年報與產業報告
+    # 9. 其餘歸入政策年報與產業報告
     return "policy_annual"
 
 
@@ -146,7 +178,83 @@ def normalize_date(raw: object) -> str:
     return ""
 
 
-def build_index(raw_items: list, limit: int = 500) -> list:
+def encode_probe_url(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    path = urllib.parse.quote(parts.path, safe="/:@!$&'()*+,;=-._~%")
+    query = urllib.parse.quote(parts.query, safe="=&/:@!$'()*+,;=-._~%?")
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, query, ""))
+
+
+def probe_single_url(url: str, timeout: int = 8) -> tuple:
+    safe_url = encode_probe_url(url)
+    headers = {"User-Agent": USER_AGENT}
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(safe_url, method="HEAD", headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = resp.getcode() or 200
+                return (status < 400, f"HTTP {status}")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (400, 403, 404, 405, 501):
+                try:
+                    get_headers = {"User-Agent": USER_AGENT, "Range": "bytes=0-0"}
+                    req = urllib.request.Request(safe_url, method="GET", headers=get_headers)
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
+                        resp.read(1)
+                        status = resp.getcode() or 200
+                        return (status < 400, f"HTTP {status}")
+                except urllib.error.HTTPError as get_exc:
+                    return (False, f"HTTP {get_exc.code}")
+                except ssl.SSLError as get_exc:
+                    return (False, f"SSL: {get_exc}")
+                except Exception as get_exc:
+                    if attempt == 0 and "timed out" in str(get_exc).lower():
+                        continue
+                    return (False, str(get_exc))
+            return (False, f"HTTP {exc.code}")
+        except ssl.SSLError as exc:
+            return (False, f"SSL: {exc}")
+        except Exception as exc:
+            if attempt == 0 and "timed out" in str(exc).lower():
+                continue
+            return (False, str(exc))
+    return (False, "timeout")
+
+
+def check_dataset_alive(probe_urls: list, timeout: int = 8) -> tuple:
+    if not probe_urls:
+        return (False, "no urls")
+    ok, reason = probe_single_url(probe_urls[0], timeout=timeout)
+    if ok:
+        return (True, reason)
+    if len(probe_urls) > 1 and probe_urls[-1] != probe_urls[0]:
+        return probe_single_url(probe_urls[-1], timeout=timeout)
+    return (False, reason)
+
+
+def filter_live_datasets(candidates: list, workers: int = 24, timeout: int = 8) -> tuple:
+    results = [None] * len(candidates)
+    dropped_reasons = []
+
+    def _task(idx: int, item: dict):
+        return idx, check_dataset_alive(item.get("_probe_urls") or [], timeout=timeout)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = [pool.submit(_task, idx, item) for idx, item in enumerate(candidates)]
+        for fut in concurrent.futures.as_completed(futures):
+            idx, (alive, reason) = fut.result()
+            results[idx] = (alive, reason)
+
+    kept = []
+    for item, (alive, reason) in zip(candidates, results):
+        if alive:
+            kept.append(item)
+        else:
+            dropped_reasons.append((item["id"], item["t"], reason))
+    return kept, dropped_reasons
+
+
+def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False) -> list:
     candidates = []
     seen_ids = set()
 
@@ -178,7 +286,7 @@ def build_index(raw_items: list, limit: int = 500) -> list:
             continue
 
         title = clean_text(it.get("資料集名稱"))
-        if not title or len(title) < 4:
+        if not title or len(title) < 4 or title in GENERIC_EXCLUDE_TITLES:
             continue
         if any(k in title for k in EXCLUDE_KEYWORDS):
             continue
@@ -192,7 +300,7 @@ def build_index(raw_items: list, limit: int = 500) -> list:
         count = min(pdf_fmt_count, len(urls)) if len(urls) >= pdf_fmt_count else len(urls)
 
         seen_ids.add(ds_id)
-        candidates.append({
+        entry = {
             "id": ds_id,
             "t": clean_text(title, limit=60),
             "a": clean_text(agency, limit=28),
@@ -200,11 +308,21 @@ def build_index(raw_items: list, limit: int = 500) -> list:
             "n": count,
             "u": updated,
             "s": summary,
-        })
+        }
+        if keep_probe_urls:
+            entry["_probe_urls"] = urls
+        candidates.append(entry)
 
-    # 優先排入多期合輯與近期更新的資料集
-    candidates.sort(key=lambda x: (min(x["n"], 30), x["u"]), reverse=True)
-    return candidates[:limit]
+    # 優先排入專書／圖鑑／教材／手冊等具書本感的讀物，其次為多期合輯與近期更新
+    candidates.sort(
+        key=lambda x: (
+            1 if any(k in x["t"] for k in BOOKLIKE_TITLE_KEYWORDS) else 0,
+            min(x["n"], 30),
+            x["u"],
+        ),
+        reverse=True,
+    )
+    return candidates if keep_probe_urls else candidates[:limit]
 
 
 def main() -> int:
@@ -212,6 +330,9 @@ def main() -> int:
     parser.add_argument("--input", help="Optional local export JSON file path")
     parser.add_argument("--output", default="data/datagov_index.json", help="Output JSON file path")
     parser.add_argument("--limit", type=int, default=500, help="Maximum number of indexed datasets")
+    parser.add_argument("--check-links", action="store_true", help="Probe HTTPS links and drop dead/bad-TLS entries")
+    parser.add_argument("--workers", type=int, default=24, help="Concurrent workers for --check-links")
+    parser.add_argument("--timeout", type=int, default=8, help="Per-request timeout seconds for --check-links")
     args = parser.parse_args()
 
     if args.input:
@@ -225,10 +346,24 @@ def main() -> int:
         print("ERROR: export JSON root is not a list", file=sys.stderr)
         return 1
 
-    items = build_index(raw_items, limit=max(1, args.limit))
+    limit = max(1, args.limit)
+    items = build_index(raw_items, limit=limit, keep_probe_urls=args.check_links)
     if not items:
         print("ERROR: no readable datasets matched filters", file=sys.stderr)
         return 1
+
+    if args.check_links:
+        before = len(items)
+        items, dropped = filter_live_datasets(items, workers=args.workers, timeout=args.timeout)
+        print(f"Link check: kept {len(items)} / {before} datasets (dropped {len(dropped)})")
+        for ds_id, title, reason in dropped[:15]:
+            print(f"  DROP [{ds_id}] {title} -> {reason}")
+        if not items:
+            print("ERROR: no live datasets remained after link check", file=sys.stderr)
+            return 1
+        for item in items:
+            item.pop("_probe_urls", None)
+        items = items[:limit]
 
     payload = {
         "schema_version": 1,
