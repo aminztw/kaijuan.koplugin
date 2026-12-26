@@ -5,7 +5,7 @@ describe("ZhUtil", function()
 
     before_each(function()
         helper.reset()
-        ZhUtil = require("util.zhutil")
+        ZhUtil = require("kaijuan.util.zhutil")
     end)
 
     after_each(function()

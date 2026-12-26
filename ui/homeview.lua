@@ -1,13 +1,13 @@
 -- 開卷全螢幕主畫面：單一清爽入口，整合「找書」、「逛書架」、「我的書庫」三分頁
-local Settings = require("settings.settings")
-local Sources = require("api.sources")
-local Libraries = require("api.libraries")
-local GuideView = require("ui.guideview")
-local SearchDialog = require("ui.searchdialog")
-local BrowserView = require("ui.browserview")
-local LibraryDialog = require("ui.librarydialog")
-local SettingsDialog = require("ui.settingsdialog")
-local UIKit = require("ui.uikit")
+local Settings = require("kaijuan.settings.settings")
+local Sources = require("kaijuan.api.sources")
+local Libraries = require("kaijuan.api.libraries")
+local GuideView = require("kaijuan.ui.guideview")
+local SearchDialog = require("kaijuan.ui.searchdialog")
+local BrowserView = require("kaijuan.ui.browserview")
+local LibraryDialog = require("kaijuan.ui.librarydialog")
+local SettingsDialog = require("kaijuan.ui.settingsdialog")
+local UIKit = require("kaijuan.ui.uikit")
 
 local HomeView = {}
 

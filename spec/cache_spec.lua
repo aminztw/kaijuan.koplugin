@@ -7,7 +7,7 @@ describe("Cache", function()
 
     before_each(function()
         helper.reset()
-        Cache = require("util.cache")
+        Cache = require("kaijuan.util.cache")
         orig_time = os.time
         fake_now = 1000
         os.time = function()

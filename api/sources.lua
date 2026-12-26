@@ -1,8 +1,8 @@
 -- 書源註冊表：內建合法中文書源 + 動態註冊的自訂 OPDS 書庫
-local EpubTw = require("api.epubtw")
-local Wikisource = require("api.wikisource")
-local Gutenberg = require("api.gutenberg")
-local Archive = require("api.archive")
+local EpubTw = require("kaijuan.api.epubtw")
+local Wikisource = require("kaijuan.api.wikisource")
+local Gutenberg = require("kaijuan.api.gutenberg")
+local Archive = require("kaijuan.api.archive")
 
 local BUILTIN_ORDER = { "epubtw", "wikisource", "gutenberg", "archive" }
 

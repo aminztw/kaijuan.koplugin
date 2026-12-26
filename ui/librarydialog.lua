@@ -1,9 +1,9 @@
 -- 自訂 OPDS 私人書庫管理對話框（新增探測、安全管理與移除確認）
-local Settings = require("settings.settings")
-local Libraries = require("api.libraries")
-local OpdsSource = require("api.opds")
-local Sources = require("api.sources")
-local UIKit = require("ui.uikit")
+local Settings = require("kaijuan.settings.settings")
+local Libraries = require("kaijuan.api.libraries")
+local OpdsSource = require("kaijuan.api.opds")
+local Sources = require("kaijuan.api.sources")
+local UIKit = require("kaijuan.ui.uikit")
 
 local LibraryDialog = {}
 

@@ -1,7 +1,7 @@
 -- 開卷選單入口：直開全螢幕主畫面，並保留舊有函式以相容呼叫
-local HomeView = require("ui.homeview")
-local SearchDialog = require("ui.searchdialog")
-local SettingsDialog = require("ui.settingsdialog")
+local HomeView = require("kaijuan.ui.homeview")
+local SearchDialog = require("kaijuan.ui.searchdialog")
+local SettingsDialog = require("kaijuan.ui.settingsdialog")
 
 local MainMenu = {}
 

@@ -1,8 +1,8 @@
 -- 寶島書庫（epub.tw）：內建靜態 OPDS 1.2 台灣繁體中文合法書源（支援分類瀏覽與快取搜尋）
-local Source = require("api.source")
-local OpdsSource = require("api.opds")
-local StringUtil = require("util.stringutil")
-local Cache = require("util.cache")
+local Source = require("kaijuan.api.source")
+local OpdsSource = require("kaijuan.api.opds")
+local StringUtil = require("kaijuan.util.stringutil")
+local Cache = require("kaijuan.util.cache")
 
 local EpubTw = Source:extend {
     ID = "epubtw",

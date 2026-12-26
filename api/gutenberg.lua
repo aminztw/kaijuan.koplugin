@@ -1,9 +1,9 @@
 -- Project Gutenberg（古騰堡計畫中文公領域館藏）：透過 OPDS 固定篩選 l.zh
-local Source = require("api.source")
-local Book = require("api.book")
-local Http = require("util.http")
-local StringUtil = require("util.stringutil")
-local Settings = require("settings.settings")
+local Source = require("kaijuan.api.source")
+local Book = require("kaijuan.api.book")
+local Http = require("kaijuan.util.http")
+local StringUtil = require("kaijuan.util.stringutil")
+local Settings = require("kaijuan.settings.settings")
 
 local Gutenberg = Source:extend {
     ID = "gutenberg",

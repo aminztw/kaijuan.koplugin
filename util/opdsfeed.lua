@@ -1,4 +1,4 @@
-local StringUtil = require("util.stringutil")
+local StringUtil = require("kaijuan.util.stringutil")
 
 -- 解析 OPDS 1.2 Atom Feed，同時支援書籍 acquisition 與多層分類目錄 subsection/navigation
 local OpdsFeed = {}

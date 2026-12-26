@@ -1,5 +1,5 @@
 -- 新手使用指南：4 頁、每頁 3 張大字高對比卡片（免捲動，支援左右滑動與翻頁鍵）
-local UIKit = require("ui.uikit")
+local UIKit = require("kaijuan.ui.uikit")
 
 local GuideView = {}
 

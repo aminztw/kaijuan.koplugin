@@ -6,8 +6,8 @@ describe("FileCheck", function()
 
     before_each(function()
         helper.reset()
-        FileCheck = require("util.filecheck")
-        Http = require("util.http")
+        FileCheck = require("kaijuan.util.filecheck")
+        Http = require("kaijuan.util.http")
     end)
 
     after_each(function()

@@ -6,8 +6,8 @@ describe("Archive", function()
 
     before_each(function()
         helper.reset()
-        Archive = require("api.archive")
-        Http = require("util.http")
+        Archive = require("kaijuan.api.archive")
+        Http = require("kaijuan.util.http")
     end)
 
     after_each(function()

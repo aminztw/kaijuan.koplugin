@@ -1,6 +1,6 @@
 -- HTTP 請求與下載工具：優先使用系統 curl（透過暫存 config 檔傳遞驗證與 header），無 curl 時降級 KOReader HTTP
-local StringUtil = require("util.stringutil")
-local FileCheck = require("util.filecheck")
+local StringUtil = require("kaijuan.util.stringutil")
+local FileCheck = require("kaijuan.util.filecheck")
 
 local Http = {}
 

@@ -6,8 +6,8 @@ describe("MultiSearch", function()
 
     before_each(function()
         helper.reset()
-        MultiSearch = require("api.multisearch")
-        Sources = require("api.sources")
+        MultiSearch = require("kaijuan.api.multisearch")
+        Sources = require("kaijuan.api.sources")
     end)
 
     after_each(function()

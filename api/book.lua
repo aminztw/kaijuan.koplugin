@@ -1,6 +1,6 @@
 -- 統一書籍資料模型、檔案大小格式化與中文安全存檔路徑
-local StringUtil = require("util.stringutil")
-local ZhUtil = require("util.zhutil")
+local StringUtil = require("kaijuan.util.stringutil")
+local ZhUtil = require("kaijuan.util.zhutil")
 
 local Book = {}
 

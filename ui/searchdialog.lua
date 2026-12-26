@@ -1,10 +1,10 @@
 -- 搜尋對話框與執行器：自動記錄最近搜尋、顯示等待提示並串接篩選與載入更多
-local StringUtil = require("util.stringutil")
-local MultiSearch = require("api.multisearch")
-local Sources = require("api.sources")
-local Settings = require("settings.settings")
-local BrowserView = require("ui.browserview")
-local UIKit = require("ui.uikit")
+local StringUtil = require("kaijuan.util.stringutil")
+local MultiSearch = require("kaijuan.api.multisearch")
+local Sources = require("kaijuan.api.sources")
+local Settings = require("kaijuan.settings.settings")
+local BrowserView = require("kaijuan.ui.browserview")
+local UIKit = require("kaijuan.ui.uikit")
 
 local SearchDialog = {}
 

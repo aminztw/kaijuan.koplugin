@@ -1,7 +1,7 @@
 -- 共用高對比 E-Ink 卡片 UI 元件庫（延遲載入 KOReader 元件層；純文字/計算函式見 ui/format.lua）
-local StringUtil = require("util.stringutil")
-local Progress = require("ui.progress")
-local Format = require("ui.format")
+local StringUtil = require("kaijuan.util.stringutil")
+local Progress = require("kaijuan.ui.progress")
+local Format = require("kaijuan.ui.format")
 
 local UIKit = {}
 

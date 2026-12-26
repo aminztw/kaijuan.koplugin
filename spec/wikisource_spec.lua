@@ -7,9 +7,9 @@ describe("Wikisource", function()
 
     before_each(function()
         helper.reset()
-        Wikisource = require("api.wikisource")
-        Http = require("util.http")
-        Settings = require("settings.settings")
+        Wikisource = require("kaijuan.api.wikisource")
+        Http = require("kaijuan.util.http")
+        Settings = require("kaijuan.settings.settings")
     end)
 
     after_each(function()

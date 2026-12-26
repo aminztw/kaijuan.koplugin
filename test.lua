@@ -1,5 +1,6 @@
 -- 零相依 LuaJIT 單元測試執行器（相容 busted 的 describe / it / before_each / after_each / assert 語法）
-package.path = "spec/?.lua;kaijuan.koplugin/?.lua;" .. package.path
+package.path = "spec/?.lua;?.lua;" .. package.path
+dofile("kaijuan_loader.lua").install(".")
 
 local function deepEqual(a, b)
     if a == b then
@@ -166,6 +167,7 @@ function _G.it(name, fn)
 end
 
 local spec_files = {
+    "spec/loader_spec.lua",
     "spec/cache_spec.lua",
     "spec/zhutil_spec.lua",
     "spec/opdsfeed_spec.lua",

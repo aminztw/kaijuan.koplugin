@@ -1,10 +1,10 @@
 -- Internet Archive（中文免借閱公開文本）：強制排除受限借閱項目並鎖定中文館藏
 local JSON = require("json")
-local Source = require("api.source")
-local Book = require("api.book")
-local Http = require("util.http")
-local StringUtil = require("util.stringutil")
-local Settings = require("settings.settings")
+local Source = require("kaijuan.api.source")
+local Book = require("kaijuan.api.book")
+local Http = require("kaijuan.util.http")
+local StringUtil = require("kaijuan.util.stringutil")
+local Settings = require("kaijuan.settings.settings")
 
 local Archive = Source:extend {
     ID = "archive",

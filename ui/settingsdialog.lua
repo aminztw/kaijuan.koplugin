@@ -1,7 +1,7 @@
 -- 開卷卡片式設定頁面：繁簡雙向搜尋、偏好字體、電子書格式、啟用書源、下載資料夾
-local Settings = require("settings.settings")
-local Sources = require("api.sources")
-local UIKit = require("ui.uikit")
+local Settings = require("kaijuan.settings.settings")
+local Sources = require("kaijuan.api.sources")
+local UIKit = require("kaijuan.ui.uikit")
 
 local SettingsDialog = {}
 

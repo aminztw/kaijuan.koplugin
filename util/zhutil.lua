@@ -1,5 +1,5 @@
 -- 中文專屬工具：常用繁簡對照轉換、搜尋詞雙向擴展、UTF-8 邊界安全截斷與檔名淨化
-local StringUtil = require("util.stringutil")
+local StringUtil = require("kaijuan.util.stringutil")
 
 local ZhUtil = {}
 

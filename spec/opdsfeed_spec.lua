@@ -5,7 +5,7 @@ describe("OpdsFeed", function()
 
     before_each(function()
         helper.reset()
-        OpdsFeed = require("util.opdsfeed")
+        OpdsFeed = require("kaijuan.util.opdsfeed")
     end)
 
     after_each(function()

@@ -65,8 +65,8 @@ describe("EpubTw", function()
 
     before_each(function()
         helper.reset()
-        EpubTw = require("api.epubtw")
-        Http = require("util.http")
+        EpubTw = require("kaijuan.api.epubtw")
+        Http = require("kaijuan.util.http")
         EpubTw.clearCache()
         requests = {}
         Http.setHandler(function(url)

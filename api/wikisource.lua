@@ -1,11 +1,11 @@
 -- 維基文庫（Chinese Wikisource）：透過 MediaWiki API 搜尋，透過 WS-Export 匯出乾淨 EPUB 3 / TXT
 local JSON = require("json")
-local Source = require("api.source")
-local Book = require("api.book")
-local Http = require("util.http")
-local StringUtil = require("util.stringutil")
-local Settings = require("settings.settings")
-local Cache = require("util.cache")
+local Source = require("kaijuan.api.source")
+local Book = require("kaijuan.api.book")
+local Http = require("kaijuan.util.http")
+local StringUtil = require("kaijuan.util.stringutil")
+local Settings = require("kaijuan.settings.settings")
+local Cache = require("kaijuan.util.cache")
 
 local Wikisource = Source:extend {
     ID = "wikisource",

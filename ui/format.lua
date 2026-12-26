@@ -1,5 +1,5 @@
 -- 純 Lua 領域資料與文字格式化工具（零 KOReader 相依，可單獨於 LuaJIT 測試）
-local StringUtil = require("util.stringutil")
+local StringUtil = require("kaijuan.util.stringutil")
 
 local Format = {}
 

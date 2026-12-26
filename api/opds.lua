@@ -1,10 +1,10 @@
 -- 通用 OPDS 1.2 書源：支援自動探索、OpenSearch 搜尋、多層分類瀏覽（相容 Calibre / Calibre-Web / Kavita / Komga / 靜態 OPDS）
-local Source = require("api.source")
-local Book = require("api.book")
-local Http = require("util.http")
-local OpdsFeed = require("util.opdsfeed")
-local StringUtil = require("util.stringutil")
-local Settings = require("settings.settings")
+local Source = require("kaijuan.api.source")
+local Book = require("kaijuan.api.book")
+local Http = require("kaijuan.util.http")
+local OpdsFeed = require("kaijuan.util.opdsfeed")
+local StringUtil = require("kaijuan.util.stringutil")
+local Settings = require("kaijuan.settings.settings")
 
 local OpdsSource = Source:extend {
     CAN_BROWSE = true,

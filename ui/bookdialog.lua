@@ -1,10 +1,10 @@
 -- 書籍詳情全螢幕視圖與下載流程：驗證檔案完整性後提供一鍵「立即閱讀」
-local Book = require("api.book")
-local Sources = require("api.sources")
-local Settings = require("settings.settings")
-local Http = require("util.http")
-local StringUtil = require("util.stringutil")
-local UIKit = require("ui.uikit")
+local Book = require("kaijuan.api.book")
+local Sources = require("kaijuan.api.sources")
+local Settings = require("kaijuan.settings.settings")
+local Http = require("kaijuan.util.http")
+local StringUtil = require("kaijuan.util.stringutil")
+local UIKit = require("kaijuan.ui.uikit")
 
 local BookDialog = {}
 

@@ -1,7 +1,7 @@
 -- 開卷外掛偏好設定持久化模組
 local LuaSettings = require("luasettings")
 local DataStorage = require("datastorage")
-local StringUtil = require("util.stringutil")
+local StringUtil = require("kaijuan.util.stringutil")
 
 local Settings = {}
 

@@ -5,7 +5,7 @@ describe("Settings", function()
 
     before_each(function()
         helper.reset()
-        Settings = require("settings.settings")
+        Settings = require("kaijuan.settings.settings")
         Settings:reset()
     end)
 

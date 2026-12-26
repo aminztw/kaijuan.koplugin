@@ -6,8 +6,8 @@ describe("Gutenberg", function()
 
     before_each(function()
         helper.reset()
-        Gutenberg = require("api.gutenberg")
-        Http = require("util.http")
+        Gutenberg = require("kaijuan.api.gutenberg")
+        Http = require("kaijuan.util.http")
     end)
 
     after_each(function()

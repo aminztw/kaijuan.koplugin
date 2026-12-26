@@ -1,4 +1,5 @@
 -- KOReader 模組 stub 與純 Lua JSON 解碼器（含 \uXXXX UTF-8 轉義與代理對）
+dofile("kaijuan_loader.lua").install(".")
 local helper = {}
 
 local TMP_ROOT = "spec/.tmp"

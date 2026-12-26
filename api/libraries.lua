@@ -1,8 +1,8 @@
 -- 使用者自訂 OPDS 書庫管理與動態註冊
-local Settings = require("settings.settings")
-local Sources = require("api.sources")
-local OpdsSource = require("api.opds")
-local StringUtil = require("util.stringutil")
+local Settings = require("kaijuan.settings.settings")
+local Sources = require("kaijuan.api.sources")
+local OpdsSource = require("kaijuan.api.opds")
+local StringUtil = require("kaijuan.util.stringutil")
 
 local Libraries = {}
 

@@ -1,8 +1,8 @@
 -- 多書源整合搜尋：支援繁簡雙向關鍵字擴展、結果去重與單一來源失敗容錯
-local Sources = require("api.sources")
-local ZhUtil = require("util.zhutil")
-local StringUtil = require("util.stringutil")
-local Settings = require("settings.settings")
+local Sources = require("kaijuan.api.sources")
+local ZhUtil = require("kaijuan.util.zhutil")
+local StringUtil = require("kaijuan.util.stringutil")
+local Settings = require("kaijuan.settings.settings")
 
 local MultiSearch = {}
 

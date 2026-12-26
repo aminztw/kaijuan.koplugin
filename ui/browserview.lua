@@ -1,10 +1,10 @@
 -- 統一卡片式瀏覽視圖：搜尋結果篩選與載入更多 + OPDS 多層書架導覽（含返回堆疊）
-local StringUtil = require("util.stringutil")
-local Book = require("api.book")
-local Sources = require("api.sources")
-local Settings = require("settings.settings")
-local BookDialog = require("ui.bookdialog")
-local UIKit = require("ui.uikit")
+local StringUtil = require("kaijuan.util.stringutil")
+local Book = require("kaijuan.api.book")
+local Sources = require("kaijuan.api.sources")
+local Settings = require("kaijuan.settings.settings")
+local BookDialog = require("kaijuan.ui.bookdialog")
+local UIKit = require("kaijuan.ui.uikit")
 
 local BrowserView = {}
 
