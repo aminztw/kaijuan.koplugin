@@ -1,0 +1,9 @@
+return {
+    _all = {
+        lpath = "spec/?.lua;kaijuan.koplugin/?.lua",
+        ["auto-insulate"] = false,
+    },
+    default = {
+        ROOT = { "spec" },
+    },
+}

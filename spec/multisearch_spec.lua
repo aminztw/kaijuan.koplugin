@@ -1,0 +1,55 @@
+local helper = require("spec.helper")
+
+describe("MultiSearch", function()
+    local MultiSearch
+    local Sources
+
+    before_each(function()
+        helper.reset()
+        MultiSearch = require("api.multisearch")
+        Sources = require("api.sources")
+    end)
+
+    after_each(function()
+        helper.cleanup()
+    end)
+
+    it("expands Traditional/Simplified queries, deduplicates results, and isolates source errors", function()
+        local calls = {}
+        Sources.registerDynamic("mock_ok", {
+            ID = "mock_ok",
+            NAME = "Mock OK",
+            search = function(__, q)
+                table.insert(calls, q)
+                if q == "三國演義" then
+                    return {
+                        { id = "1", source = "mock_ok", title = "三國演義", display_title = "三國演義" },
+                    }, nil, 2
+                end
+                return {
+                    { id = "1", source = "mock_ok", title = "三國演義", display_title = "三國演義" },
+                    { id = "2", source = "mock_ok", title = "三国演义校注", display_title = "三国演义校注" },
+                }, nil, nil
+            end,
+        })
+        Sources.registerDynamic("mock_fail", {
+            ID = "mock_fail",
+            NAME = "Mock Fail",
+            search = function()
+                return nil, "連線逾時"
+            end,
+        })
+
+        local res = MultiSearch.search("三國演義", {
+            sources = { "mock_ok", "mock_fail" },
+            expand_zh = true,
+        })
+
+        assert.same({ "三國演義", "三国演义" }, calls)
+        assert.equals(2, #res.books)
+        assert.equals(1, #res.errors)
+        assert.equals("mock_fail", res.errors[1].source_id)
+        assert.equals("連線逾時", res.errors[1].error)
+        assert.equals(2, res.next_pages.mock_ok.page)
+    end)
+end)

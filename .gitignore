@@ -1,0 +1,5 @@
+.DS_Store
+spec/.tmp/
+*.part
+luacov.*.out
+.dev-home/
