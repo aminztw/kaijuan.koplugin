@@ -42,185 +42,101 @@ end
 
 local function buildShelfCard(deps, width, entry, show_parent, on_open)
     local sc = deps.sc
-    local pad_h = sc(12)
-    local pad_v = sc(8)
-    local inner_w = width - (pad_h * 2) - sc(2)
-    local gap = sc(10)
-    local btn_w = math.max(sc(104), math.floor(inner_w * 0.26))
-    local left_w = math.max(sc(140), inner_w - btn_w - gap)
-
     local info = UIKit.getSourceInfo(entry.id, entry.source)
-    local left_col = deps.VerticalGroup:new {
-        align = "left",
-        deps.TextWidget:new {
-            text = info.display_name,
-            face = deps.getFace(20, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = info.badge,
-            face = deps.getFace(16, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextBoxWidget:new {
-            text = info.summary,
-            face = deps.getFace(16, false),
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            width = left_w,
-            alignment = "left",
-        },
-    }
-
-    local action_btn = UIKit.createButton(deps, {
-        text = "前往逛逛",
-        width = btn_w,
-        height = sc(44),
-        text_font_size = 18,
-        min_font_size = 14,
-        primary = true,
-        show_parent = show_parent,
-        callback = on_open,
-    })
-
-    local row = deps.HorizontalGroup:new {
-        align = "center",
-        deps.LeftContainer:new {
-            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
-            left_col,
-        },
-        deps.HorizontalSpan:new { width = gap },
-        deps.RightContainer:new {
-            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
-            action_btn,
-        },
-    }
-
-    return UIKit.createTappableCard(deps, {
+    return UIKit.createActionCard(deps, {
         width = width,
-        child = row,
-        action_btn = action_btn,
+        btn_min_width = sc(104),
+        btn_ratio = 0.26,
+        btn_text = "前往逛逛",
+        btn_primary = true,
+        show_parent = show_parent,
+        on_button = on_open,
         on_tap = on_open,
-        frame_opts = {
-            padding_left = pad_h,
-            padding_right = pad_h,
-            padding_top = pad_v,
-            padding_bottom = pad_v,
-        },
+        build_left = function(left_w)
+            return deps.VerticalGroup:new {
+                align = "left",
+                deps.TextWidget:new {
+                    text = info.display_name,
+                    face = deps.getFace(20, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = info.badge,
+                    face = deps.getFace(16, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextBoxWidget:new {
+                    text = info.summary,
+                    face = deps.getFace(16, false),
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    width = left_w,
+                    alignment = "left",
+                },
+            }
+        end,
     })
 end
 
 local function buildLibraryCard(deps, width, lib, show_parent, on_browse, on_manage)
     local sc = deps.sc
-    local pad_h = sc(12)
-    local pad_v = sc(8)
-    local inner_w = width - (pad_h * 2) - sc(2)
-    local gap = sc(10)
-    local btn_w = math.max(sc(96), math.floor(inner_w * 0.24))
-    local left_w = math.max(sc(140), inner_w - btn_w - gap)
-
     local sid = Libraries.sourceId(lib)
     local src = Sources.get(sid)
     local info = UIKit.getSourceInfo(sid, src)
-
-    local left_col = deps.VerticalGroup:new {
-        align = "left",
-        deps.TextWidget:new {
-            text = lib.name or lib.url,
-            face = deps.getFace(20, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = info.badge,
-            face = deps.getFace(16, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = UIKit.shortenPath(lib.url or "", 34),
-            face = deps.getFace(15, false),
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-    }
-
-    local action_btn = UIKit.createButton(deps, {
-        text = "逛書庫",
-        width = btn_w,
-        height = sc(44),
-        text_font_size = 18,
-        min_font_size = 15,
-        primary = true,
-        show_parent = show_parent,
-        callback = on_browse,
-    })
-
-    local row = deps.HorizontalGroup:new {
-        align = "center",
-        deps.LeftContainer:new {
-            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
-            left_col,
-        },
-        deps.HorizontalSpan:new { width = gap },
-        deps.RightContainer:new {
-            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
-            action_btn,
-        },
-    }
-
-    return UIKit.createTappableCard(deps, {
+    return UIKit.createActionCard(deps, {
         width = width,
-        child = row,
-        action_btn = action_btn,
+        btn_min_width = sc(96),
+        btn_ratio = 0.24,
+        btn_text = "逛書庫",
+        btn_primary = true,
+        btn_min_font_size = 15,
+        show_parent = show_parent,
+        on_button = on_browse,
         on_tap = on_manage,
-        frame_opts = {
-            padding_left = pad_h,
-            padding_right = pad_h,
-            padding_top = pad_v,
-            padding_bottom = pad_v,
-        },
+        build_left = function(left_w)
+            return deps.VerticalGroup:new {
+                align = "left",
+                deps.TextWidget:new {
+                    text = lib.name or lib.url,
+                    face = deps.getFace(20, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = info.badge,
+                    face = deps.getFace(16, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = UIKit.shortenPath(lib.url or "", 34),
+                    face = deps.getFace(15, false),
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+            }
+        end,
     })
 end
 
 local function buildHomeViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        tab = "search",
-        page = 1,
-        on_open_book = nil,
-    }
-
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-            NextPage = { { "RPgFwd" }, { "LPgFwd" } },
-            PrevPage = { { "RPgBack" }, { "LPgBack" } },
-        }
-        self.ges_events = {
-            SwipeNav = {
-                deps.GestureRange:new {
-                    ges = "swipe",
-                    range = function()
-                        return self.dimen
-                    end,
-                },
-            },
-        }
-        self:buildLayout()
-    end
+    local View = UIKit.createScreenClass(deps, {
+        paginated = true,
+        defaults = {
+            tab = "search",
+            page = 1,
+            on_open_book = nil,
+        },
+    })
 
     function View:switchTab(tab_name)
         if self.tab ~= tab_name then
@@ -596,48 +512,25 @@ local function buildHomeViewClass(deps)
         local sc = deps.sc
         if #libraries == 0 then
             self.total_pages = 1
-            local empty = deps.VerticalGroup:new {
-                align = "center",
-                deps.VerticalSpan:new { width = sc(16) },
-                UIKit.createCardFrame(
-                    deps,
-                    content_w,
-                    deps.VerticalGroup:new {
-                        align = "center",
-                        deps.TextWidget:new {
-                            text = "尚未新增私人書庫",
-                            face = deps.getFace(22, true),
-                            bold = true,
-                            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                        },
-                        deps.VerticalSpan:new { width = sc(10) },
-                        deps.TextBoxWidget:new {
-                            text = "如果你平常有用 Calibre、Calibre-Web、Kavita 或 Komga 整理電子書，"
-                                .. "可以把 OPDS 網址加進來，直接在中文書城逛書庫與下載。",
-                            face = deps.getFace(18, false),
-                            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                            width = content_w - sc(52),
-                            alignment = "center",
-                        },
-                        deps.VerticalSpan:new { width = sc(18) },
-                        UIKit.createButton(deps, {
-                            text = "＋ 新增第一個私人書庫",
-                            width = math.min(content_w - sc(48), sc(320)),
-                            height = sc(50),
-                            text_font_size = 19,
-                            min_font_size = 16,
-                            primary = true,
-                            show_parent = self,
-                            callback = function()
-                                LibraryDialog.showAdd(function()
-                                    self:refresh()
-                                end)
-                            end,
-                        }),
-                    },
-                    { padding = sc(22) }
-                ),
-            }
+            local empty = UIKit.createEmptyStateCard(deps, {
+                content_w = content_w,
+                title = "尚未新增私人書庫",
+                body = "如果你平常有用 Calibre、Calibre-Web、Kavita 或 Komga 整理電子書，"
+                    .. "可以把 OPDS 網址加進來，直接在中文書城逛書庫與下載。",
+                top_span = sc(16),
+                padding = sc(22),
+                show_parent = self,
+                button = {
+                    text = "＋ 新增第一個私人書庫",
+                    width = math.min(content_w - sc(48), sc(320)),
+                    height = sc(50),
+                    callback = function()
+                        LibraryDialog.showAdd(function()
+                            self:refresh()
+                        end)
+                    end,
+                },
+            })
             return empty, nil
         end
 
@@ -764,43 +657,26 @@ local function buildHomeViewClass(deps)
             },
         })
 
-        local tab_gap = sc(8)
-        local tab_specs = {
-            { key = "search", label = "找書" },
-            { key = "browse", label = string.format("逛書架 (%d)", #browsable) },
-            {
-                key = "libraries",
-                label = (#libraries > 0) and string.format("我的書庫 (%d)", #libraries) or "我的書庫",
+        local tab_bar = UIKit.createSegmentedBar(deps, {
+            items = {
+                { key = "search", label = "找書" },
+                { key = "browse", label = string.format("逛書架 (%d)", #browsable) },
+                {
+                    key = "libraries",
+                    label = (#libraries > 0) and string.format("我的書庫 (%d)", #libraries) or "我的書庫",
+                },
             },
-        }
-        local tab_w = math.floor((content_w - (tab_gap * (#tab_specs - 1))) / #tab_specs)
-        local tab_items = { align = "center" }
-        for i, spec in ipairs(tab_specs) do
-            local w = (i == #tab_specs)
-                    and (content_w - (tab_w * (#tab_specs - 1)) - (tab_gap * (#tab_specs - 1)))
-                or tab_w
-            local target = spec.key
-            table.insert(
-                tab_items,
-                UIKit.createButton(deps, {
-                    text = spec.label,
-                    width = w,
-                    height = sc(42),
-                    text_font_size = 19,
-                    min_font_size = 15,
-                    padding_h = sc(4),
-                    primary = (self.tab == target),
-                    show_parent = self,
-                    callback = function()
-                        self:switchTab(target)
-                    end,
-                })
-            )
-            if i < #tab_specs then
-                table.insert(tab_items, deps.HorizontalSpan:new { width = tab_gap })
-            end
-        end
-        local tab_bar = deps.HorizontalGroup:new(tab_items)
+            active_key = self.tab,
+            content_w = content_w,
+            gap = sc(8),
+            height = sc(42),
+            font_size = 19,
+            min_font_size = 15,
+            show_parent = self,
+            on_select = function(target)
+                self:switchTab(target)
+            end,
+        })
 
         local footer_h = UIKit.measureFooterHeight(deps, content_w)
         local welcome_bar = self:buildWelcomeBanner(content_w)
@@ -838,53 +714,6 @@ local function buildHomeViewClass(deps)
             deps.VerticalGroup:new(main_items),
             footer_widget
         )
-    end
-
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onNextPage()
-        if self.page < (self.total_pages or 1) then
-            self.page = self.page + 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onPrevPage()
-        if self.page > 1 then
-            self.page = self.page - 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onSwipeNav(__, ges)
-        if not ges or not ges.direction or (self.total_pages or 1) <= 1 then
-            return false
-        end
-        if ges.direction == "west" then
-            return self:onNextPage()
-        elseif ges.direction == "east" then
-            return self:onPrevPage()
-        end
-        return false
-    end
-
-    function View:onClose()
-        deps.UIManager:close(self)
-        return true
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
     end
 
     return View

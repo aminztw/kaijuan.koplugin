@@ -20,9 +20,10 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded)
     end
 
     local title = book.display_title or book.title or "書籍"
+    local source_info = UIKit.getSourceInfo(book.source, source)
     local dl_message = string.format("正在下載《%s》…", title)
-    if book.source == "wikisource" then
-        dl_message = dl_message .. "\n維基文庫即時打包中，請稍候"
+    if source_info.download_waiting_note then
+        dl_message = dl_message .. "\n" .. source_info.download_waiting_note
     end
 
     local download_dir = Settings:getDownloadDir()
@@ -90,22 +91,15 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded)
 end
 
 local function buildBookDetailViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        book = nil,
-        on_open_book = nil,
-        saved_path = nil,
-    }
-
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-        }
-        self:buildLayout()
-    end
+    local View = UIKit.createScreenClass(deps, {
+        paginated = false,
+        defaults = {
+            book = nil,
+            on_open_book = nil,
+            on_downloaded = nil,
+            saved_path = nil,
+        },
+    })
 
     function View:startDownload()
         BookDialog.downloadBook(self.book, self.on_open_book, function(path)
@@ -355,25 +349,6 @@ local function buildBookDetailViewClass(deps)
         }
 
         self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, bottom_area)
-    end
-
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onClose()
-        deps.UIManager:close(self)
-        return true
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
     end
 
     return View

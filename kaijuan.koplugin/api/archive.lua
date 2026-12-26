@@ -127,11 +127,10 @@ function Archive.buildQuery(query, file_types)
     return table.concat(clauses, " AND ")
 end
 
-function Archive.buildSearchUrl(query, page, file_types)
+local function buildAdvancedSearchUrl(query, page)
     page = page or 1
-    local q = Archive.buildQuery(query, file_types)
     local params = {
-        "q=" .. StringUtil.urlEncode(q),
+        "q=" .. StringUtil.urlEncode(query),
         "fl%5B%5D=identifier",
         "fl%5B%5D=title",
         "fl%5B%5D=creator",
@@ -144,6 +143,10 @@ function Archive.buildSearchUrl(query, page, file_types)
         "output=json",
     }
     return SITE .. "/advancedsearch.php?" .. table.concat(params, "&")
+end
+
+function Archive.buildSearchUrl(query, page, file_types)
+    return buildAdvancedSearchUrl(Archive.buildQuery(query, file_types), page)
 end
 
 function Archive.parseResults(body, page, file_types)
@@ -253,22 +256,11 @@ function Archive.buildCategoryQuery(category_id, file_types)
 end
 
 function Archive.buildCategoryUrl(category_id, page, file_types)
-    page = page or 1
-    local q = Archive.buildCategoryQuery(category_id, file_types)
-    local params = {
-        "q=" .. StringUtil.urlEncode(q),
-        "fl%5B%5D=identifier",
-        "fl%5B%5D=title",
-        "fl%5B%5D=creator",
-        "fl%5B%5D=year",
-        "fl%5B%5D=language",
-        "fl%5B%5D=format",
-        "sort%5B%5D=downloads%20desc",
-        "rows=" .. tostring(RESULTS_PER_PAGE),
-        "page=" .. tostring(page),
-        "output=json",
-    }
-    return SITE .. "/advancedsearch.php?" .. table.concat(params, "&")
+    return buildAdvancedSearchUrl(Archive.buildCategoryQuery(category_id, file_types), page)
+end
+
+function Archive:needsOnline(url)
+    return url ~= nil and url ~= ""
 end
 
 function Archive:browse(url)

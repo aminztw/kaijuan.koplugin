@@ -56,6 +56,8 @@ describe("Archive", function()
 
         local root, rerr = Archive:browse()
         assert.is_nil(rerr)
+        assert.is_false(Archive:needsOnline(nil))
+        assert.is_true(Archive:needsOnline("archive:cat:taiwan:1"))
         assert.equals(5, #root.folders)
         assert.equals("archive:cat:popular:1", root.folders[1].url)
 

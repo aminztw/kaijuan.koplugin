@@ -6,8 +6,28 @@ local Settings = require("settings.settings")
 
 local MultiSearch = {}
 
+local function collectResults(source_id, found_books, found_folders, books, folders, seen_books, seen_folders)
+    for __, book in ipairs(found_books) do
+        local key = source_id .. ":" .. tostring(book.id or book.title)
+        if not seen_books[key] then
+            seen_books[key] = true
+            table.insert(books, book)
+        end
+    end
+    if type(found_folders) == "table" then
+        for __, folder in ipairs(found_folders) do
+            local fkey = source_id .. ":" .. tostring(folder.url or folder.id)
+            if not seen_folders[fkey] then
+                seen_folders[fkey] = true
+                folder.source_id = folder.source_id or source_id
+                table.insert(folders, folder)
+            end
+        end
+    end
+end
+
 -- 搜尋多個書源
--- 回傳：{ books = {...}, folders = {...}, errors = { { source_id, name, error }, ... }, queries = {...}, next_pages = {...} }
+-- 回傳：{ books = {...}, folders = {...}, errors = { { source_id, name, error } }, queries = {...}, next_pages = {...} }
 function MultiSearch.search(query, opts)
     opts = opts or {}
     local trimmed = StringUtil.trim(query or "")
@@ -38,23 +58,7 @@ function MultiSearch.search(query, opts)
                 local found_books, err, next_page, found_folders = source:search(q, opts.page or 1)
                 if found_books then
                     source_got_results = true
-                    for __, book in ipairs(found_books) do
-                        local key = source_id .. ":" .. tostring(book.id or book.title)
-                        if not seen_books[key] then
-                            seen_books[key] = true
-                            table.insert(books, book)
-                        end
-                    end
-                    if type(found_folders) == "table" then
-                        for __, folder in ipairs(found_folders) do
-                            local fkey = source_id .. ":" .. tostring(folder.url or folder.id)
-                            if not seen_folders[fkey] then
-                                seen_folders[fkey] = true
-                                folder.source_id = folder.source_id or source_id
-                                table.insert(folders, folder)
-                            end
-                        end
-                    end
+                    collectResults(source_id, found_books, found_folders, books, folders, seen_books, seen_folders)
                     if next_page and not next_pages[source_id] then
                         next_pages[source_id] = { query = q, page = next_page }
                     end
@@ -100,23 +104,7 @@ function MultiSearch.loadMore(next_pages)
         if source and info.query and info.page then
             local found_books, err, next_page, found_folders = source:search(info.query, info.page)
             if found_books then
-                for __, book in ipairs(found_books) do
-                    local key = source_id .. ":" .. tostring(book.id or book.title)
-                    if not seen_books[key] then
-                        seen_books[key] = true
-                        table.insert(books, book)
-                    end
-                end
-                if type(found_folders) == "table" then
-                    for __, folder in ipairs(found_folders) do
-                        local fkey = source_id .. ":" .. tostring(folder.url or folder.id)
-                        if not seen_folders[fkey] then
-                            seen_folders[fkey] = true
-                            folder.source_id = folder.source_id or source_id
-                            table.insert(folders, folder)
-                        end
-                    end
-                end
+                collectResults(source_id, found_books, found_folders, books, folders, seen_books, seen_folders)
                 if next_page then
                     new_next_pages[source_id] = { query = info.query, page = next_page }
                 end

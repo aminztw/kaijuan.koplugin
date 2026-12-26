@@ -3,8 +3,8 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local Dispatcher = require("dispatcher")
 local ReaderUI = require("apps/reader/readerui")
 local Libraries = require("api.libraries")
-local MainMenu = require("ui/mainmenu")
-local SearchDialog = require("ui/searchdialog")
+local MainMenu = require("ui.mainmenu")
+local SearchDialog = require("ui.searchdialog")
 local _ = require("gettext")
 
 local KaiJuan = WidgetContainer:new {

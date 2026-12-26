@@ -91,33 +91,14 @@ function GuideView.getPages()
 end
 
 local function buildGuideViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        page = 1,
-    }
+    local View = UIKit.createScreenClass(deps, {
+        paginated = true,
+        defaults = { page = 1 },
+    })
 
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
+    function View:onInit()
         self.pages = GuideView.getPages()
         self.total_pages = #self.pages
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-            NextPage = { { "RPgFwd" }, { "LPgFwd" } },
-            PrevPage = { { "RPgBack" }, { "LPgBack" } },
-        }
-        self.ges_events = {
-            SwipeNav = {
-                deps.GestureRange:new {
-                    ges = "swipe",
-                    range = function()
-                        return self.dimen
-                    end,
-                },
-            },
-        }
-        self:buildLayout()
     end
 
     function View:buildLayout()
@@ -153,38 +134,26 @@ local function buildGuideViewClass(deps)
             },
         })
 
-        local tab_gap = sc(6)
-        local tab_w = math.floor((content_w - (tab_gap * (#self.pages - 1))) / #self.pages)
-        local tab_items = { align = "center" }
+        local tab_items = {}
         for i, p in ipairs(self.pages) do
-            local w = (i == #self.pages)
-                    and (content_w - (tab_w * (#self.pages - 1)) - (tab_gap * (#self.pages - 1)))
-                or tab_w
-            local target_page = i
-            table.insert(
-                tab_items,
-                UIKit.createButton(deps, {
-                    text = p.tab,
-                    width = w,
-                    height = sc(40),
-                    text_font_size = 18,
-                    min_font_size = 15,
-                    padding_h = sc(4),
-                    primary = (self.page == target_page),
-                    show_parent = self,
-                    callback = function()
-                        if self.page ~= target_page then
-                            self.page = target_page
-                            self:refresh()
-                        end
-                    end,
-                })
-            )
-            if i < #self.pages then
-                table.insert(tab_items, deps.HorizontalSpan:new { width = tab_gap })
-            end
+            table.insert(tab_items, { key = i, label = p.tab })
         end
-        local tab_bar = deps.HorizontalGroup:new(tab_items)
+        local tab_bar = UIKit.createSegmentedBar(deps, {
+            items = tab_items,
+            active_key = self.page,
+            content_w = content_w,
+            gap = sc(6),
+            height = sc(40),
+            font_size = 18,
+            min_font_size = 15,
+            show_parent = self,
+            on_select = function(target_page)
+                if self.page ~= target_page then
+                    self.page = target_page
+                    self:refresh()
+                end
+            end,
+        })
 
         local card_gap = sc(10)
         local card_pad_h = sc(14)
@@ -257,53 +226,6 @@ local function buildGuideViewClass(deps)
         }
 
         self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, footer)
-    end
-
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onNextPage()
-        if self.page < (self.total_pages or 1) then
-            self.page = self.page + 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onPrevPage()
-        if self.page > 1 then
-            self.page = self.page - 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onSwipeNav(__, ges)
-        if not ges or not ges.direction then
-            return false
-        end
-        if ges.direction == "west" then
-            return self:onNextPage()
-        elseif ges.direction == "east" then
-            return self:onPrevPage()
-        end
-        return false
-    end
-
-    function View:onClose()
-        deps.UIManager:close(self)
-        return true
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
     end
 
     return View

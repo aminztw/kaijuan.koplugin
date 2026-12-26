@@ -166,6 +166,7 @@ function _G.it(name, fn)
 end
 
 local spec_files = {
+    "spec/cache_spec.lua",
     "spec/zhutil_spec.lua",
     "spec/opdsfeed_spec.lua",
     "spec/filecheck_spec.lua",

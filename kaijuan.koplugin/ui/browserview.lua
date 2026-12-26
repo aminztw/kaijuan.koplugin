@@ -131,81 +131,40 @@ end
 
 local function buildFolderCard(deps, width, folder, show_parent, on_open)
     local sc = deps.sc
-    local pad_h = sc(12)
-    local pad_v = sc(8)
-    local inner_w = width - (pad_h * 2) - sc(2)
-    local gap = sc(10)
-    local btn_w = math.max(sc(86), math.floor(inner_w * 0.22))
-    local left_w = math.max(sc(140), inner_w - btn_w - gap)
-
     local desc_text = StringUtil.assertValidString(folder.summary)
             and StringUtil.shorten(folder.summary, 42)
         or "分類目錄 · 點此瀏覽內容"
-    local left_col = deps.VerticalGroup:new {
-        align = "left",
-        deps.TextWidget:new {
-            text = "📁 " .. (folder.title or "未命名目錄"),
-            face = deps.getFace(20, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = desc_text,
-            face = deps.getFace(16, false),
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-    }
-
-    local action_btn = UIKit.createButton(deps, {
-        text = "開啟",
-        width = btn_w,
-        height = sc(44),
-        text_font_size = 18,
-        min_font_size = 15,
-        primary = false,
-        show_parent = show_parent,
-        callback = on_open,
-    })
-
-    local row = deps.HorizontalGroup:new {
-        align = "center",
-        deps.LeftContainer:new {
-            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
-            left_col,
-        },
-        deps.HorizontalSpan:new { width = gap },
-        deps.RightContainer:new {
-            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
-            action_btn,
-        },
-    }
-
-    return UIKit.createTappableCard(deps, {
+    return UIKit.createActionCard(deps, {
         width = width,
-        child = row,
-        action_btn = action_btn,
+        btn_text = "開啟",
+        btn_primary = false,
+        show_parent = show_parent,
+        on_button = on_open,
         on_tap = on_open,
-        frame_opts = {
-            padding_left = pad_h,
-            padding_right = pad_h,
-            padding_top = pad_v,
-            padding_bottom = pad_v,
-        },
+        build_left = function(left_w)
+            return deps.VerticalGroup:new {
+                align = "left",
+                deps.TextWidget:new {
+                    text = "📁 " .. (folder.title or "未命名目錄"),
+                    face = deps.getFace(20, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = desc_text,
+                    face = deps.getFace(16, false),
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+            }
+        end,
     })
 end
 
 local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_quick_download)
     local sc = deps.sc
-    local pad_h = sc(12)
-    local pad_v = sc(8)
-    local inner_w = width - (pad_h * 2) - sc(2)
-    local gap = sc(10)
-    local btn_w = math.max(sc(86), math.floor(inner_w * 0.22))
-    local left_w = math.max(sc(140), inner_w - btn_w - gap)
-
     local source = Sources.get(book.source)
     local source_info = UIKit.getSourceInfo(book.source, source)
     local subtitle = UIKit.formatBookSubtitle(book, source_info)
@@ -215,32 +174,6 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
         meta = "✓ 已下載 · " .. meta
     end
 
-    local left_col = deps.VerticalGroup:new {
-        align = "left",
-        deps.TextWidget:new {
-            text = book.display_title or book.title or "未命名書籍",
-            face = deps.getFace(20, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = subtitle,
-            face = deps.getFace(17, false),
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(2) },
-        deps.TextWidget:new {
-            text = meta,
-            face = deps.getFace(16, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-    }
-
     local is_indirect = book.is_indirect == true
     local btn_text = is_indirect and "查看" or (existing_path and "閱讀" or "下載")
     local btn_primary = (not is_indirect) and (not existing_path)
@@ -249,7 +182,7 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
         btn_cb = on_open_detail
     elseif existing_path then
         btn_cb = function()
-            if type(on_open_detail) == "function" and type(show_parent) == "table" and show_parent.on_open_book then
+            if type(show_parent) == "table" and show_parent.on_open_book then
                 show_parent.on_open_book(existing_path)
             else
                 on_open_detail()
@@ -258,41 +191,41 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
     else
         btn_cb = on_quick_download
     end
-    local action_btn = UIKit.createButton(deps, {
-        text = btn_text,
-        width = btn_w,
-        height = sc(44),
-        text_font_size = 18,
-        min_font_size = 15,
-        primary = btn_primary,
-        show_parent = show_parent,
-        callback = btn_cb,
-    })
 
-    local row = deps.HorizontalGroup:new {
-        align = "center",
-        deps.LeftContainer:new {
-            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
-            left_col,
-        },
-        deps.HorizontalSpan:new { width = gap },
-        deps.RightContainer:new {
-            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
-            action_btn,
-        },
-    }
-
-    return UIKit.createTappableCard(deps, {
+    return UIKit.createActionCard(deps, {
         width = width,
-        child = row,
-        action_btn = action_btn,
+        btn_text = btn_text,
+        btn_primary = btn_primary,
+        show_parent = show_parent,
+        on_button = btn_cb,
         on_tap = on_open_detail,
-        frame_opts = {
-            padding_left = pad_h,
-            padding_right = pad_h,
-            padding_top = pad_v,
-            padding_bottom = pad_v,
-        },
+        build_left = function(left_w)
+            return deps.VerticalGroup:new {
+                align = "left",
+                deps.TextWidget:new {
+                    text = book.display_title or book.title or "未命名書籍",
+                    face = deps.getFace(20, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = subtitle,
+                    face = deps.getFace(17, false),
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(2) },
+                deps.TextWidget:new {
+                    text = meta,
+                    face = deps.getFace(16, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+            }
+        end,
     })
 end
 
@@ -334,39 +267,22 @@ local function measureSampleCardHeight(deps, content_w, items, show_parent)
 end
 
 local function buildResultsViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        title = "搜尋結果",
-        result = nil,
-        source_filter = "all",
-        page = 1,
-        on_open_book = nil,
-        on_browse_folder = nil,
-        on_load_more = nil,
-        on_new_search = nil,
-    }
+    local View = UIKit.createScreenClass(deps, {
+        paginated = true,
+        defaults = {
+            title = "搜尋結果",
+            result = nil,
+            source_filter = "all",
+            page = 1,
+            on_open_book = nil,
+            on_browse_folder = nil,
+            on_load_more = nil,
+            on_new_search = nil,
+        },
+    })
 
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
+    function View:onInit()
         self.result = self.result or { books = {}, folders = {}, errors = {}, next_pages = {} }
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-            NextPage = { { "RPgFwd" }, { "LPgFwd" } },
-            PrevPage = { { "RPgBack" }, { "LPgBack" } },
-        }
-        self.ges_events = {
-            SwipeNav = {
-                deps.GestureRange:new {
-                    ges = "swipe",
-                    range = function()
-                        return self.dimen
-                    end,
-                },
-            },
-        }
-        self:buildLayout()
     end
 
     function View:hasMore()
@@ -481,41 +397,25 @@ local function buildResultsViewClass(deps)
         if #source_tabs > 2 then
             local show_tabs = {}
             for i = 1, math.min(#source_tabs, 4) do
-                table.insert(show_tabs, source_tabs[i])
+                table.insert(show_tabs, { key = source_tabs[i].id, label = source_tabs[i].label })
             end
-            local f_gap = sc(6)
-            local f_w = math.floor((content_w - (f_gap * (#show_tabs - 1))) / #show_tabs)
-            local f_items = { align = "center" }
-            for i, st in ipairs(show_tabs) do
-                local w = (i == #show_tabs)
-                        and (content_w - (f_w * (#show_tabs - 1)) - (f_gap * (#show_tabs - 1)))
-                    or f_w
-                local chosen_id = st.id
-                table.insert(
-                    f_items,
-                    UIKit.createButton(deps, {
-                        text = st.label,
-                        width = w,
-                        height = sc(38),
-                        text_font_size = 17,
-                        min_font_size = 14,
-                        padding_h = sc(4),
-                        primary = (self.source_filter == chosen_id),
-                        show_parent = self,
-                        callback = function()
-                            if self.source_filter ~= chosen_id then
-                                self.source_filter = chosen_id
-                                self.page = 1
-                                self:refresh()
-                            end
-                        end,
-                    })
-                )
-                if i < #show_tabs then
-                    table.insert(f_items, deps.HorizontalSpan:new { width = f_gap })
-                end
-            end
-            filter_bar = deps.HorizontalGroup:new(f_items)
+            filter_bar = UIKit.createSegmentedBar(deps, {
+                items = show_tabs,
+                active_key = self.source_filter,
+                content_w = content_w,
+                gap = sc(6),
+                height = sc(38),
+                font_size = 17,
+                min_font_size = 14,
+                show_parent = self,
+                on_select = function(chosen_id)
+                    if self.source_filter ~= chosen_id then
+                        self.source_filter = chosen_id
+                        self.page = 1
+                        self:refresh()
+                    end
+                end,
+            })
             filter_h = filter_bar:getSize().h + sc(8)
         end
 
@@ -560,47 +460,23 @@ local function buildResultsViewClass(deps)
 
         local cards_col = deps.VerticalGroup:new { align = "center" }
         if #paged.items == 0 then
-            local empty_items = {
-                align = "center",
-                deps.TextWidget:new {
-                    text = "找不到符合的書籍",
-                    face = deps.getFace(22, true),
-                    bold = true,
-                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                },
-                deps.VerticalSpan:new { width = sc(10) },
-                deps.TextBoxWidget:new {
-                    text = "試試看換個較短的書名或作者關鍵字，或到「設定」確認已開啟想要的書源。",
-                    face = deps.getFace(18, false),
-                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                    width = content_w - sc(56),
-                    alignment = "center",
-                },
-            }
-            if type(self.on_new_search) == "function" then
-                table.insert(empty_items, deps.VerticalSpan:new { width = sc(18) })
-                table.insert(
-                    empty_items,
-                    UIKit.createButton(deps, {
-                        text = "重新搜尋",
-                        width = sc(180),
-                        height = sc(46),
-                        text_font_size = 18,
-                        min_font_size = 15,
-                        primary = true,
-                        show_parent = self,
-                        callback = function()
-                            deps.UIManager:close(self)
-                            self.on_new_search()
-                        end,
-                    })
-                )
-            end
-            table.insert(cards_col, deps.VerticalSpan:new { width = sc(24) })
-            table.insert(
-                cards_col,
-                UIKit.createCardFrame(deps, content_w, deps.VerticalGroup:new(empty_items), { padding = sc(24) })
-            )
+            cards_col = UIKit.createEmptyStateCard(deps, {
+                content_w = content_w,
+                title = "找不到符合的書籍",
+                body = "試試看換個較短的書名或作者關鍵字，或到「設定」確認已開啟想要的書源。",
+                top_span = sc(24),
+                padding = sc(24),
+                show_parent = self,
+                button = (type(self.on_new_search) == "function") and {
+                    text = "重新搜尋",
+                    width = sc(180),
+                    height = sc(46),
+                    callback = function()
+                        deps.UIManager:close(self)
+                        self.on_new_search()
+                    end,
+                } or nil,
+            })
         else
             for idx, entry in ipairs(paged.items) do
                 local card
@@ -668,53 +544,6 @@ local function buildResultsViewClass(deps)
         self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, deps.VerticalGroup:new(main_items), footer)
     end
 
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onNextPage()
-        if self.page < (self.total_pages or 1) then
-            self.page = self.page + 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onPrevPage()
-        if self.page > 1 then
-            self.page = self.page - 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onSwipeNav(__, ges)
-        if not ges or not ges.direction then
-            return false
-        end
-        if ges.direction == "west" then
-            return self:onNextPage()
-        elseif ges.direction == "east" then
-            return self:onPrevPage()
-        end
-        return false
-    end
-
-    function View:onClose()
-        deps.UIManager:close(self)
-        return true
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
-    end
-
     return View
 end
 
@@ -736,41 +565,29 @@ function BrowserView.showSearchResults(title, result, on_open_book, on_browse_fo
 end
 
 local function buildShelfViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        source = nil,
-        current = nil,
-        stack = nil,
-        page = 1,
-        on_open_book = nil,
-    }
+    local View = UIKit.createScreenClass(deps, {
+        paginated = true,
+        defaults = {
+            source = nil,
+            current = nil,
+            stack = nil,
+            page = 1,
+            on_open_book = nil,
+        },
+        on_close = function(self)
+            return self:goBackOrClose()
+        end,
+    })
 
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
+    function View:onInit()
         self.stack = self.stack or {}
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-            NextPage = { { "RPgFwd" }, { "LPgFwd" } },
-            PrevPage = { { "RPgBack" }, { "LPgBack" } },
-        }
-        self.ges_events = {
-            SwipeNav = {
-                deps.GestureRange:new {
-                    ges = "swipe",
-                    range = function()
-                        return self.dimen
-                    end,
-                },
-            },
-        }
-        self:buildLayout()
     end
 
     function View:openFolder(folder)
-        local need_online = (folder.url ~= nil)
-            and (folder.url ~= "wikisource:classics")
+        local need_online = true
+        if self.source and type(self.source.needsOnline) == "function" then
+            need_online = self.source:needsOnline(folder.url)
+        end
         UIKit.runAsyncTask(deps, {
             message = "正在載入書架目錄…",
             require_online = need_online,
@@ -923,32 +740,13 @@ local function buildShelfViewClass(deps)
 
         local cards_col = deps.VerticalGroup:new { align = "center" }
         if #paged.items == 0 then
-            table.insert(cards_col, deps.VerticalSpan:new { width = sc(24) })
-            table.insert(
-                cards_col,
-                UIKit.createCardFrame(
-                    deps,
-                    content_w,
-                    deps.VerticalGroup:new {
-                        align = "center",
-                        deps.TextWidget:new {
-                            text = "此目錄目前沒有內容",
-                            face = deps.getFace(22, true),
-                            bold = true,
-                            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                        },
-                        deps.VerticalSpan:new { width = sc(10) },
-                        deps.TextBoxWidget:new {
-                            text = "你可以返回上一層瀏覽其他分類或書架。",
-                            face = deps.getFace(18, false),
-                            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                            width = content_w - sc(56),
-                            alignment = "center",
-                        },
-                    },
-                    { padding = sc(24) }
-                )
-            )
+            cards_col = UIKit.createEmptyStateCard(deps, {
+                content_w = content_w,
+                title = "此目錄目前沒有內容",
+                body = "你可以返回上一層瀏覽其他分類或書架。",
+                top_span = sc(24),
+                padding = sc(24),
+            })
         else
             for idx, entry in ipairs(paged.items) do
                 local card
@@ -1006,60 +804,16 @@ local function buildShelfViewClass(deps)
         self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, footer)
     end
 
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onNextPage()
-        if self.page < (self.total_pages or 1) then
-            self.page = self.page + 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onPrevPage()
-        if self.page > 1 then
-            self.page = self.page - 1
-            self:refresh()
-        end
-        return true
-    end
-
-    function View:onSwipeNav(__, ges)
-        if not ges or not ges.direction then
-            return false
-        end
-        if ges.direction == "west" then
-            return self:onNextPage()
-        elseif ges.direction == "east" then
-            return self:onPrevPage()
-        end
-        return false
-    end
-
-    function View:onClose()
-        return self:goBackOrClose()
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
-    end
-
     return View
 end
 
 -- 瀏覽單一支援 browse() 的書源（OPDS 多層資料夾堆疊）
 function BrowserView.browseSource(source, initial_url, on_open_book)
     local deps = UIKit.loadDeps()
-    local need_online = (initial_url ~= nil)
-        or (source and source.ID ~= "wikisource" and source.ID ~= "archive")
+    local need_online = true
+    if source and type(source.needsOnline) == "function" then
+        need_online = source:needsOnline(initial_url)
+    end
     return UIKit.runAsyncTask(deps, {
         message = "正在載入書架目錄…",
         require_online = need_online,

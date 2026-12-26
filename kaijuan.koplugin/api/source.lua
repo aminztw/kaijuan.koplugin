@@ -16,6 +16,11 @@ function Source:search(query, page)
     error(tostring(self.NAME) .. " 尚未實作 search")
 end
 
+-- 是否需先連網才能瀏覽指定路徑（預設為需要）
+function Source:needsOnline(url)
+    return true
+end
+
 -- 回傳 { title, folders = {}, books = {}, next_url }, err
 function Source:browse(url)
     return nil, tostring(self.NAME) .. " 不支援分類瀏覽"

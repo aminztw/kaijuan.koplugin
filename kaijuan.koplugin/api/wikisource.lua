@@ -5,6 +5,7 @@ local Book = require("api.book")
 local Http = require("util.http")
 local StringUtil = require("util.stringutil")
 local Settings = require("settings.settings")
+local Cache = require("util.cache")
 
 local Wikisource = Source:extend {
     ID = "wikisource",
@@ -19,10 +20,14 @@ local CATEGORY_LIMIT = 30
 local EXPORT_TIMEOUT = 90
 local CATEGORY_CACHE_TTL = 300
 
-local category_cache = {}
+local category_cache = Cache.new(CATEGORY_CACHE_TTL, 32)
 
 function Wikisource.clearCache()
-    category_cache = {}
+    category_cache:clear()
+end
+
+function Wikisource:needsOnline(url)
+    return url ~= nil and url ~= "" and url ~= "wikisource:classics"
 end
 
 Wikisource.BROWSE_CATEGORIES = {
@@ -331,10 +336,9 @@ function Wikisource:browse(url)
 
     local script = Settings:getScript()
     local cache_key = url .. "|" .. tostring(script) .. "|" .. tostring(file_type)
-    local now = os.time()
-    local cached = category_cache[cache_key]
-    if cached and (now - cached.cached_at) < CATEGORY_CACHE_TTL then
-        return cached.data, nil
+    local cached = category_cache:get(cache_key)
+    if cached then
+        return cached, nil
     end
 
     local api_url = Wikisource.buildCategoryUrl(category_title, cmcontinue, script)
@@ -355,10 +359,7 @@ function Wikisource:browse(url)
         books = books,
         next_url = next_url,
     }
-    category_cache[cache_key] = {
-        cached_at = now,
-        data = result,
-    }
+    category_cache:set(cache_key, result)
     return result, nil
 end
 

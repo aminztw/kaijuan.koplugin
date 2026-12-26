@@ -295,85 +295,48 @@ end
 
 local function buildSettingCard(deps, width, opts)
     local sc = deps.sc
-    local pad_h = sc(12)
-    local pad_v = sc(10)
-    local inner_w = width - (pad_h * 2) - sc(2)
-    local gap = sc(10)
-    local btn_w = math.max(sc(110), math.floor(inner_w * 0.28))
-    local left_w = math.max(sc(140), inner_w - btn_w - gap)
-
-    local left_col = deps.VerticalGroup:new {
-        align = "left",
-        deps.TextWidget:new {
-            text = opts.title,
-            face = deps.getFace(20, true),
-            bold = true,
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            max_width = left_w,
-        },
-        deps.VerticalSpan:new { width = sc(3) },
-        deps.TextBoxWidget:new {
-            text = opts.desc,
-            face = deps.getFace(16, false),
-            fgcolor = deps.Blitbuffer.COLOR_BLACK,
-            width = left_w,
-            alignment = "left",
-        },
-    }
-
-    local action_btn = UIKit.createButton(deps, {
-        text = opts.button_text,
-        width = btn_w,
-        height = sc(44),
-        text_font_size = 17,
-        min_font_size = 14,
-        primary = opts.button_primary == true,
-        show_parent = opts.show_parent,
-        callback = opts.callback,
-    })
-
-    local row = deps.HorizontalGroup:new {
-        align = "center",
-        deps.LeftContainer:new {
-            dimen = deps.Geom:new { w = left_w, h = left_col:getSize().h },
-            left_col,
-        },
-        deps.HorizontalSpan:new { width = gap },
-        deps.RightContainer:new {
-            dimen = deps.Geom:new { w = btn_w, h = action_btn:getSize().h },
-            action_btn,
-        },
-    }
-
-    return UIKit.createTappableCard(deps, {
+    return UIKit.createActionCard(deps, {
         width = width,
-        child = row,
-        action_btn = action_btn,
+        pad_h = sc(12),
+        pad_v = sc(10),
+        btn_min_width = sc(110),
+        btn_ratio = 0.28,
+        btn_text = opts.button_text,
+        btn_height = sc(44),
+        btn_font_size = 17,
+        btn_min_font_size = 14,
+        btn_primary = opts.button_primary == true,
+        show_parent = opts.show_parent,
+        on_button = opts.callback,
         on_tap = opts.callback,
-        frame_opts = {
-            padding_left = pad_h,
-            padding_right = pad_h,
-            padding_top = pad_v,
-            padding_bottom = pad_v,
-        },
+        build_left = function(left_w)
+            return deps.VerticalGroup:new {
+                align = "left",
+                deps.TextWidget:new {
+                    text = opts.title,
+                    face = deps.getFace(20, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                },
+                deps.VerticalSpan:new { width = sc(3) },
+                deps.TextBoxWidget:new {
+                    text = opts.desc,
+                    face = deps.getFace(16, false),
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    width = left_w,
+                    alignment = "left",
+                },
+            }
+        end,
     })
 end
 
 local function buildSettingsViewClass(deps)
-    local View = deps.FocusManager:extend {
-        covers_fullscreen = true,
-        on_changed = nil,
-    }
-
-    function View:init()
-        local sw = deps.Device.screen:getWidth()
-        local sh = deps.Device.screen:getHeight()
-        self.dimen = deps.Geom:new { w = sw, h = sh }
-        self.key_events = {
-            Close = { { "Back" }, { "Escape" } },
-        }
-        self:buildLayout()
-    end
+    local View = UIKit.createScreenClass(deps, {
+        paginated = false,
+        defaults = { on_changed = nil },
+    })
 
     function View:changed()
         self:refresh()
@@ -525,25 +488,6 @@ local function buildSettingsViewClass(deps)
         }
 
         self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, bottom_area)
-    end
-
-    function View:refresh()
-        self:buildLayout()
-        deps.UIManager:setDirty(self, "ui")
-    end
-
-    function View:onClose()
-        deps.UIManager:close(self)
-        return true
-    end
-
-    function View:onShow()
-        deps.UIManager:setDirty(self, "ui")
-        return true
-    end
-
-    function View:onCloseWidget()
-        deps.UIManager:setDirty(nil, "ui")
     end
 
     return View

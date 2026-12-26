@@ -2,6 +2,7 @@
 local Source = require("api.source")
 local OpdsSource = require("api.opds")
 local StringUtil = require("util.stringutil")
+local Cache = require("util.cache")
 
 local EpubTw = Source:extend {
     ID = "epubtw",
@@ -19,18 +20,16 @@ local client = OpdsSource.new(EpubTw.ID, {
     kind = OpdsSource.OPDS,
 })
 
-local cached_books = nil
-local cached_at = 0
+local catalog_cache = Cache.new(CACHE_TTL_SECONDS, 4)
 
 function EpubTw.clearCache()
-    cached_books = nil
-    cached_at = 0
+    catalog_cache:clear()
 end
 
 local function loadAllBooks()
-    local now = os.time()
-    if cached_books and (now - cached_at) < CACHE_TTL_SECONDS then
-        return cached_books, nil
+    local cached = catalog_cache:get("all")
+    if cached then
+        return cached, nil
     end
 
     local collected = {}
@@ -73,9 +72,8 @@ local function loadAllBooks()
         return nil, root_err
     end
 
-    cached_books = collected
-    cached_at = now
-    return cached_books, nil
+    catalog_cache:set("all", collected)
+    return collected, nil
 end
 
 local function matchesQuery(book, needle)
