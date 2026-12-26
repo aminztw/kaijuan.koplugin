@@ -31,6 +31,8 @@ INCLUDE_KEYWORDS = (
     "公報", "出版品", "手冊", "教材", "研究", "調查", "報告", "故事",
     "文化", "歷史", "導覽", "電子書", "叢書", "圖錄", "專書", "文獻",
     "特展", "博物", "科普", "生態", "海洋", "原住民", "客家",
+    "旅遊", "漫遊", "指南", "秘笈", "百科", "辭典", "古蹟", "燈塔",
+    "建築", "防災", "居家", "圖鑑", "辨識", "選集", "簡介",
 )
 
 EXCLUDE_KEYWORDS = (
@@ -41,13 +43,43 @@ EXCLUDE_KEYWORDS = (
     "聯絡", "電話", "地址", "單位分", "會議紀錄", "議事錄", "質詢",
     "決算書", "預算書", "收支", "執行情形", "成效", "績效", "評估表",
     "評鑑結果", "核准", "登錄名冊", "評分", "公告欄", "計畫書",
+    "議會", "施政計畫", "施政報告", "業務工作報告", "委託研究",
+    "滿意度調查", "滿意度", "統計年報", "月統計", "承載量", "總體檢",
+    "委託服務案", "行政法人", "內部控制", "性別平等", "廉政", "政風",
+    "出國報告", "考察報告", "檢討報告", "查核報告", "稽核", "自評",
+    "決算審核", "補助計畫", "補助案", "經費", "財務報告", "會計報告",
+    "決算報告", "預算案", "審計", "人權報告", "工作計畫", "新聞稿",
+    "修業規範", "系所簡介", "實施計畫", "擴展計畫",
+)
+
+POLICY_ANNUAL_TITLE_KEYWORDS = (
+    "白皮書", "金融穩定", "年鑑", "公報", "產業報告", "轉型現況",
+    "人力資源", "都市發展年報", "民航局年報",
 )
 
 CATEGORY_RULES = (
-    ("indigenous_local", ("原住民", "族語", "南島", "客家", "客語", "縣", "市", "鄉", "鎮", "地方")),
-    ("culture", ("文化", "歷史", "文獻", "古蹟", "遺址", "藝術", "展覽", "特展", "博物", "故事", "文學", "圖錄", "工藝")),
-    ("science", ("科普", "生態", "海洋", "植物", "動物", "地質", "氣象", "環境", "保育", "農", "林", "漁", "水資源", "科技", "調查", "研究")),
-    ("policy", ("白皮書", "年報", "年鑑", "公報", "報告", "手冊", "政策", "出版品", "專刊", "期刊", "季刊", "月刊")),
+    ("culture_travel", (
+        "古蹟", "燈塔", "歷史建築", "博物館", "文化資產", "文獻", "遺址",
+        "漫遊", "導覽", "旅遊", "故事", "工藝", "展覽", "特展", "戲曲",
+        "民俗", "客家", "古道",
+    )),
+    ("transport_tech", (
+        "鐵道", "公路", "橋梁", "橋樑", "商港", "港口", "防波堤", "機場",
+        "航空", "航運", "軌道", "空側", "海運", "港灣", "隧道", "鋪面",
+        "物流",
+    )),
+    ("nature_ocean", (
+        "海洋", "海域", "鯨豚", "海龜", "海鳥", "軟骨魚", "賞鯨", "珊瑚",
+        "保育", "生態", "棲地", "猛禽", "植物", "動物", "地質", "氣象",
+        "氣候", "水質", "水資源", "生物", "濕地", "減塑", "科普", "農",
+        "林", "漁",
+    )),
+    ("digital_life", (
+        "數位", "資安", "AI", "人工智慧", "遊戲", "綠建築", "建築", "居家",
+        "高齡", "防災", "健康", "口腔", "醫療", "慢性病", "原住民", "族語",
+        "手冊", "教材", "指南", "秘笈", "安全", "生活", "長照", "反詐",
+        "消防",
+    )),
 )
 
 
@@ -77,11 +109,30 @@ def clean_text(val: object, limit: int = 0) -> str:
 
 
 def classify(title: str, agency: str) -> str:
+    # 1. 明確的政策／年報／產業報告
+    if any(k in title for k in POLICY_ANNUAL_TITLE_KEYWORDS):
+        return "policy_annual"
+    # 2. 海洋研究／保育主管機關（排除明確的文化資產調查）
+    if ("海洋保育" in title or "海洋保育署" in agency or "海洋研究院" in agency) and "文化資產" not in title:
+        return "nature_ocean"
+    # 3. 觀光旅遊與文化古蹟
+    if "觀光署" in agency or any(k in title for k in CATEGORY_RULES[0][1]):
+        return "culture_travel"
+    # 4. 交通工程與運輸研究
+    if "運輸研究所" in agency or "高速公路局" in agency or any(k in title for k in CATEGORY_RULES[1][1]):
+        return "transport_tech"
+    # 5. 自然生態與科普（比對標題與機關）
     hay = f"{title} {agency}"
-    for cat_id, kws in CATEGORY_RULES:
-        if any(k in hay for k in kws):
-            return cat_id
-    return "policy"
+    if any(k in hay for k in CATEGORY_RULES[2][1]):
+        return "nature_ocean"
+    # 6. 數位科技、建築與生活手冊
+    if (
+        any(ag in agency for ag in ("數位發展部", "建築研究所", "衛生局", "衛生福利部"))
+        or any(k in title for k in CATEGORY_RULES[3][1])
+    ):
+        return "digital_life"
+    # 7. 其餘歸入政策年報與產業報告
+    return "policy_annual"
 
 
 def normalize_date(raw: object) -> str:
@@ -95,7 +146,7 @@ def normalize_date(raw: object) -> str:
     return ""
 
 
-def build_index(raw_items: list, limit: int = 180) -> list:
+def build_index(raw_items: list, limit: int = 500) -> list:
     candidates = []
     seen_ids = set()
 
@@ -160,7 +211,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build lightweight data.gov.tw readable index JSON")
     parser.add_argument("--input", help="Optional local export JSON file path")
     parser.add_argument("--output", default="data/datagov_index.json", help="Output JSON file path")
-    parser.add_argument("--limit", type=int, default=180, help="Maximum number of indexed datasets")
+    parser.add_argument("--limit", type=int, default=500, help="Maximum number of indexed datasets")
     args = parser.parse_args()
 
     if args.input:

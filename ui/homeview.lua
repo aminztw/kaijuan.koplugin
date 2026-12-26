@@ -725,7 +725,7 @@ local function buildHomeViewClass(deps)
                     text = "關閉",
                     width = sc(72),
                     callback = function()
-                        self:onClose()
+                        UIKit.closeAllScreens(deps)
                     end,
                 },
             },
@@ -797,6 +797,7 @@ end
 function HomeView.show(on_open_book, opts)
     opts = opts or {}
     local deps = UIKit.loadDeps()
+    UIKit.closeAllScreens(deps)
     local View = buildHomeViewClass(deps)
     local view = View:new {
         tab = opts.initial_tab or "search",

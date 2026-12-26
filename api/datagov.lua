@@ -1222,11 +1222,87 @@ function DataGov.loadIndex()
     return nil, http_err or local_err or "無法載入政府開放資料索引清單"
 end
 
+-- 探索索引 5 大主題（向下相容舊版分類 ID）
+DataGov.EXPLORE_CATEGORIES = {
+    {
+        id = "culture_travel",
+        title = "文化古蹟與旅遊導覽",
+        summary = "觀光漫遊手冊、燈塔與古蹟修復、博物館與地方故事",
+    },
+    {
+        id = "nature_ocean",
+        title = "海洋與自然生態",
+        summary = "海洋保育、野生動植物、地質氣候與生態調查報告",
+    },
+    {
+        id = "digital_life",
+        title = "數位科技與生活手冊",
+        summary = "數位與 AI 指南、綠建築與居家、防災、健康與原民語教材",
+    },
+    {
+        id = "transport_tech",
+        title = "交通工程與專題研究",
+        summary = "鐵道公路、港灣航空與基礎設施工程專題研究",
+    },
+    {
+        id = "policy_annual",
+        title = "政策年報與產業報告",
+        summary = "金融穩定報告、白皮書、產業調查與各機關年報",
+    },
+}
+
+local EXPLORE_CATEGORY_ALIASES = {
+    culture = "culture_travel",
+    indigenous_local = "culture_travel",
+    science = "nature_ocean",
+    policy = "policy_annual",
+}
+
+local function findExploreCategory(cat_id)
+    for __, cat in ipairs(DataGov.EXPLORE_CATEGORIES) do
+        if cat.id == cat_id then
+            return cat
+        end
+    end
+    return nil
+end
+
+local function normalizeExploreCategory(raw_cat)
+    if type(raw_cat) == "string" then
+        if findExploreCategory(raw_cat) then
+            return raw_cat
+        end
+        if EXPLORE_CATEGORY_ALIASES[raw_cat] then
+            return EXPLORE_CATEGORY_ALIASES[raw_cat]
+        end
+    end
+    return "policy_annual"
+end
+
+local function buildExploreFolderCards(items)
+    local folders = {}
+    for __, item in ipairs(items) do
+        local date_part = (item.updated ~= "") and (" · " .. item.updated) or ""
+        local summary = string.format("%s · %d 份 PDF%s", item.agency, item.count, date_part)
+        if item.summary ~= "" then
+            summary = summary .. "\n" .. item.summary
+        end
+        table.insert(folders, {
+            id = "dg_idx_" .. tostring(item.id),
+            title = item.title,
+            summary = summary,
+            url = "datagov:index:" .. tostring(item.id),
+            is_folder = true,
+        })
+    end
+    return folders
+end
+
 function DataGov:needsOnline(url)
     if not url or url == "" then
         return false
     end
-    if url:match("^datagov:cat:") or url == "datagov:explore" then
+    if url:match("^datagov:cat:") or url:match("^datagov:explore") ~= nil then
         return false
     end
     return true
@@ -1248,7 +1324,7 @@ function DataGov:browse(url)
         table.insert(folders, {
             id = "dg_explore",
             title = "探索更多政府資料集",
-            summary = "瀏覽定期更新的政府公開讀物索引，可篩選並一鍵收藏",
+            summary = "按主題瀏覽全站可讀政府出版品索引，可篩選並一鍵收藏",
             url = "datagov:explore",
             is_folder = true,
         })
@@ -1339,30 +1415,75 @@ function DataGov:browse(url)
             nil
     end
 
-    -- 探索索引列表（線上最新優先，離線自動使用內建備援索引）
+    -- 探索索引主題分類列表（線上最新優先，離線自動使用內建備援索引）
     if url == "datagov:explore" then
         local items, err = DataGov.loadIndex()
         if not items then
             return nil, err
         end
-        local folders = {}
+        local counts = {}
         for __, item in ipairs(items) do
-            local date_part = (item.updated ~= "") and (" · " .. item.updated) or ""
-            local summary = string.format("%s · %d 份 PDF%s", item.agency, item.count, date_part)
-            if item.summary ~= "" then
-                summary = summary .. "\n" .. item.summary
+            local cid = normalizeExploreCategory(item.category)
+            counts[cid] = (counts[cid] or 0) + 1
+        end
+        local folders = {}
+        for __, cat in ipairs(DataGov.EXPLORE_CATEGORIES) do
+            local cnt = counts[cat.id] or 0
+            if cnt > 0 then
+                table.insert(folders, {
+                    id = "dg_explore_" .. cat.id,
+                    title = string.format("%s（%d）", cat.title, cnt),
+                    summary = cat.summary,
+                    url = "datagov:explore:" .. cat.id,
+                    is_folder = true,
+                })
             end
-            table.insert(folders, {
-                id = "dg_idx_" .. tostring(item.id),
-                title = item.title,
-                summary = summary,
-                url = "datagov:index:" .. tostring(item.id),
-                is_folder = true,
-            })
+        end
+        table.insert(folders, {
+            id = "dg_explore_all",
+            title = string.format("全部資料集（共 %d 筆）", #items),
+            summary = "檢視所有索引項目，可點右上「過濾」即時搜尋關鍵字",
+            url = "datagov:explore:all",
+            is_folder = true,
+        })
+        return {
+            title = string.format("探索更多政府資料集（共 %d 筆）", #items),
+            folders = folders,
+            books = {},
+            next_url = nil,
+        },
+            nil
+    end
+
+    -- 探索索引單一主題或全部資料集列表
+    local explore_cat = url:match("^datagov:explore:([%w_%-]+)$")
+    if explore_cat then
+        local items, err = DataGov.loadIndex()
+        if not items then
+            return nil, err
+        end
+        if explore_cat == "all" then
+            return {
+                title = "探索 · 全部政府資料集",
+                folders = buildExploreFolderCards(items),
+                books = {},
+                next_url = nil,
+            },
+                nil
+        end
+        local cat = findExploreCategory(explore_cat)
+        if not cat then
+            return nil, "找不到指定的探索分類"
+        end
+        local filtered = {}
+        for __, item in ipairs(items) do
+            if normalizeExploreCategory(item.category) == explore_cat then
+                table.insert(filtered, item)
+            end
         end
         return {
-            title = "探索更多政府資料集",
-            folders = folders,
+            title = "探索 · " .. cat.title,
+            folders = buildExploreFolderCards(filtered),
             books = {},
             next_url = nil,
         },

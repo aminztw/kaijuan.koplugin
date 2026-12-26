@@ -1082,4 +1082,86 @@ describe("UI Redesign", function()
         assert.equals(0, #Settings:getDataGovDatasets())
         assert.is_not_nil(findButton("★ 收藏"))
     end)
+
+    it("closes all stacked screens in one tap while keeping back navigation single-level", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        assert.equals(0, UIKit.closeAllScreens())
+
+        local mock_source = {
+            NAME = "測試書架",
+            needsOnline = function()
+                return false
+            end,
+            browse = function()
+                return { title = "首層", folders = {}, books = {} }, nil
+            end,
+        }
+        local book = {
+            id = "b_close",
+            source = "wikisource",
+            title = "測試書",
+            display_title = "測試書",
+            file_type = "epub",
+        }
+
+        -- 1. 疊三層：HomeView -> ShelfView -> BookDialog
+        local home = HomeView.show(function() end)
+        local shelf = BrowserView.browseSource(mock_source, nil, function() end)
+        clearButtons()
+        local detail = BookDialog.show(book, function() end)
+
+        -- 左上「← 返回」只關閉 BookDialog 單層
+        local closed_before_back = #state.closed
+        local back_btn = findButton("← 返回")
+        assert.is_not_nil(back_btn)
+        back_btn.callback()
+        assert.equals(closed_before_back + 1, #state.closed)
+        assert.equals(detail, state.closed[closed_before_back + 1])
+
+        -- 再開 BookDialog，點右上「關閉」應由上而下一次關閉全部 3 層
+        clearButtons()
+        local detail2 = BookDialog.show(book, function() end)
+        local closed_before_all = #state.closed
+        local close_btn = findButton("關閉")
+        assert.is_not_nil(close_btn)
+        close_btn.callback()
+        assert.equals(closed_before_all + 3, #state.closed)
+        assert.equals(detail2, state.closed[closed_before_all + 1])
+        assert.equals(shelf, state.closed[closed_before_all + 2])
+        assert.equals(home, state.closed[closed_before_all + 3])
+
+        -- 2. 搜尋結果頁（含 on_new_search）同時提供「重搜」與「關閉」，且關閉會連同 HomeView 關閉
+        local home2 = HomeView.show(function() end)
+        clearButtons()
+        local results = BrowserView.showSearchResults(
+            "搜尋：測試",
+            { folders = {}, books = {}, errors = {} },
+            function() end,
+            nil,
+            nil,
+            { on_new_search = function() end }
+        )
+        assert.is_not_nil(findButton("重搜"))
+        local res_close = findButton("關閉")
+        assert.is_not_nil(res_close)
+        local before_res_close = #state.closed
+        res_close.callback()
+        assert.equals(before_res_close + 2, #state.closed)
+        assert.equals(results, state.closed[before_res_close + 1])
+        assert.equals(home2, state.closed[before_res_close + 2])
+
+        -- 3. 重複呼叫 HomeView.show() 會先關閉舊首頁
+        local home3 = HomeView.show(function() end)
+        local before_reopen = #state.closed
+        local home4 = HomeView.show(function() end)
+        assert.equals(before_reopen + 1, #state.closed)
+        assert.equals(home3, state.closed[before_reopen + 1])
+
+        -- 4. UIKit.closeAllScreens() 可一次清掉剩餘開啟中的視窗
+        assert.equals(1, UIKit.closeAllScreens())
+        assert.equals(home4, state.closed[#state.closed])
+        assert.equals(0, UIKit.closeAllScreens())
+    end)
 end)

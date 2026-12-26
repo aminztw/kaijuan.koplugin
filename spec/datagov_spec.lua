@@ -525,13 +525,13 @@ describe("DataGov (data.gov.tw)", function()
         assert.equals("https://data.cip.gov.tw/Shared/DownloadFile.aspx?filno=pacific1", cip_books[1].download_url)
     end)
 
-    it("loads remote index JSON with local fallback, browses explore list, and attaches bookmark_entry", function()
+    it("loads remote index JSON with local fallback, groups explore categories, and attaches bookmark_entry", function()
         local sample_index = [[
         {
           "schema_version": 1,
           "generated_at": "2026-12-27T00:00:00Z",
           "license": "OGDL-TW-1.0",
-          "total": 1,
+          "total": 2,
           "items": [
             {
               "id": 175401,
@@ -541,6 +541,15 @@ describe("DataGov (data.gov.tw)", function()
               "n": 20,
               "u": "2026-08-03",
               "s": "歷年金融穩定報告 PDF"
+            },
+            {
+              "id": 176453,
+              "t": "旅行舊時光金山萬里老故事漫遊",
+              "a": "交通部觀光署",
+              "c": "culture_travel",
+              "n": 1,
+              "u": "2026-05-01",
+              "s": "北海岸旅遊導覽手冊"
             }
           ]
         }
@@ -555,11 +564,30 @@ describe("DataGov (data.gov.tw)", function()
         end)
 
         assert.is_false(DataGov:needsOnline("datagov:explore"))
+        assert.is_false(DataGov:needsOnline("datagov:explore:policy_annual"))
+        assert.is_false(DataGov:needsOnline("datagov:explore:all"))
+
+        -- 舊版 policy 應自動對應至 policy_annual，最末附全部資料集入口
         local explore, exp_err = DataGov:browse("datagov:explore")
         assert.is_nil(exp_err)
-        assert.equals(1, #explore.folders)
-        assert.equals("金融穩定報告", explore.folders[1].title)
-        assert.equals("datagov:index:175401", explore.folders[1].url)
+        assert.equals(3, #explore.folders)
+        assert.equals("datagov:explore:culture_travel", explore.folders[1].url)
+        assert.equals("datagov:explore:policy_annual", explore.folders[2].url)
+        assert.equals("datagov:explore:all", explore.folders[3].url)
+
+        local policy_list, p_err = DataGov:browse("datagov:explore:policy_annual")
+        assert.is_nil(p_err)
+        assert.equals(1, #policy_list.folders)
+        assert.equals("金融穩定報告", policy_list.folders[1].title)
+        assert.equals("datagov:index:175401", policy_list.folders[1].url)
+
+        local all_list, all_err = DataGov:browse("datagov:explore:all")
+        assert.is_nil(all_err)
+        assert.equals(2, #all_list.folders)
+
+        local bad_cat, bad_err = DataGov:browse("datagov:explore:unknown_cat")
+        assert.is_nil(bad_cat)
+        assert.is_not_nil(bad_err)
 
         -- 點入索引項目會附上 bookmark_entry 供一鍵收藏
         local ds, ds_err = DataGov:browse("datagov:index:175492")
@@ -568,13 +596,17 @@ describe("DataGov (data.gov.tw)", function()
         assert.is_not_nil(ds.bookmark_entry)
         assert.equals("ds_175492", ds.bookmark_entry.id)
 
-        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json
+        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（含 5 大主題 + 全部）
         DataGov.clearCache()
         Http.setHandler(function(url)
             return nil, "無法連線至伺服器", nil, url
         end)
         local fallback, fb_err = DataGov.loadIndex()
         assert.is_nil(fb_err)
-        assert(#fallback > 0, "expected local fallback data/datagov_index.json to have entries")
+        assert(#fallback > 150, "expected local fallback data/datagov_index.json to have >150 entries")
+        local local_explore, le_err = DataGov:browse("datagov:explore")
+        assert.is_nil(le_err)
+        assert.equals(6, #local_explore.folders)
+        assert.equals("datagov:explore:all", local_explore.folders[6].url)
     end)
 end)

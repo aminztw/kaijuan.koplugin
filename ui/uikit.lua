@@ -13,9 +13,50 @@ end
 -- ========== 延遲載入 KOReader UI 元件層 ==========
 
 local cached_deps = nil
+local active_screens = {}
+
+function UIKit.registerScreen(screen)
+    if not screen then
+        return
+    end
+    for __, existing in ipairs(active_screens) do
+        if existing == screen then
+            return
+        end
+    end
+    table.insert(active_screens, screen)
+end
+
+function UIKit.unregisterScreen(screen)
+    if not screen then
+        return
+    end
+    for i = #active_screens, 1, -1 do
+        if active_screens[i] == screen then
+            table.remove(active_screens, i)
+        end
+    end
+end
+
+function UIKit.closeAllScreens(deps)
+    if #active_screens == 0 then
+        return 0
+    end
+    local screens = {}
+    for i, screen in ipairs(active_screens) do
+        screens[i] = screen
+    end
+    active_screens = {}
+    local d = deps or UIKit.loadDeps()
+    for i = #screens, 1, -1 do
+        d.UIManager:close(screens[i])
+    end
+    return #screens
+end
 
 function UIKit._setDepsForTest(mock_deps)
     cached_deps = mock_deps
+    active_screens = {}
 end
 
 function UIKit.loadDeps()
@@ -597,6 +638,7 @@ function UIKit.createScreenClass(deps, opts)
             self:onInit()
         end
         self:buildLayout()
+        UIKit.registerScreen(self)
     end
 
     function View:refresh()
@@ -638,6 +680,7 @@ function UIKit.createScreenClass(deps, opts)
         if type(opts.on_close) == "function" then
             return opts.on_close(self)
         end
+        UIKit.unregisterScreen(self)
         deps.UIManager:close(self)
         return true
     end
@@ -648,6 +691,7 @@ function UIKit.createScreenClass(deps, opts)
     end
 
     function View:onCloseWidget()
+        UIKit.unregisterScreen(self)
         deps.UIManager:setDirty(nil, "ui")
     end
 

@@ -5,6 +5,7 @@ local ReaderUI = require("apps/reader/readerui")
 local Libraries = require("kaijuan.api.libraries")
 local MainMenu = require("kaijuan.ui.mainmenu")
 local SearchDialog = require("kaijuan.ui.searchdialog")
+local UIKit = require("kaijuan.ui.uikit")
 local _ = require("gettext")
 
 local KaiJuan = WidgetContainer:new {
@@ -18,6 +19,7 @@ function KaiJuan:init()
 end
 
 function KaiJuan:openBook(path)
+    UIKit.closeAllScreens()
     ReaderUI:showReader(path)
 end
 

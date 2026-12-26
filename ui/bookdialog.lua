@@ -170,7 +170,7 @@ local function buildBookDetailViewClass(deps)
                     text = "關閉",
                     width = sc(76),
                     callback = function()
-                        self:onClose()
+                        UIKit.closeAllScreens(deps)
                     end,
                 },
             },

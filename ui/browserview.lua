@@ -410,21 +410,21 @@ local function buildResultsViewClass(deps)
         if type(self.on_new_search) == "function" then
             table.insert(right_btns, {
                 text = "重搜",
-                width = sc(76),
+                width = sc(72),
                 callback = function()
+                    UIKit.unregisterScreen(self)
                     deps.UIManager:close(self)
                     self.on_new_search()
                 end,
             })
-        else
-            table.insert(right_btns, {
-                text = "關閉",
-                width = sc(76),
-                callback = function()
-                    self:onClose()
-                end,
-            })
         end
+        table.insert(right_btns, {
+            text = "關閉",
+            width = sc(72),
+            callback = function()
+                UIKit.closeAllScreens(deps)
+            end,
+        })
 
         local header_block = UIKit.createHeader(deps, {
             content_w = content_w,
@@ -942,6 +942,7 @@ local function buildShelfViewClass(deps)
             self:refresh()
             return true
         end
+        UIKit.unregisterScreen(self)
         deps.UIManager:close(self)
         return true
     end
@@ -1077,7 +1078,7 @@ local function buildShelfViewClass(deps)
             text = "關閉",
             width = sc(70),
             callback = function()
-                deps.UIManager:close(self)
+                UIKit.closeAllScreens(deps)
             end,
         })
 
