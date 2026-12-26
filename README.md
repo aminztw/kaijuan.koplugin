@@ -37,7 +37,7 @@
 
 ## 安裝方式
 
-將整個 `KaiJuan.koplugin` 資料夾（與 `tcfontman.koplugin`、`pocketdictionary.koplugin` 相同為單層結構）複製到 KOReader 的 `plugins/` 目錄下（例如 Kindle 的 `/mnt/us/koreader/plugins/KaiJuan.koplugin`），重新啟動 KOReader 後即可在「搜尋」選單中找到 **中文書城**。
+將整個 `kaijuan.koplugin` 資料夾（與 `tcfontman.koplugin`、`pocketdictionary.koplugin` 相同為單層結構）複製到 KOReader 的 `plugins/` 目錄下（例如 Kindle 的 `/mnt/us/koreader/plugins/kaijuan.koplugin`），重新啟動 KOReader 後即可在「搜尋」選單中找到 **中文書城**。
 
 ## 版權與來源說明
 
