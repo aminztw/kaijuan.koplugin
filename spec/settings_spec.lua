@@ -17,8 +17,9 @@ describe("Settings", function()
         assert.equals("zh-hant", Settings:getScript())
         assert.is_true(Settings:getExpandZhSearch())
         assert.same({ "epub", "mobi", "pdf", "txt" }, Settings:getPreferredFileTypes())
-        assert.same({ "epubtw", "wikisource", "gutenberg", "archive" }, Settings:getEnabledSources())
+        assert.same({ "epubtw", "wikisource", "gutenberg", "archive", "datagov" }, Settings:getEnabledSources())
         assert.same({}, Settings:getLibraries())
+        assert.same({}, Settings:getDataGovDatasets())
     end)
 
     it("validates and persists updated settings", function()
@@ -116,5 +117,48 @@ describe("Settings", function()
 
         Settings:clearRecentDownloads()
         assert.same({}, Settings:getRecentDownloads())
+    end)
+
+    it("manages custom data.gov.tw datasets with deduplication and removal", function()
+        assert.same({}, Settings:getDataGovDatasets())
+        local bad, bad_err = Settings:addDataGovDataset({ title = "缺少 id" })
+        assert.is_nil(bad)
+        assert.is_not_nil(bad_err)
+
+        local added = assert(Settings:addDataGovDataset({
+            id = "ds_175492",
+            title = "中央銀行年報",
+            agency = "中央銀行",
+            kind = "dataset_v2",
+            dataset_id = 175492,
+            url = "https://data.gov.tw/api/v2/rest/dataset/175492",
+            summary = "年報 PDF",
+        }))
+        assert.equals("ds_175492", added.id)
+        assert.equals("175492", added.dataset_id)
+
+        -- 重複 id 會覆寫並移至最前
+        assert(Settings:addDataGovDataset({
+            id = "ds_175492",
+            title = "中央銀行年報（更新）",
+            kind = "dataset_v2",
+            dataset_id = 175492,
+            url = "https://data.gov.tw/api/v2/rest/dataset/175492",
+        }))
+        local list = Settings:getDataGovDatasets()
+        assert.equals(1, #list)
+        assert.equals("中央銀行年報（更新）", list[1].title)
+
+        Settings:removeDataGovDataset("ds_175492")
+        assert.same({}, Settings:getDataGovDatasets())
+
+        local art = assert(Settings:addDataGovDataset({
+            id = "art_1",
+            title = "自訂文章集",
+            kind = "article_json",
+            url = "https://example.test/articles.json",
+        }))
+        assert.equals("article_json", art.kind)
+        assert.equals("article_json", Settings:getDataGovDatasets()[1].kind)
     end)
 end)

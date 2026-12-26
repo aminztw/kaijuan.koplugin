@@ -1,5 +1,6 @@
 -- 統一卡片式瀏覽視圖：搜尋結果篩選與載入更多 + OPDS 多層書架導覽（含返回堆疊）
 local StringUtil = require("kaijuan.util.stringutil")
+local ZhUtil = require("kaijuan.util.zhutil")
 local Book = require("kaijuan.api.book")
 local Sources = require("kaijuan.api.sources")
 local Settings = require("kaijuan.settings.settings")
@@ -7,6 +8,54 @@ local BookDialog = require("kaijuan.ui.bookdialog")
 local UIKit = require("kaijuan.ui.uikit")
 
 local BrowserView = {}
+
+-- 純資料輔助：依關鍵字本地過濾書架目錄與書目（支援繁簡雙向，不發網路請求）
+function BrowserView.filterShelfItems(data, query)
+    data = data or {}
+    local raw_folders = data.folders or {}
+    local raw_books = data.books or {}
+    local trimmed = StringUtil.trim(query or "")
+    if trimmed == "" then
+        return { folders = raw_folders, books = raw_books }
+    end
+
+    local queries = ZhUtil.expandQuery(trimmed)
+    local needles = {}
+    for __, q in ipairs(queries) do
+        table.insert(needles, q:lower())
+    end
+
+    local function matches(...)
+        for i = 1, select("#", ...) do
+            local field = select(i, ...)
+            if type(field) == "string" and field ~= "" then
+                local lower = field:lower()
+                for __, needle in ipairs(needles) do
+                    if lower:find(needle, 1, true) then
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    local folders = {}
+    for __, folder in ipairs(raw_folders) do
+        if matches(folder.title, folder.summary) then
+            table.insert(folders, folder)
+        end
+    end
+
+    local books = {}
+    for __, book in ipairs(raw_books) do
+        if matches(book.display_title, book.title, book.authors, book.description, book.year) then
+            table.insert(books, book)
+        end
+    end
+
+    return { folders = folders, books = books }
+end
 
 -- 純資料輔助：依書源篩選搜尋結果，並回傳可顯示的書源分頁標籤
 function BrowserView.filterResultItems(result, source_filter)
@@ -577,6 +626,7 @@ local function buildShelfViewClass(deps)
             current = nil,
             stack = nil,
             page = 1,
+            filter_query = "",
             on_open_book = nil,
             on_downloaded = nil,
         },
@@ -587,6 +637,257 @@ local function buildShelfViewClass(deps)
 
     function View:onInit()
         self.stack = self.stack or {}
+        self.filter_query = self.filter_query or ""
+    end
+
+    function View:openFilterDialog()
+        local dialog
+        dialog = deps.InputDialog:new {
+            title = "過濾目前書架清單",
+            input = self.filter_query or "",
+            input_hint = "輸入關鍵字（比對標題、機關、摘要，繁簡皆可）",
+            buttons = {
+                {
+                    {
+                        text = "清除",
+                        callback = function()
+                            deps.UIManager:close(dialog)
+                            self.filter_query = ""
+                            self.page = 1
+                            self:refresh()
+                        end,
+                    },
+                    {
+                        text = "取消",
+                        callback = function()
+                            deps.UIManager:close(dialog)
+                        end,
+                    },
+                    {
+                        text = "過濾",
+                        is_enter_default = true,
+                        callback = function()
+                            local q = StringUtil.trim(dialog:getInputText() or "")
+                            deps.UIManager:close(dialog)
+                            self.filter_query = q
+                            self.page = 1
+                            self:refresh()
+                        end,
+                    },
+                },
+            },
+        }
+        deps.UIManager:show(dialog)
+        if type(dialog.onShowKeyboard) == "function" then
+            dialog:onShowKeyboard()
+        end
+        return dialog
+    end
+
+    local function showDataGovHelp()
+        deps.UIManager:show(deps.InfoMessage:new {
+            text = "怎麼新增其他政府公開資料？（3 步驟）\n\n"
+                .. "① 用手機或電腦打開 data.gov.tw 搜尋想看的資料\n"
+                .. "② 看網頁網址最後那串數字\n"
+                .. "　 例：data.gov.tw/dataset/175492 → 數字是 175492\n"
+                .. "③ 回到這裡點「＋ 新增其他政府資料集」填入數字即可\n\n"
+                .. "小提醒：一般閱讀直接逛精選分類就非常夠看，這個功能是留給進階補充使用的。",
+        })
+    end
+
+    function View:openManageDataGovDatasets()
+        local list = Settings:getDataGovDatasets()
+        if #list == 0 then
+            deps.UIManager:show(deps.InfoMessage:new {
+                text = "目前還沒有自行新增的政府資料集。",
+            })
+            return nil
+        end
+        local dialog
+        local buttons = {}
+        for __, item in ipairs(list) do
+            local entry = item
+            table.insert(buttons, {
+                {
+                    text = string.format("%s（點此移除）", entry.title),
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        deps.UIManager:show(deps.ConfirmBox:new {
+                            text = string.format("確定要移除《%s》嗎？\n（只會從書架移除，不會刪除已下載的書檔）", entry.title),
+                            ok_text = "確認移除",
+                            cancel_text = "取消",
+                            ok_callback = function()
+                                Settings:removeDataGovDataset(entry.id)
+                                local refreshed = self.source and self.source:browse(nil)
+                                if refreshed then
+                                    self.current.data = refreshed
+                                end
+                                self.filter_query = ""
+                                self.page = 1
+                                self:refresh()
+                            end,
+                        })
+                    end,
+                },
+            })
+        end
+        table.insert(buttons, {
+            {
+                text = "關閉",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "管理已新增的政府資料集",
+            title_align = "left",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
+        return dialog
+    end
+
+    function View:openDataGovCustomMenu()
+        if not (self.source and type(self.source.discover) == "function") then
+            return nil
+        end
+        local custom_list = Settings:getDataGovDatasets()
+        local dialog
+        local buttons = {
+            {
+                {
+                    text = "探索更多政府資料集（從清單挑選）",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        self:openFolder({
+                            title = "探索更多政府資料集",
+                            url = "datagov:explore",
+                        })
+                    end,
+                },
+            },
+            {
+                {
+                    text = "＋ 手動輸入資料集編號新增",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        self:openAddDataGovDialog()
+                    end,
+                },
+            },
+            {
+                {
+                    text = "怎麼查資料集編號？（3 步驟教學）",
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        showDataGovHelp()
+                    end,
+                },
+            },
+        }
+        if #custom_list > 0 then
+            table.insert(buttons, {
+                {
+                    text = string.format("管理／移除已加入的資料集 (%d)", #custom_list),
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        self:openManageDataGovDatasets()
+                    end,
+                },
+            })
+        end
+        table.insert(buttons, {
+            {
+                text = "關閉",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "自訂政府開放資料（進階）\n一般閱讀直接逛下方精選分類即可。\n"
+                .. "若想補充其他 data.gov.tw 公開資料，可從這裡新增或管理。",
+            title_align = "left",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
+        return dialog
+    end
+
+    function View:openAddDataGovDialog()
+        if not (self.source and type(self.source.discover) == "function") then
+            return nil
+        end
+        local dialog
+        dialog = deps.InputDialog:new {
+            title = "新增政府開放資料（進階）",
+            input_hint = "填寫 data.gov.tw 網址最後的數字（例：175492）",
+            buttons = {
+                {
+                    {
+                        text = "看教學",
+                        callback = function()
+                            showDataGovHelp()
+                        end,
+                    },
+                    {
+                        text = "取消",
+                        callback = function()
+                            deps.UIManager:close(dialog)
+                        end,
+                    },
+                    {
+                        text = "新增",
+                        is_enter_default = true,
+                        callback = function()
+                            local input = StringUtil.trim(dialog:getInputText() or "")
+                            deps.UIManager:close(dialog)
+                            UIKit.runAsyncTask(deps, {
+                                message = "正在驗證資料集與授權資訊…",
+                                work = function()
+                                    return self.source.discover(input)
+                                end,
+                                on_done = function(completed, entry, err)
+                                    if not completed then
+                                        return
+                                    end
+                                    if not entry then
+                                        deps.UIManager:show(deps.InfoMessage:new {
+                                            text = "無法加入資料集：\n" .. UIKit.friendlyError(err),
+                                        })
+                                        return
+                                    end
+                                    local added, add_err = Settings:addDataGovDataset(entry)
+                                    if not added then
+                                        deps.UIManager:show(deps.InfoMessage:new {
+                                            text = "儲存失敗：\n" .. tostring(add_err),
+                                        })
+                                        return
+                                    end
+                                    local refreshed = self.source:browse(nil)
+                                    if refreshed then
+                                        self.current.data = refreshed
+                                    end
+                                    self.filter_query = ""
+                                    self.page = 1
+                                    self:refresh()
+                                    deps.UIManager:show(deps.InfoMessage:new {
+                                        text = string.format("已加入《%s》至「我的自訂政府資料集」。", added.title),
+                                        timeout = 3,
+                                    })
+                                end,
+                            })
+                        end,
+                    },
+                },
+            },
+        }
+        deps.UIManager:show(dialog)
+        if type(dialog.onShowKeyboard) == "function" then
+            dialog:onShowKeyboard()
+        end
+        return dialog
     end
 
     function View:openFolder(folder)
@@ -621,6 +922,7 @@ local function buildShelfViewClass(deps)
                     title = data.title or folder.title or self.source.NAME,
                     data = data,
                 }
+                self.filter_query = ""
                 self.page = 1
                 self:refresh()
             end,
@@ -635,6 +937,7 @@ local function buildShelfViewClass(deps)
                 title = prev.title,
                 data = prev.data,
             }
+            self.filter_query = ""
             self.page = prev.page or 1
             self:refresh()
             return true
@@ -693,19 +996,90 @@ local function buildShelfViewClass(deps)
         local side_pad = sc(16)
         local content_w = sw - (side_pad * 2)
         local data = (self.current and self.current.data) or { folders = {}, books = {} }
+        local raw_count = #(data.folders or {}) + #(data.books or {})
+        local filtered = BrowserView.filterShelfItems(data, self.filter_query)
+        local has_filter = StringUtil.trim(self.filter_query or "") ~= ""
 
         local items = {}
-        for __, folder in ipairs(data.folders or {}) do
+        for __, folder in ipairs(filtered.folders) do
             table.insert(items, { kind = "folder", data = folder })
         end
-        for __, book in ipairs(data.books or {}) do
+        for __, book in ipairs(filtered.books) do
             table.insert(items, { kind = "book", data = book })
         end
 
         local depth = #(self.stack or {})
-        local subtitle = (depth > 0)
-                and string.format("第 %d 層 · %d 個項目", depth + 1, #items)
-            or string.format("%d 個項目", #items)
+        local subtitle
+        if has_filter then
+            subtitle = string.format("過濾後 %d / %d 個項目", #items, raw_count)
+        elseif depth > 0 then
+            subtitle = string.format("第 %d 層 · %d 個項目", depth + 1, #items)
+        else
+            subtitle = string.format("%d 個項目", #items)
+        end
+
+        local can_add_custom = (depth == 0) and self.source and (type(self.source.discover) == "function")
+        local right_buttons = {}
+        local bookmark = data.bookmark_entry
+        if type(bookmark) == "table" and StringUtil.assertValidString(bookmark.id) then
+            local is_saved = false
+            for __, existing in ipairs(Settings:getDataGovDatasets()) do
+                if existing.id == bookmark.id then
+                    is_saved = true
+                    break
+                end
+            end
+            table.insert(right_buttons, {
+                text = is_saved and "✓ 已收藏" or "★ 收藏",
+                width = sc(96),
+                primary = not is_saved,
+                callback = function()
+                    if is_saved then
+                        Settings:removeDataGovDataset(bookmark.id)
+                    else
+                        Settings:addDataGovDataset(bookmark)
+                    end
+                    if self.stack and self.stack[1] and self.source then
+                        local refreshed = self.source:browse(nil)
+                        if refreshed then
+                            self.stack[1].data = refreshed
+                        end
+                    end
+                    deps.UIManager:show(deps.InfoMessage:new {
+                        text = is_saved and "已從「我的自訂政府資料集」移除。"
+                            or "已收藏至「我的自訂政府資料集」！",
+                        timeout = 2,
+                    })
+                    self:refresh()
+                end,
+            })
+        end
+        if can_add_custom then
+            table.insert(right_buttons, {
+                text = "自訂",
+                width = sc(70),
+                callback = function()
+                    self:openDataGovCustomMenu()
+                end,
+            })
+        end
+        if raw_count > 0 then
+            table.insert(right_buttons, {
+                text = "過濾",
+                width = sc(70),
+                primary = has_filter,
+                callback = function()
+                    self:openFilterDialog()
+                end,
+            })
+        end
+        table.insert(right_buttons, {
+            text = "關閉",
+            width = sc(70),
+            callback = function()
+                deps.UIManager:close(self)
+            end,
+        })
 
         local header_block = UIKit.createHeader(deps, {
             content_w = content_w,
@@ -719,19 +1093,35 @@ local function buildShelfViewClass(deps)
                     self:goBackOrClose()
                 end,
             },
-            right_buttons = {
-                {
-                    text = "關閉",
-                    width = sc(76),
-                    callback = function()
-                        deps.UIManager:close(self)
-                    end,
-                },
-            },
+            right_buttons = right_buttons,
         })
 
+        local extra_bars = {}
+        local extra_h = 0
+
+        if has_filter then
+            local filter_bar = UIKit.createButton(deps, {
+                text = string.format("過濾：「%s」（符合 %d 筆 · 點此清除）", self.filter_query, #items),
+                width = content_w,
+                height = sc(38),
+                text_font_size = 16,
+                min_font_size = 14,
+                bold = false,
+                bordersize = sc(1),
+                border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
+                show_parent = self,
+                callback = function()
+                    self.filter_query = ""
+                    self.page = 1
+                    self:refresh()
+                end,
+            })
+            table.insert(extra_bars, filter_bar)
+            extra_h = extra_h + filter_bar:getSize().h + sc(8)
+        end
+
         local footer_h = UIKit.measureFooterHeight(deps, content_w)
-        local body_h = math.max(sc(180), sh - header_block:getSize().h - sc(8) - footer_h - sc(10))
+        local body_h = math.max(sc(180), sh - header_block:getSize().h - sc(8) - extra_h - footer_h - sc(10))
         local card_gap = sc(8)
         local per_page = 1
         if #items > 0 then
@@ -746,13 +1136,34 @@ local function buildShelfViewClass(deps)
 
         local cards_col = deps.VerticalGroup:new { align = "center" }
         if #paged.items == 0 then
-            cards_col = UIKit.createEmptyStateCard(deps, {
-                content_w = content_w,
-                title = "此目錄目前沒有內容",
-                body = "你可以返回上一層瀏覽其他分類或書架。",
-                top_span = sc(24),
-                padding = sc(24),
-            })
+            if has_filter then
+                cards_col = UIKit.createEmptyStateCard(deps, {
+                    content_w = content_w,
+                    title = string.format("找不到符合「%s」的項目", self.filter_query),
+                    body = "可以試試較短的關鍵字，或清除過濾條件檢視全部內容。",
+                    top_span = sc(24),
+                    padding = sc(24),
+                    show_parent = self,
+                    button = {
+                        text = "清除過濾",
+                        width = sc(160),
+                        height = sc(44),
+                        callback = function()
+                            self.filter_query = ""
+                            self.page = 1
+                            self:refresh()
+                        end,
+                    },
+                })
+            else
+                cards_col = UIKit.createEmptyStateCard(deps, {
+                    content_w = content_w,
+                    title = "此目錄目前沒有內容",
+                    body = "你可以返回上一層瀏覽其他分類或書架。",
+                    top_span = sc(24),
+                    padding = sc(24),
+                })
+            end
         else
             for idx, entry in ipairs(paged.items) do
                 local card
@@ -803,14 +1214,18 @@ local function buildShelfViewClass(deps)
             end,
         })
 
-        local main_col = deps.VerticalGroup:new {
+        local main_items = {
             align = "center",
             header_block,
             deps.VerticalSpan:new { width = sc(8) },
-            cards_col,
         }
+        for __, bar in ipairs(extra_bars) do
+            table.insert(main_items, bar)
+            table.insert(main_items, deps.VerticalSpan:new { width = sc(8) })
+        end
+        table.insert(main_items, cards_col)
 
-        self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, main_col, footer)
+        self[1] = UIKit.createFullScreenScaffold(deps, sw, sh, side_pad, deps.VerticalGroup:new(main_items), footer)
     end
 
     return View

@@ -280,6 +280,11 @@ describe("UI Redesign", function()
         assert.equals("公開數位圖書館", ia_info.display_name)
         assert.equals("數位圖書館", ia_info.short_name)
 
+        local dg_info = UIKit.getSourceInfo("datagov", Sources.get("datagov"))
+        assert.equals("政府開放資料", dg_info.display_name)
+        assert.equals("政府資料", dg_info.short_name)
+        assert.matches("OGDL", dg_info.badge)
+
         local custom_info = UIKit.getSourceInfo("library_abc", {
             NAME = "我的家裡書庫伺服器",
             library = { kind = "calibre-web", url = "http://192.168.1.10:8083/opds" },
@@ -415,14 +420,14 @@ describe("UI Redesign", function()
         assert.is_not_nil(findButton("＋ 新增第一個私人書庫"))
     end)
 
-    it("fits all 4 built-in sources on 1 browse page on 6-inch 300dpi Kindle without tip card", function()
+    it("fits built-in sources cleanly on browse tab on 6-inch 300dpi Kindle without tip card", function()
         local deps, __, findButton = createMockDeps { scale = 1.8, real_text_height = true }
         UIKit._setDepsForTest(deps)
         Settings:setWelcomeSeen(true)
 
         local view = HomeView.show(function() end, { initial_tab = "browse" })
         assert.is_nil(findButton("去新增"))
-        assert.equals(4, view.per_page)
+        assert(view.per_page >= 4, "expected per_page >= 4, got " .. tostring(view.per_page))
         assert.equals(1, view.total_pages)
     end)
 
@@ -641,6 +646,9 @@ describe("UI Redesign", function()
         assert.matches("帳號與密碼", UIKit.friendlyError("HTTP 401"))
         assert.matches("找不到此書籍", UIKit.friendlyError("HTTP 404"))
         assert.matches("Wi%-Fi", UIKit.friendlyError("無法連線至伺服器"))
+        assert.matches("Wi%-Fi", UIKit.friendlyError("wantread"))
+        assert.matches("Wi%-Fi", UIKit.friendlyError("sink timeout"))
+        assert.matches("SSL/TLS", UIKit.friendlyError("certificate verify failed"))
         assert.equals("自訂中文錯誤訊息", UIKit.friendlyError("自訂中文錯誤訊息"))
     end)
 
@@ -865,5 +873,213 @@ describe("UI Redesign", function()
         dialog.buttons[2][1].callback()
         assert.equals(2, changed_count)
         assert.equals(0, #Settings:getRecentDownloads())
+    end)
+
+    it("filters shelf items locally with Traditional/Simplified matching and clears filter", function()
+        local sample_data = {
+            folders = {
+                { title = "政策白皮書", summary = "海洋與氣象白皮書" },
+                { title = "政府公報", summary = "金門縣府公報" },
+            },
+            books = {
+                {
+                    id = "b1",
+                    source = "datagov",
+                    title = "中央銀行年報",
+                    display_title = "中央銀行年報",
+                    authors = "中央銀行",
+                    description = "金融統計與貨幣政策",
+                    year = "2026",
+                },
+                {
+                    id = "b2",
+                    source = "datagov",
+                    title = "臺中客家文化期刊",
+                    display_title = "臺中客家文化期刊",
+                    authors = "臺中市政府",
+                    description = "地方文化研究",
+                    year = "2025",
+                },
+            },
+        }
+
+        local unfiltered = BrowserView.filterShelfItems(sample_data, "")
+        assert.equals(2, #unfiltered.folders)
+        assert.equals(2, #unfiltered.books)
+
+        -- 繁簡雙向關鍵字匹配：「银行」可命中「中央銀行年報」
+        local zh_filtered = BrowserView.filterShelfItems(sample_data, "银行")
+        assert.equals(0, #zh_filtered.folders)
+        assert.equals(1, #zh_filtered.books)
+        assert.equals("b1", zh_filtered.books[1].id)
+
+        local deps, __, findButton = createMockDeps()
+        UIKit._setDepsForTest(deps)
+        local mock_source = {
+            NAME = "政府開放資料",
+            needsOnline = function()
+                return false
+            end,
+            browse = function()
+                return sample_data, nil
+            end,
+        }
+        local shelf = BrowserView.browseSource(mock_source, nil, function() end)
+        assert.is_not_nil(findButton("過濾"))
+
+        -- 開啟過濾對話框並套用關鍵字
+        local dlg = shelf:openFilterDialog()
+        dlg.getInputText = function()
+            return "客家"
+        end
+        dlg.buttons[1][3].callback()
+        assert.equals("客家", shelf.filter_query)
+        assert.is_not_nil(findButton("過濾：「客家」（符合 1 筆 · 點此清除）"))
+
+        -- 點擊橫幅清除過濾
+        findButton("過濾：「客家」（符合 1 筆 · 點此清除）").callback()
+        assert.equals("", shelf.filter_query)
+    end)
+
+    it("saves local HTML books offline via source:saveBook without calling Http.download", function()
+        local Http = require("kaijuan.util.http")
+        local deps = createMockDeps()
+        local online_checked = 0
+        deps.NetworkMgr = {
+            runWhenOnline = function(__, fn)
+                online_checked = online_checked + 1
+                fn()
+            end,
+        }
+        UIKit._setDepsForTest(deps)
+
+        local http_called = false
+        Http.setDownloadHandler(function()
+            http_called = true
+            return true, nil, 200
+        end)
+
+        local save_called = false
+        Sources.registerDynamic("mock_local_html", {
+            ID = "mock_local_html",
+            NAME = "本地 HTML 測試書源",
+            saveBook = function(__, __, dest_path)
+                save_called = true
+                helper.writeFile(dest_path, "<!DOCTYPE html><html><body>ok</body></html>")
+                return dest_path, nil
+            end,
+        })
+
+        local saved, err = BookDialog.downloadBook({
+            id = "lh1",
+            source = "mock_local_html",
+            title = "雲豹",
+            display_title = "雲豹",
+            authors = "國立自然科學博物館",
+            file_type = "html",
+            is_local_html = true,
+        }, nil, nil)
+        Http.setDownloadHandler(nil)
+
+        assert.is_nil(err)
+        assert.is_not_nil(saved)
+        assert.is_true(save_called)
+        assert.is_false(http_called)
+        assert.equals(0, online_checked)
+    end)
+
+    it("uses a clean top-right custom menu with plain-language help and dataset removal", function()
+        local deps, state, findButton = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        assert(Settings:addDataGovDataset {
+            id = "ds_175492",
+            title = "中央銀行年報",
+            kind = "dataset_v2",
+            dataset_id = 175492,
+            url = "https://data.gov.tw/api/v2/rest/dataset/175492",
+        })
+
+        local mock_source = {
+            NAME = "政府開放資料",
+            needsOnline = function()
+                return false
+            end,
+            discover = function()
+                return nil, "mock"
+            end,
+            browse = function()
+                return {
+                    title = "政府開放資料書架",
+                    folders = { { title = "文史典藏與藝文導讀", url = "datagov:cat:culture_reading" } },
+                    books = {},
+                },
+                    nil
+            end,
+        }
+
+        local shelf = BrowserView.browseSource(mock_source, nil, function() end)
+        -- 頂部不再顯示滿版技術按鈕，改為右上角「自訂」按鈕
+        assert.is_nil(findButton("＋ 加入政府開放資料集（data.gov.tw ID／JSON 網址）"))
+        assert.is_not_nil(findButton("自訂"))
+
+        local menu = shelf:openDataGovCustomMenu()
+        assert.matches("一般閱讀直接逛下方精選分類即可", menu.title)
+        assert.equals(5, #menu.buttons)
+        assert.matches("探索更多政府資料集", menu.buttons[1][1].text)
+
+        -- 點擊 3 步驟教學
+        menu.buttons[3][1].callback()
+        assert.matches("175492", state.shown[#state.shown].text)
+
+        -- 管理並移除自訂資料集
+        local manage = shelf:openManageDataGovDatasets()
+        assert.equals(2, #manage.buttons)
+        manage.buttons[1][1].callback()
+        local confirm = state.shown[#state.shown]
+        assert.equals("確認移除", confirm.ok_text)
+        confirm.ok_callback()
+        assert.equals(0, #Settings:getDataGovDatasets())
+    end)
+
+    it("toggles one-tap bookmarking for explored data.gov.tw datasets in ShelfView", function()
+        local deps, __, findButton = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local mock_source = {
+            NAME = "政府開放資料",
+            needsOnline = function()
+                return false
+            end,
+            browse = function()
+                return {
+                    title = "金融穩定報告",
+                    folders = {},
+                    books = {},
+                    bookmark_entry = {
+                        id = "ds_175401",
+                        title = "金融穩定報告",
+                        agency = "中央銀行",
+                        kind = "dataset_v2",
+                        dataset_id = "175401",
+                        url = "https://data.gov.tw/api/v2/rest/dataset/175401",
+                    },
+                },
+                    nil
+            end,
+        }
+
+        local shelf = BrowserView.browseSource(mock_source, "datagov:index:175401", function() end)
+        local fav_btn = findButton("★ 收藏")
+        assert.is_not_nil(fav_btn)
+        fav_btn.callback()
+        assert.equals(1, #Settings:getDataGovDatasets())
+        assert.equals("ds_175401", Settings:getDataGovDatasets()[1].id)
+
+        local saved_btn = findButton("✓ 已收藏")
+        assert.is_not_nil(saved_btn)
+        saved_btn.callback()
+        assert.equals(0, #Settings:getDataGovDatasets())
+        assert.is_not_nil(findButton("★ 收藏"))
     end)
 end)

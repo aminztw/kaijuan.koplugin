@@ -39,6 +39,7 @@ jobs:
             kaijuan_loader.lua \
             version.txt \
             api \
+            data \
             ui \
             settings \
             util \
@@ -60,9 +61,10 @@ jobs:
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan_loader.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/epubtw.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/datagov_index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/ui/homeview.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/CHANGELOG.md'
-          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|test\.lua|\.git/|\.github/|.*\._)'; then
+          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|test\.lua|\.git/|\.github/|.*\._)'; then
             echo "Unexpected development or metadata files found in zip"
             exit 1
           fi

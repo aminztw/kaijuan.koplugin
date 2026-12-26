@@ -42,6 +42,14 @@ Format.SOURCE_INFO = {
         summary = "海量公開中文電子書與古籍掃描本，支援分類逛書架，已排除受限借閱。",
         download_tip = "提示：來自公開數位圖書館公開館藏，免借閱、免費下載。",
     },
+    datagov = {
+        display_name = "政府開放資料",
+        short_name = "政府資料",
+        badge = "台灣官方免費公開 · OGDL 授權",
+        summary = "精選台灣政府文史典藏、科普專欄、施政白皮書、年報與公報，支援本地過濾與自訂資料集。",
+        download_tip = "授權說明：資料來自政府資料開放平臺（data.gov.tw），"
+            .. "依「政府資料開放授權條款－第1版」（https://data.gov.tw/license）公開釋出，已於上方標示提供機關。",
+    },
 }
 
 local KIND_LABELS = {
@@ -227,9 +235,22 @@ function Format.friendlyError(err)
     elseif lower:find("404", 1, true) then
         return "找不到此書籍或目錄，可能已被移除或改名。"
     elseif
+        lower:find("certificate", 1, true)
+        or lower:find("ssl", 1, true)
+        or lower:find("handshake", 1, true)
+    then
+        return "安全連線（SSL/TLS）驗證失敗，請確認閱讀器日期與時間是否正確。"
+    elseif
         msg:find("無法連線", 1, true)
         or lower:find("timeout", 1, true)
         or lower:find("timed out", 1, true)
+        or lower:find("wantread", 1, true)
+        or lower:find("wantwrite", 1, true)
+        or lower:find("sink timeout", 1, true)
+        or lower:find("closed", 1, true)
+        or lower:find("host not found", 1, true)
+        or lower:find("no route to host", 1, true)
+        or lower:find("connection refused", 1, true)
         or lower:find("could not resolve", 1, true)
         or lower:find("network", 1, true)
     then
