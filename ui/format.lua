@@ -50,6 +50,14 @@ Format.SOURCE_INFO = {
         download_tip = "授權說明：資料來自政府資料開放平臺（data.gov.tw），"
             .. "依「政府資料開放授權條款－第1版」（https://data.gov.tw/license）公開釋出，已於上方標示提供機關。",
     },
+    moj_law = {
+        display_name = "全國法規資料庫",
+        short_name = "法規資料庫",
+        badge = "中華民國現行法規 · 著作權法第 9 條",
+        summary = "憲法、法律（免連線）與各機關法規命令，串流轉製離線 HTML",
+        download_tip = "資料來源：法務部全國法規資料庫（law.moj.gov.tw）。"
+            .. "依《著作權法》第 9 條，憲法、法律、命令不得為著作權之標的。",
+    },
 }
 
 local KIND_LABELS = {

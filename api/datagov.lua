@@ -1759,7 +1759,7 @@ local function appendMetaAndBody(out, meta_list, paragraphs, ref_url)
     end
 end
 
--- 將文章／合訂本 Book 轉製為極簡電子紙友善 HTML5 文件（不寫死 px 字級）
+-- 將文章／合訂本 Book 轉製為極簡電子紙友善 HTML5 文件（不寫死 px 字級，共用純 CSS 動態書封）
 function DataGov.renderArticleHtml(book)
     if type(book) ~= "table" then
         return nil, "無效的書籍資料"
@@ -1767,24 +1767,32 @@ function DataGov.renderArticleHtml(book)
     local title = book.display_title or book.title or "政府開放資料讀物"
     local agency = StringUtil.assertValidString(book.authors) and book.authors or "政府資料開放平臺機關"
     local dataset_title = StringUtil.assertValidString(book.article_source_title) and book.article_source_title or title
-
-    local cover_label = "臺灣政府書庫｜" .. agency
+    local cover_label = StringUtil.assertValidString(book.cover_brand) and book.cover_brand
+        or ("臺灣政府書庫｜" .. agency)
     local cover_meta = {}
-    if StringUtil.assertValidString(dataset_title) and dataset_title ~= title then
-        table.insert(cover_meta, "資料集：" .. escapeHtml(dataset_title))
-    end
-    if StringUtil.assertValidString(book.id) then
-        table.insert(cover_meta, "編號：" .. escapeHtml(book.id))
-    end
-    if type(book.article_meta) == "table" then
-        for __, line in ipairs(book.article_meta) do
-            if type(line) == "string" and (line:find("日期") or line:find("時間") or line:find("發布")) then
+    if type(book.cover_meta_lines) == "table" and #book.cover_meta_lines > 0 then
+        for __, line in ipairs(book.cover_meta_lines) do
+            if StringUtil.assertValidString(line) then
                 table.insert(cover_meta, escapeHtml(line))
-                break
             end
         end
+    else
+        if StringUtil.assertValidString(dataset_title) and dataset_title ~= title then
+            table.insert(cover_meta, "資料集：" .. escapeHtml(dataset_title))
+        end
+        if StringUtil.assertValidString(book.id) then
+            table.insert(cover_meta, "編號：" .. escapeHtml(book.id))
+        end
+        if type(book.article_meta) == "table" then
+            for __, line in ipairs(book.article_meta) do
+                if type(line) == "string" and (line:find("日期") or line:find("時間") or line:find("發布")) then
+                    table.insert(cover_meta, escapeHtml(line))
+                    break
+                end
+            end
+        end
+        table.insert(cover_meta, "授權：" .. escapeHtml(DataGov.LICENSE_NAME) .. "（OGDL-TW-1.0）")
     end
-    table.insert(cover_meta, "授權：" .. escapeHtml(DataGov.LICENSE_NAME) .. "（OGDL-TW-1.0）")
 
     local out = {
         "<!DOCTYPE html>",
@@ -1800,29 +1808,38 @@ function DataGov.renderArticleHtml(book)
         '<div class="cover-title">' .. escapeHtml(title) .. "</div>",
         '<div class="cover-meta"><div>' .. table.concat(cover_meta, "</div><div>") .. "</div></div>",
         "</div>",
-        "<h1>" .. escapeHtml(title) .. "</h1>",
-        '<div class="meta">提供機關：' .. escapeHtml(agency) .. "</div>",
     }
 
-    if type(book.anthology_entries) == "table" and #book.anthology_entries > 0 then
-        table.insert(out, '<nav class="toc"><strong>目錄</strong><ol>')
-        for i, entry in ipairs(book.anthology_entries) do
-            table.insert(out, string.format('<li><a href="#ch-%d">%s</a></li>', i, escapeHtml(entry.title or "")))
-        end
-        table.insert(out, "</ol></nav>")
-        for i, entry in ipairs(book.anthology_entries) do
-            table.insert(out, string.format('<section id="ch-%d">', i))
-            table.insert(out, "<h2>" .. escapeHtml(entry.title or "") .. "</h2>")
-            appendMetaAndBody(out, entry.meta, entry.paragraphs, entry.ref_url)
-            table.insert(out, "</section>")
-        end
+    if StringUtil.assertValidString(book.body_html) then
+        table.insert(out, book.body_html)
     else
-        appendMetaAndBody(out, book.article_meta, book.article_paragraphs, book.article_ref_url)
+        table.insert(out, "<h1>" .. escapeHtml(title) .. "</h1>")
+        table.insert(out, '<div class="meta">提供機關：' .. escapeHtml(agency) .. "</div>")
+        if type(book.anthology_entries) == "table" and #book.anthology_entries > 0 then
+            table.insert(out, '<nav class="toc"><strong>目錄</strong><ol>')
+            for i, entry in ipairs(book.anthology_entries) do
+                table.insert(out, string.format('<li><a href="#ch-%d">%s</a></li>', i, escapeHtml(entry.title or "")))
+            end
+            table.insert(out, "</ol></nav>")
+            for i, entry in ipairs(book.anthology_entries) do
+                table.insert(out, string.format('<section id="ch-%d">', i))
+                table.insert(out, "<h2>" .. escapeHtml(entry.title or "") .. "</h2>")
+                appendMetaAndBody(out, entry.meta, entry.paragraphs, entry.ref_url)
+                table.insert(out, "</section>")
+            end
+        else
+            appendMetaAndBody(out, book.article_meta, book.article_paragraphs, book.article_ref_url)
+        end
     end
 
+    local source_line = StringUtil.assertValidString(book.source_line) and book.source_line
+        or "來源：政府資料開放平臺（data.gov.tw）"
     table.insert(out, "<footer>")
-    table.insert(out, "<div>來源：政府資料開放平臺（data.gov.tw）</div>")
+    table.insert(out, "<div>" .. escapeHtml(source_line) .. "</div>")
     table.insert(out, "<div>提供機關：" .. escapeHtml(agency) .. " · 資料集：" .. escapeHtml(dataset_title) .. "</div>")
+    if StringUtil.assertValidString(book.footer_note) then
+        table.insert(out, "<div>" .. escapeHtml(book.footer_note) .. "</div>")
+    end
     table.insert(
         out,
         string.format(
@@ -1997,52 +2014,27 @@ function DataGov.loadIndex()
     return nil, http_err or local_err or "無法載入政府開放資料索引清單"
 end
 
--- 探索索引主題分類（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
+-- 探索索引 7 大均衡主題（避免 1 筆孤兒分類佔用選單，6 吋電子紙可單頁完整顯示）
 DataGov.EXPLORE_CATEGORIES = {
     {
         id = "culture_travel",
-        title = "文化古蹟與旅遊導覽",
+        title = "文化旅遊與地方故事",
         summary = "觀光漫遊手冊、燈塔與古蹟修復、博物館與地方故事",
     },
     {
-        id = "public_domain_heritage",
-        title = "公領域古籍文獻",
-        summary = "公領域古籍、日治時期臺灣文獻與檔案典藏公開讀物",
-    },
-    {
-        id = "medical_health",
-        title = "醫學與健康照護",
-        summary = "衛福部與地方衛生局釋出之臨床指引、照護、防疫與營養手冊",
+        id = "policy_annual",
+        title = "政策年報與財經專刊",
+        summary = "金融穩定報告、金融專刊、白皮書、產業調查與各機關年報",
     },
     {
         id = "digital_life",
-        title = "數位科技與生活手冊",
-        summary = "數位與 AI 指南、綠建築與居家、防災、健康與原民語教材",
+        title = "數位、健康與生活手冊",
+        summary = "數位與 AI 指南、綠建築、防災、慢性病健康與原民語教材",
     },
     {
-        id = "judicial_legislative",
-        title = "司法與國會報告",
-        summary = "司法院、立法院、檢察署等公開研究報告與專題文獻",
-    },
-    {
-        id = "academic_science",
-        title = "學術與科普期刊",
-        summary = "中研院、科博館、中央銀行等開放出版品、季刊與專書",
-    },
-    {
-        id = "policy_annual",
-        title = "政策年報與產業報告",
-        summary = "金融穩定報告、白皮書、產業調查與各機關年報",
-    },
-    {
-        id = "ocean_conservation",
-        title = "海洋保育與生態調查",
-        summary = "白海豚、鯨豚、海龜、海鳥、棲地保育與減塑成果",
-    },
-    {
-        id = "marine_science",
-        title = "海洋科學與專題研究",
-        summary = "海洋觀測、氣候氣象、環境調查與綜合海洋研究",
+        id = "maritime_aviation",
+        title = "港灣、海運與航空研究",
+        summary = "商港碼頭、防波堤海氣象、機場空側與民航研究",
     },
     {
         id = "land_transport",
@@ -2050,9 +2042,46 @@ DataGov.EXPLORE_CATEGORIES = {
         summary = "公路橋梁、軌道安全、運輸規劃與自行車道手冊",
     },
     {
-        id = "maritime_aviation",
-        title = "港灣、海運與航空研究",
-        summary = "商港碼頭、防波堤海氣象、機場空側與民航研究",
+        id = "marine_science",
+        title = "海洋科學與專題研究",
+        summary = "海洋觀測、氣候氣象、環境調查與綜合海洋研究",
+    },
+    {
+        id = "ocean_conservation",
+        title = "海洋保育與生態調查",
+        summary = "白海豚、鯨豚、海龜、海鳥、棲地保育與減塑成果",
+    },
+}
+
+-- 可擴充細分主題：當該分類有效筆數未達 min_count 時，自動併入 fallback 主題避免孤兒分類
+DataGov.EXPANDABLE_EXPLORE_CATEGORIES = {
+    {
+        id = "public_domain_heritage",
+        title = "公領域古籍文獻",
+        summary = "公領域古籍、日治時期臺灣文獻與檔案典藏公開讀物",
+        fallback = "culture_travel",
+        min_count = 5,
+    },
+    {
+        id = "medical_health",
+        title = "醫學與健康照護",
+        summary = "衛福部與地方衛生局釋出之臨床指引、照護、防疫與營養手冊",
+        fallback = "digital_life",
+        min_count = 10,
+    },
+    {
+        id = "judicial_legislative",
+        title = "司法與國會報告",
+        summary = "司法院、立法院、檢察署等公開研究報告與專題文獻",
+        fallback = "culture_travel",
+        min_count = 5,
+    },
+    {
+        id = "academic_science",
+        title = "學術與科普期刊",
+        summary = "中研院、科博館、中央銀行等開放出版品、季刊與專書",
+        fallback = "policy_annual",
+        min_count = 5,
     },
 }
 
@@ -2071,6 +2100,20 @@ local function findExploreCategory(cat_id)
             return cat
         end
     end
+    for __, cat in ipairs(DataGov.EXPANDABLE_EXPLORE_CATEGORIES) do
+        if cat.id == cat_id then
+            return cat
+        end
+    end
+    return nil
+end
+
+local function findExpandableCategory(cat_id)
+    for __, cat in ipairs(DataGov.EXPANDABLE_EXPLORE_CATEGORIES) do
+        if cat.id == cat_id then
+            return cat
+        end
+    end
     return nil
 end
 
@@ -2084,6 +2127,48 @@ local function normalizeExploreCategory(raw_cat)
         end
     end
     return "policy_annual"
+end
+
+-- 依實際有效筆數決定細分主題獨立顯示或併入主分類
+local function buildExploreGroups(items)
+    local raw_counts = {}
+    for __, item in ipairs(items) do
+        local cid = normalizeExploreCategory(item.category)
+        raw_counts[cid] = (raw_counts[cid] or 0) + 1
+    end
+
+    local promoted = {}
+    for __, ext in ipairs(DataGov.EXPANDABLE_EXPLORE_CATEGORIES) do
+        if (raw_counts[ext.id] or 0) >= (ext.min_count or 5) then
+            promoted[ext.id] = true
+        end
+    end
+
+    local buckets = {}
+    local ordered_cats = {}
+    for __, cat in ipairs(DataGov.EXPLORE_CATEGORIES) do
+        table.insert(ordered_cats, cat)
+        buckets[cat.id] = {}
+    end
+    for __, ext in ipairs(DataGov.EXPANDABLE_EXPLORE_CATEGORIES) do
+        if promoted[ext.id] then
+            table.insert(ordered_cats, ext)
+            buckets[ext.id] = {}
+        end
+    end
+
+    for __, item in ipairs(items) do
+        local cid = normalizeExploreCategory(item.category)
+        local ext = findExpandableCategory(cid)
+        if ext and not promoted[cid] then
+            cid = ext.fallback
+        end
+        if not buckets[cid] then
+            buckets[cid] = {}
+        end
+        table.insert(buckets[cid], item)
+    end
+    return ordered_cats, buckets
 end
 
 local function buildExploreFolderCards(items)
@@ -2345,11 +2430,7 @@ function DataGov:browse(url)
         if not items then
             return nil, err
         end
-        local counts = {}
-        for __, item in ipairs(items) do
-            local cid = normalizeExploreCategory(item.category)
-            counts[cid] = (counts[cid] or 0) + 1
-        end
+        local ordered_cats, buckets = buildExploreGroups(items)
         local folders = {}
         if #items > 0 then
             table.insert(folders, {
@@ -2360,8 +2441,8 @@ function DataGov:browse(url)
                 is_folder = true,
             })
         end
-        for __, cat in ipairs(DataGov.EXPLORE_CATEGORIES) do
-            local cnt = counts[cat.id] or 0
+        for __, cat in ipairs(ordered_cats) do
+            local cnt = #(buckets[cat.id] or {})
             if cnt > 0 then
                 table.insert(folders, {
                     id = "dg_explore_" .. cat.id,
@@ -2435,10 +2516,13 @@ function DataGov:browse(url)
         if not cat then
             return nil, "找不到指定的探索分類"
         end
-        local filtered = {}
-        for __, item in ipairs(items) do
-            if normalizeExploreCategory(item.category) == explore_cat then
-                table.insert(filtered, item)
+        local __, buckets = buildExploreGroups(items)
+        local filtered = buckets[explore_cat] or {}
+        if #filtered == 0 then
+            for __, item in ipairs(items) do
+                if normalizeExploreCategory(item.category) == explore_cat then
+                    table.insert(filtered, item)
+                end
             end
         end
         return {

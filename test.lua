@@ -176,6 +176,7 @@ local spec_files = {
     "spec/updater_spec.lua",
     "spec/epubtw_spec.lua",
     "spec/datagov_spec.lua",
+    "spec/moj_law_spec.lua",
     "spec/wikisource_spec.lua",
     "spec/gutenberg_spec.lua",
     "spec/archive_spec.lua",

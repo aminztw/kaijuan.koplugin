@@ -17,7 +17,10 @@ describe("Settings", function()
         assert.equals("zh-hant", Settings:getScript())
         assert.is_true(Settings:getExpandZhSearch())
         assert.same({ "epub", "mobi", "pdf", "txt" }, Settings:getPreferredFileTypes())
-        assert.same({ "epubtw", "wikisource", "gutenberg", "archive", "datagov" }, Settings:getEnabledSources())
+        assert.same(
+            { "epubtw", "wikisource", "gutenberg", "archive", "datagov", "moj_law" },
+            Settings:getEnabledSources()
+        )
         assert.same({}, Settings:getLibraries())
         assert.same({}, Settings:getDataGovDatasets())
     end)

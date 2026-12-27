@@ -6,7 +6,7 @@ local StringUtil = require("kaijuan.util.stringutil")
 local Settings = {}
 
 local DEFAULT_FILE_TYPES = { "epub", "mobi", "pdf", "txt" }
-local DEFAULT_SOURCES = { "epubtw", "wikisource", "gutenberg", "archive", "datagov" }
+local DEFAULT_SOURCES = { "epubtw", "wikisource", "gutenberg", "archive", "datagov", "moj_law" }
 
 local instance = nil
 local settings_path = nil

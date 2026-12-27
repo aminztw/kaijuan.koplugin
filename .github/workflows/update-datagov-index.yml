@@ -22,14 +22,18 @@ jobs:
       - name: Build slim BOCH heritage regional splits
         run: python3 scripts/build_boch_splits.py --output-dir data/boch
 
+      - name: Build slim MOJ law split indexes
+        run: python3 scripts/build_moj_law_index.py --output-dir data/moj_law
+
       - name: Commit and push if changed
         run: |
-          if git diff --quiet data/datagov_index.json data/boch && [ -z "$(git status --porcelain data/boch)" ]; then
-            echo "No changes to data/datagov_index.json or data/boch"
+          if git diff --quiet data/datagov_index.json data/boch data/moj_law \
+            && [ -z "$(git status --porcelain data/boch data/moj_law)" ]; then
+            echo "No changes to data/datagov_index.json, data/boch, or data/moj_law"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/datagov_index.json data/boch
-          git commit -m "更新：自動同步臺灣政府書庫索引與文資拆檔"
+          git add data/datagov_index.json data/boch data/moj_law
+          git commit -m "更新：自動同步臺灣政府書庫、文資拆檔與全國法規索引"
           git push
