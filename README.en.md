@@ -105,6 +105,6 @@ No. All internal modules live under the isolated `kaijuan.*` namespace and never
 ## 🙏 Credits & License
 
 - Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only a lightweight open-data index (`data/datagov_index.json`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
-- Thanks to **data.gov.tw**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community; architecture inspired by [`KindleFetch.koplugin`](https://github.com/william-spongberg/KindleFetch.koplugin) (MIT), overflow menu pattern adapted from `pocketdictionary.koplugin`.
+- Thanks to **data.gov.tw**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community.
 - Architecture, tests, and packaging: [`DEVELOPMENT.md`](DEVELOPMENT.md) · Changelog: [`CHANGELOG.md`](CHANGELOG.md) · License: [`MIT License`](LICENSE).
 - <sub>Naming note: `kaijuan` comes from 「開卷有益」 (opening a book is beneficial); the UI displays 「開卷書房」.</sub>

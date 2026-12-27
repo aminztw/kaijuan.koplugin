@@ -110,7 +110,7 @@ kaijuan.koplugin/
 ### UI 延遲載入、視窗堆疊與錨定選單
 - `ui/*.lua` 不可在模組頂層直接 `require` KOReader 元件，一律透過 `UIKit.loadDeps()` 延遲載入（測試時可使用 `UIKit._setDepsForTest(mock_deps)` 注入 mock）。
 - 全螢幕視窗透過 `UIKit.registerScreen`／`unregisterScreen`／`closeAllScreens()` 集中追蹤，明確區分左上「返回上一層」與右上「關閉」（一鍵關閉全部書房視窗）；開書與重開首頁時自動清場避免重複堆疊。
-- 首頁右上角借鏡 `pocketdictionary.koplugin` 使用 `IconWidget` 單一選單圖示與 `UIKit.showAnchoredMenu()` 右上角錨定下拉選單。
+- 首頁右上角使用 `IconWidget` 單一選單圖示與 `UIKit.showAnchoredMenu()` 右上角錨定下拉選單。
 - 與元件無關的純文字、書源說明、錯誤轉譯與動態分頁計算集中於 [`ui/format.lua`](ui/format.lua)，方便直接於 `luajit` 離線環境測試。
 
 ---

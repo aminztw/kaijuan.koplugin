@@ -117,6 +117,6 @@
 ## 🙏 致謝與授權
 
 - 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書本體**；僅於 GitHub 託管輕量開放資料索引（`data/datagov_index.json`）與依 OGDL-TW-1.0 授權精簡拆分之文化資產導覽資料（`data/boch/`）。內容授權歸各原站台、提供機關與上傳者所有，請依所在地法規合理使用。
-- 感謝 **政府資料開放平臺（data.gov.tw）**、**文化部文化資產局（data.boch.gov.tw）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群；架構參考自 [`KindleFetch.koplugin`](https://github.com/william-spongberg/KindleFetch.koplugin)（MIT），首頁右上角選單互動借鏡自 `pocketdictionary.koplugin`。
+- 感謝 **政府資料開放平臺（data.gov.tw）**、**文化部文化資產局（data.boch.gov.tw）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
 - 技術架構、測試指令與發佈流程見 [`DEVELOPMENT.md`](DEVELOPMENT.md)，變更紀錄見 [`CHANGELOG.md`](CHANGELOG.md)，授權採 [`MIT License`](LICENSE)。
 - <sub>命名小記：`kaijuan` 取自「開卷有益」，介面以「開卷書房」呈現。</sub>

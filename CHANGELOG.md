@@ -13,7 +13,7 @@
 
 ### 優化
 - **外掛更名為「開卷書房」**：同步更新 `_meta.lua`、選單、標題列、設定頁、安裝指引與發佈工作流程。
-- **首頁右上角整合為單一圖示選單（借鏡 `pocketdictionary.koplugin`）**：由原本 3 顆文字按鈕（說明／設定／關閉）改為 `appbar.menu` 圖示與右上角錨定下拉選單（含使用說明、書房設定、最近下載、關閉開卷書房）。
+- **首頁右上角整合為單一圖示選單**：由原本 3 顆文字按鈕（說明／設定／關閉）改為 `appbar.menu` 圖示與右上角錨定下拉選單（含使用說明、書房設定、最近下載、關閉開卷書房）。
 - **全螢幕視窗堆疊管理與一鍵關閉**：區分左上「返回上一層」與右上「關閉」（一鍵關閉全部書房視窗）；點「立即閱讀」開書或從選單重開首頁時自動清場避免視窗堆疊。
 - **GitHub Actions 升級**：將 `actions/checkout` 與 `actions/upload-artifact` 升級至 `v6`（原生 Node.js 24），新增每週自動更新索引與文資拆檔排程（`.github/workflows/update-datagov-index.yml`），CI／Release 打包僅收入 `data/datagov_index.json` 並排除 `data/boch/` 與 `scripts/`。
 
