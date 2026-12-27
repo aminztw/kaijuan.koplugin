@@ -1,8 +1,8 @@
 <div align="center">
 
-# kaijuan.koplugin — Chinese Ebook Catalog
+# kaijuan.koplugin — 開卷書房 (Chinese Ebook Catalog)
 
-Search, browse, and download legal Chinese ebooks directly over Wi-Fi on Kindle, Kobo, or Android.
+Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Kindle, Kobo, or Android.
 
 [![Release](https://img.shields.io/github/v/release/aminztw/kaijuan.koplugin?label=Release&style=flat-square&color=2f363d)](https://github.com/aminztw/kaijuan.koplugin/releases/latest)
 [![Platforms](https://img.shields.io/badge/Platforms-Kindle%20%7C%20Kobo%20%7C%20Android-586069?style=flat-square)](#install)
@@ -14,23 +14,23 @@ Search, browse, and download legal Chinese ebooks directly over Wi-Fi on Kindle,
 
 ---
 
-| <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/guide.png" width="240" alt="Beginner guide" /> |
+| <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: | :---: |
-| **Search Home**<br />Quick picks &amp; scope toggle | **Browse Shelves**<br />All 4 built-in sources on 1 page | **Beginner Guide**<br />Built-in 4-page walkthrough |
+| **Search Home**<br />Overflow menu &amp; quick picks | **Browse Shelves**<br />Taiwan Gov Library first (5 sources) | **Search Results**<br />Source tabs &amp; heritage guides |
 
 <a id="features"></a>
 ## ⭐ Key Features
 
-- **Four legal Chinese catalogs + private OPDS**: Browse free public sources or add your own **Calibre / Calibre-Web / Kavita / Komga** library.
-- **Bidirectional Traditional/Simplified search**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; existing files show `✓ 已下載`.
-- **Direct Wi-Fi downloads**: Prompts to enable Wi-Fi, checks free space, supports tap-to-cancel progress, offers one-tap **Read Now**, and keeps a recent downloads list.
-- **High-contrast E-Ink card UI**: Clean black-on-white layout with swipe and hardware page-turn support.
+- **Five legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
+- **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`), and existing files show `✓ 已下載`.
+- **Direct Wi-Fi downloads & Kobo compatibility**: Prompts to enable Wi-Fi, checks free space, supports tap-to-cancel progress, offers one-tap **Read Now**, keeps a recent downloads list, and works natively on **stock Kobo without `curl`**.
+- **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, and Close, while sub-page **Close** exits the entire plugin at once.
 
 <a id="install"></a>
 ## 🚀 Quick Install
 
 > [!TIP]
-> **[KOReader TW](https://github.com/aminztw/koreader-tw)** already bundles this plugin at **Search → 中文書城**.
+> **[KOReader TW](https://github.com/aminztw/koreader-tw)** already bundles this plugin at **Search → 開卷書房**.
 
 1. Download **[kaijuan.koplugin.zip](https://github.com/aminztw/kaijuan.koplugin/releases/latest/download/kaijuan.koplugin.zip)** (or from [Releases](https://github.com/aminztw/kaijuan.koplugin/releases/latest) / `git clone`) and unzip it.
 2. Copy `kaijuan.koplugin/` into your KOReader `plugins/` folder:
@@ -41,23 +41,27 @@ Search, browse, and download legal Chinese ebooks directly over Wi-Fi on Kindle,
    | **Kobo** | `.adds/koreader/plugins/kaijuan.koplugin/` (show hidden files) |
    | **Android** | `/sdcard/koreader/plugins/kaijuan.koplugin/` |
 
-3. Restart KOReader and open **Search → 中文書城** (also bindable to gestures or QuickMenu).
+3. Restart KOReader and open **Search → 開卷書房** (also bindable to gestures or QuickMenu).
 
 <a id="sources"></a>
 ## 📚 Supported Sources
 
+Listed in default Browse order:
+
 | Source | Highlights | Browse Categories | Formats |
 | --- | --- | --- | --- |
+| **臺灣政府書庫** ([`data.gov.tw`](https://data.gov.tw/) / [`data.boch.gov.tw`](https://data.boch.gov.tw/)) | Official Taiwanese public publications & cultural heritage guides (OGDL-TW-1.0 attribution) | 5 curated categories (34 presets): Monuments (112 national + 1,066 across 21 cities), Historic Buildings (1,793 across 22 cities), Folklore (24 important + 5 regions), Crafts (216), Museums, Nature & Columns, Indigenous & Local, Policy Reports; plus 408 link-checked official PDFs | PDF, clean offline HTML (anthologies where supported) |
 | **寶島書庫** ([`epub.tw`](https://www.epub.tw/)) | Taiwanese CC & public-domain Traditional Chinese ebooks | Live site categories | EPUB (some link externally) |
 | **維基文庫** ([`Wikisource`](https://zh.wikisource.org/)) | Classics, poetry, and history exported on demand | 20 must-reads, novels, poetry, history, philosophy | EPUB 3, TXT |
 | **古騰堡中文書庫** ([`Project Gutenberg`](https://www.gutenberg.org/)) | Public-domain Chinese catalog (no audiobooks) | Full paginated catalog | EPUB, MOBI, TXT |
 | **公開數位圖書館** ([`Internet Archive`](https://archive.org/)) | Public Chinese books & scans (restricted loans excluded) | Popular, literature, history, philosophy, Taiwan | EPUB, MOBI, PDF, DjVu, TXT, CBZ, CBR |
 
 - **Custom OPDS**: Add a URL under **我的書庫** (auto-probes `/opds`), with nested folder navigation and optional login credentials.
-- **Three tabs**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category), and **我的書庫** (manage OPDS). Top-right opens **Guide** and **Settings**.
+- **Three tabs & overflow menu**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category), and **我的書庫** (manage OPDS). Tap the top-right menu icon (`☰`) for **Guide**, **Settings**, **Recent Downloads**, and **Close**.
+- **Taiwan Gov Library customization**: Tap **自訂** inside the shelf to explore official publications, bookmark items with one tap (`★ 收藏`), or add a `data.gov.tw` dataset ID into **我的收藏與自訂**.
 
 > [!TIP]
-> Wikisource categories cache for 5 minutes and epub.tw searches cache for 10 minutes to speed up browsing and limit repeat requests.
+> Wikisource categories cache for 5 minutes and epub.tw searches cache for 10 minutes. The official publication index works offline and is refreshed weekly by GitHub Actions with link health checks and BOCH regional splits.
 
 <a id="faq"></a>
 ## ❓ FAQ
@@ -66,6 +70,18 @@ Search, browse, and download legal Chinese ebooks directly over Wi-Fi on Kindle,
 <summary>The plugin doesn't appear after installation?</summary>
 
 Confirm `plugins/kaijuan.koplugin/main.lua` and `_meta.lua` sit directly inside one folder (no extra nesting), then restart KOReader.
+</details>
+
+<details>
+<summary>How are Taiwan Gov Library licenses and A4 PDFs handled?</summary>
+
+All built-in and indexed items use **OGDL-TW-1.0** with mandatory agency and license attribution on every entry and HTML footer. For A4 government PDFs, enable KOReader's built-in **Auto Crop** or **Reflow**; HTML articles (exhibitions, museum stories, monuments, historic buildings) scale font size natively.
+</details>
+
+<details>
+<summary>Does it work on stock Kobo without curl?</summary>
+
+Yes. When `curl` is missing or fails, the plugin automatically falls back to KOReader's LuaSec/HTTP stack with manual redirect handling, same-origin credential protection, and streaming file downloads.
 </details>
 
 <details>
@@ -88,7 +104,7 @@ No. All internal modules live under the isolated `kaijuan.*` namespace and never
 
 ## 🙏 Credits & License
 
-- Neutral KOReader client — **does not host, reproduce, or redistribute any ebooks**. Rights remain with each source platform and uploader.
-- Thanks to **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community; architecture inspired by [`KindleFetch.koplugin`](https://github.com/william-spongberg/KindleFetch.koplugin) (MIT).
+- Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only a lightweight open-data index (`data/datagov_index.json`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
+- Thanks to **data.gov.tw**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community; architecture inspired by [`KindleFetch.koplugin`](https://github.com/william-spongberg/KindleFetch.koplugin) (MIT), overflow menu pattern adapted from `pocketdictionary.koplugin`.
 - Architecture, tests, and packaging: [`DEVELOPMENT.md`](DEVELOPMENT.md) · Changelog: [`CHANGELOG.md`](CHANGELOG.md) · License: [`MIT License`](LICENSE).
-- <sub>Naming note: `kaijuan` comes from 「開卷有益」 (opening a book is beneficial); the UI displays 「中文書城」.</sub>
+- <sub>Naming note: `kaijuan` comes from 「開卷有益」 (opening a book is beneficial); the UI displays 「開卷書房」.</sub>

@@ -44,15 +44,16 @@ busted
 
 ```text
 kaijuan.koplugin/
-├── _meta.lua                # 外掛中繼資訊（顯示名稱：「中文書城」、version）
+├── _meta.lua                # 外掛中繼資訊（顯示名稱：「開卷書房」、version）
 ├── version.txt              # 純文字版本號（發佈時須與 _meta.lua 及 Git tag 一致）
 ├── main.lua                 # KOReader 外掛進入點（註冊載入器並交由 kaijuan.lua 初始化）
-├── kaijuan.lua              # 外掛生命週期、搜尋選單置頂、動作註冊
+├── kaijuan.lua              # 外掛生命週期、搜尋選單置頂、動作註冊、開書自動關閉書房
 ├── kaijuan_loader.lua       # kaijuan.* 專屬命名空間載入器
 ├── api/                     # 書源與搜尋核心
 │   ├── source.lua           # 書源基底介面（extend / search / needsOnline / browse / resolveDownload）
-│   ├── sources.lua          # 書源註冊表（內建 4 書源＋動態 OPDS 書庫）
+│   ├── sources.lua          # 書源註冊表（內建 5 書源，臺灣政府書庫置頂＋動態 OPDS 書庫）
 │   ├── book.lua             # 書籍資料、檔案大小解析、安全路徑與已下載偵測
+│   ├── datagov.lua          # 臺灣政府書庫（data.gov.tw、文資拆檔、HTML 產生與探索索引搜尋）
 │   ├── epubtw.lua           # 寶島書庫（epub.tw OPDS、搜尋快取、外部取得頁標記）
 │   ├── wikisource.lua       # 維基文庫（MediaWiki 搜尋、分類書架快取、WS-Export 匯出）
 │   ├── gutenberg.lua        # 古騰堡中文書庫（OPDS、排除有聲書）
@@ -60,9 +61,15 @@ kaijuan.koplugin/
 │   ├── opds.lua             # 通用 OPDS 1.2 客戶端（/opds 自動探測、OpenSearch 範本）
 │   ├── libraries.lua        # 自訂私人書庫動態註冊與同步管理
 │   └── multisearch.lua      # 繁簡雙向展開、多書源彙整去重與錯誤隔離
+├── data/                    # 開放資料索引與文資精簡拆檔
+│   ├── datagov_index.json   # 輕量可讀官方出版品探索索引（408 筆，隨 zip 打包）
+│   └── boch/                # 文資局 51 個輕量分區／縣市 JSON（GitHub Raw 託管，不打包進 zip）
+├── scripts/                 # 僅供本機與 GitHub Actions 使用的索引建置腳本（不打包進 zip）
+│   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、存活檢查與索引產生
+│   └── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留
 ├── ui/                      # 高對比 E-Ink 卡片式介面（延遲載入 KOReader 元件）
 │   ├── format.lua           # 純 Lua 格式化與分頁計算（零 KOReader 相依）
-│   ├── uikit.lua            # 共用卡片元件、標頭/底列、非同步任務包裝與延遲 require
+│   ├── uikit.lua            # 共用卡片元件、圖示標頭、錨定選單、視窗堆疊與非同步包裝
 │   ├── progress.lua         # 下載進度輪詢與可點擊取消 Toast
 │   ├── homeview.lua         # 三分頁主畫面（找書／逛書架／我的書庫）與最近下載清單
 │   ├── guideview.lua        # 4 頁免捲動新手使用指南
@@ -83,7 +90,7 @@ kaijuan.koplugin/
 │   └── zhutil.lua           # 離線繁簡轉換、雙向查詢展開與 UTF-8 檔名截斷
 ├── spec/                    # 離線單元測試（相容 busted 與 luajit test.lua，不打包進 zip）
 ├── docs/screenshots/        # README 用 Kindle Scribe 實機截圖（不打包進 zip）
-├── .github/workflows/       # CI 測試與 Release 自動打包流程（不打包進 zip）
+├── .github/workflows/       # CI、Release 與每週索引／文資拆檔排程（不打包進 zip）
 ├── test.lua                 # 零相依 LuaJIT 測試執行器
 ├── CHANGELOG.md             # 版本更新紀錄（隨 zip 打包）
 ├── DEVELOPMENT.md           # 本開發與進階說明（不打包進 zip）
@@ -100,8 +107,10 @@ kaijuan.koplugin/
 - 啟動時透過 `Loader.install(plugin_dir)` 在 `package.searchers`（Lua 5.2+）或 `package.loaders`（LuaJIT 5.1）第 2 位插入專屬搜尋器，將 `require("kaijuan.<path>")` 對應至 `<plugin_dir>/<path>.lua`。
 - 外掛內部**一律**使用 `require("kaijuan.api.*")`、`require("kaijuan.ui.*")`、`require("kaijuan.settings.*")`、`require("kaijuan.util.*")`，避免與 `KindleFetch.koplugin` 等其他外掛在 `package.loaded` 裡撞名互相覆寫。
 
-### UI 延遲載入與純 Lua 分離
+### UI 延遲載入、視窗堆疊與錨定選單
 - `ui/*.lua` 不可在模組頂層直接 `require` KOReader 元件，一律透過 `UIKit.loadDeps()` 延遲載入（測試時可使用 `UIKit._setDepsForTest(mock_deps)` 注入 mock）。
+- 全螢幕視窗透過 `UIKit.registerScreen`／`unregisterScreen`／`closeAllScreens()` 集中追蹤，明確區分左上「返回上一層」與右上「關閉」（一鍵關閉全部書房視窗）；開書與重開首頁時自動清場避免重複堆疊。
+- 首頁右上角借鏡 `pocketdictionary.koplugin` 使用 `IconWidget` 單一選單圖示與 `UIKit.showAnchoredMenu()` 右上角錨定下拉選單。
 - 與元件無關的純文字、書源說明、錯誤轉譯與動態分頁計算集中於 [`ui/format.lua`](ui/format.lua)，方便直接於 `luajit` 離線環境測試。
 
 ---
@@ -115,9 +124,10 @@ kaijuan.koplugin/
 2. **網路檢查與可取消非同步執行**（[`ui/uikit.lua`](ui/uikit.lua)、[`ui/progress.lua`](ui/progress.lua)）：
    - 下載前透過 `NetworkMgr:runWhenOnline` 確認連線，並以 `Trapper:dismissableRunInSubprocess` 執行下載任務。
    - `Progress.start` 每秒輪詢 `.part` 暫存檔大小更新 Toast；使用者點擊螢幕或按任意鍵取消時，會呼叫 `Http.killPidFile(pid_file)` 終止背景 `curl` 並刪除 `.part` 檔。
-3. **安全 HTTP 與認證傳遞**（[`util/http.lua`](util/http.lua)）：
-   - 優先使用系統 `curl`，並以暫存 `-K` 設定檔傳遞網址、User-Agent、Header 與選填的 OPDS 帳號密碼，避免憑證暴露於命令列參數或日誌。
-   - 執行完畢立即刪除暫存設定檔與 PID 檔。
+3. **安全 HTTP、Kobo 退回與離線 HTML 儲存**（[`util/http.lua`](util/http.lua)）：
+   - 優先使用系統 `curl`，並以暫存 `-K` 設定檔傳遞網址、User-Agent、Header 與選填的 OPDS 帳號密碼，避免憑證暴露於命令列參數或日誌；執行完畢立即刪除暫存設定檔與 PID 檔。
+   - 若環境缺少 `curl`（如原廠 Kobo）或回傳 `status == nil / 0`，自動退回 KOReader 內建 LuaSec／HTTP：停用 `redirect = true` 並手動追蹤最多 5 跳轉向、僅對同源主機附帶 Basic Auth、針對 `wantread` 自動以新請求表重試，並採 16 KB 串流寫入 `.part` 暫存檔。
+   - 支援 `Http.normalizeUrl()` 非 ASCII 編碼正規化、`Content-Type`／檔頭副檔名偵測，以及 `Http.saveContent()` 供臺灣政府書庫離線原子寫入潔淨 HTML 閱讀檔。
 4. **內容完整性校驗**（[`util/filecheck.lua`](util/filecheck.lua)）：
    - 先寫入 `.part` 暫存檔，通過 `FileCheck.problem`（阻擋 HTML／JSON 錯誤頁與錯誤格式 magic bytes）及 `FileCheck.isCutOff`（檢查 ZIP EOCD 與 PDF `%%EOF`／`startxref`）後，才原子移動為正式書檔；檔名衝突時自動附加 `(2)` 避免覆蓋。
 5. **快取策略**（[`util/cache.lua`](util/cache.lua)）：
@@ -142,18 +152,19 @@ kaijuan.koplugin/
 
 ---
 
-## 6. CI 與 Release 發佈流程
+## 6. CI、排程更新與 Release 發佈流程
 
-- **持續整合**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：推送 `main` 或開啟 PR 時自動安裝 `luajit zip unzip`，執行語法檢查、`luajit test.lua`，並驗證打包後的 `kaijuan.koplugin.zip` 內容與 SHA-256。
+- **持續整合**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：推送 `main` 或開啟 PR 時自動安裝 `luajit zip unzip`，執行語法檢查、`luajit test.lua`，並驗證打包後的 `kaijuan.koplugin.zip` 內容與 SHA-256（皆已升級至 `actions/checkout@v6`／Node.js 24）。
+- **每週開放資料索引與文資拆檔排程**（[`.github/workflows/update-datagov-index.yml`](.github/workflows/update-datagov-index.yml)）：每週自動執行 `scripts/build_datagov_index.py --check-links`（`HEAD` 失敗自動回退 `GET Range: bytes=0-0` 驗證連結與 TLS 憑證）與 `scripts/build_boch_splits.py`，有變更時自動以繁體中文訊息 commit 推送 `data/datagov_index.json` 與 `data/boch/`。
 - **正式版發佈**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：
   1. 同步更新 [`_meta.lua`](_meta.lua) 的 `version = "X.Y.Z"` 與 [`version.txt`](version.txt)。
   2. 在 [`CHANGELOG.md`](CHANGELOG.md) 補上該版本變更內容並 commit 至 `main`。
   3. 建立並推送對應標籤：
      ```bash
-     git tag -a vX.Y.Z -m "發佈：中文書城 vX.Y.Z"
+     git tag -a vX.Y.Z -m "發佈：開卷書房 vX.Y.Z"
      git push origin vX.Y.Z
      ```
   4. GitHub Actions 會驗證 `_meta.lua`、`version.txt` 與 tag 三者一致，跑完檢查與測試後自動產出並上傳：
-     - `kaijuan.koplugin.zip`（含執行期程式、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
+     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
      - `kaijuan.koplugin.zip.sha256`
      - `plugin-manifest.json`
