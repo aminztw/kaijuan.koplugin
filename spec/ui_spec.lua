@@ -31,6 +31,9 @@ local function createMockDeps(opts)
         return o
     end
     function BaseWidget:getSize()
+        if self.dimen then
+            return { w = self.dimen.w or 0, h = self.dimen.h or 0 }
+        end
         return { w = self.width or 100, h = self.height or 40 }
     end
 
@@ -312,6 +315,103 @@ describe("UI Redesign", function()
         -- 空間極小時至少保留 1 筆
         assert.equals(1, UIKit.computePerPage(40, 100, 8))
         assert.equals(1, UIKit.computePerPage(0, 100, 8))
+    end)
+
+    it("paginates mixed-height items dynamically without dropping or looping", function()
+        local items = {
+            { kind = "folder", id = "f1" },
+            { kind = "folder", id = "f2" },
+            { kind = "book", id = "b1" },
+            { kind = "book", id = "b2" },
+            { kind = "book", id = "b3" },
+            { kind = "book", id = "b4" },
+            { kind = "book", id = "b5" },
+            { kind = "book", id = "b6" },
+        }
+        local function h_of(item)
+            return (item.kind == "folder") and 100 or 180
+        end
+        -- 第 1 頁：100+6+100+6+180+6+180 = 578 <= 620（共 4 筆）
+        local p1 = UIKit.paginateByHeight(items, 1, 620, 6, h_of)
+        assert.equals(1, p1.page)
+        assert.equals(3, p1.total_pages)
+        assert.equals(4, #p1.items)
+        assert.equals("f1", p1.items[1].id)
+        assert.equals("b2", p1.items[4].id)
+
+        -- 第 2 頁：180+6+180+6+180 = 552 <= 620（共 3 筆）
+        local p2 = UIKit.paginateByHeight(items, 2, 620, 6, h_of)
+        assert.equals(2, p2.page)
+        assert.equals(3, #p2.items)
+        assert.equals("b3", p2.items[1].id)
+        assert.equals("b5", p2.items[3].id)
+
+        -- 第 3 頁：剩下 1 筆
+        local p3 = UIKit.paginateByHeight(items, 3, 620, 6, h_of)
+        assert.equals(3, p3.page)
+        assert.equals(1, #p3.items)
+        assert.equals("b6", p3.items[1].id)
+
+        -- 頁碼越界夾擠
+        assert.equals(1, UIKit.paginateByHeight(items, 0, 620, 6, h_of).page)
+        assert.equals(3, UIKit.paginateByHeight(items, 99, 620, 6, h_of).page)
+
+        -- 空清單
+        local empty_p = UIKit.paginateByHeight({}, 2, 620, 6, h_of)
+        assert.same({}, empty_p.items)
+        assert.equals(1, empty_p.page)
+        assert.equals(1, empty_p.total_pages)
+
+        -- 單張高度超過 body_h 時仍每頁放 1 筆
+        local tall_p = UIKit.paginateByHeight({ "a", "b" }, 1, 50, 6, 200)
+        assert.equals(2, tall_p.total_pages)
+        assert.same({ "a" }, tall_p.items)
+    end)
+
+    it("packs more items on mixed folder-and-book search pages without overlap", function()
+        local deps = createMockDeps { scale = 1.8, real_text_height = true }
+        UIKit._setDepsForTest(deps)
+
+        local folders = {
+            { id = "f1", title = "臺灣古蹟導覽", summary = "文化部文化資產局", url = "datagov:f1", source_id = "datagov" },
+            { id = "f2", title = "臺灣歷史建築導覽", summary = "文化部文化資產局", url = "datagov:f2", source_id = "datagov" },
+        }
+        local books = {}
+        for i = 1, 10 do
+            table.insert(books, {
+                id = "b" .. i,
+                source = "wikisource",
+                title = "測試古蹟文獻 " .. i,
+                display_title = "測試古蹟文獻 " .. i,
+                authors = "作者甲",
+                file_type = "epub",
+                file_size = "4 kB",
+            })
+        end
+
+        local view = BrowserView.showSearchResults("搜尋：古蹟", {
+            folders = folders,
+            books = books,
+            errors = {},
+            next_pages = {},
+        }, function() end)
+
+        local p1_count = view.per_page
+        assert(p1_count >= 6, "expected mixed page >= 6 items, got " .. tostring(p1_count))
+        local main_col = view[1][1][1]
+        local footer_widget = view[1][2][1][1]
+        local main_h = main_col:getSize().h
+        local footer_h = footer_widget:getSize().h
+        assert(
+            main_h + footer_h <= 1448,
+            string.format("expected main (%d) + footer (%d) <= 1448", main_h, footer_h)
+        )
+
+        -- 翻到第 2 頁，確認頁碼與剩餘筆數正確銜接，無漏筆或重複
+        view:onNextPage()
+        assert.equals(2, view.page)
+        assert.equals(12 - p1_count, view.per_page)
+        assert.equals(2, view.total_pages)
     end)
 
     it("fits at least 5 complete book cards per page on 6-inch 300dpi Kindle without overlap", function()

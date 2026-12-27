@@ -192,6 +192,55 @@ function Format.computePerPage(body_h, card_h, card_gap)
     return math.max(1, count)
 end
 
+-- 依每張卡片實際高度動態分頁（適合目錄卡與書籍卡混排清單，避免底部大塊留白）
+function Format.paginateByHeight(items, page, body_h, card_gap, get_height)
+    local list = type(items) == "table" and items or {}
+    if #list == 0 then
+        return {
+            items = {},
+            page = 1,
+            total_pages = 1,
+        }
+    end
+    local avail = math.max(0, tonumber(body_h) or 0)
+    local gap = math.max(0, tonumber(card_gap) or 0)
+    local pages = {}
+    local start_idx = 1
+    local used = 0
+    for idx, item in ipairs(list) do
+        local raw_h = (type(get_height) == "function") and get_height(item, idx) or get_height
+        local h = math.max(1, tonumber(raw_h) or 1)
+        if idx == start_idx then
+            used = h
+        elseif used + gap + h <= avail then
+            used = used + gap + h
+        else
+            table.insert(pages, { start_idx, idx - 1 })
+            start_idx = idx
+            used = h
+        end
+    end
+    table.insert(pages, { start_idx, #list })
+
+    local total_pages = #pages
+    local cur = math.floor(tonumber(page) or 1)
+    if cur < 1 then
+        cur = 1
+    elseif cur > total_pages then
+        cur = total_pages
+    end
+    local range = pages[cur]
+    local slice = {}
+    for i = range[1], range[2] do
+        table.insert(slice, list[i])
+    end
+    return {
+        items = slice,
+        page = cur,
+        total_pages = total_pages,
+    }
+end
+
 function Format.formatBookSubtitle(book, source_info)
     local authors = (book and StringUtil.assertValidString(book.authors)) and book.authors or nil
     local sname = source_info and source_info.short_name or (book and book.source) or nil

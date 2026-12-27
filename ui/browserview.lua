@@ -185,6 +185,8 @@ local function buildFolderCard(deps, width, folder, show_parent, on_open)
         or "分類目錄 · 點此瀏覽內容"
     return UIKit.createActionCard(deps, {
         width = width,
+        pad_v = sc(6),
+        btn_height = sc(40),
         btn_text = "開啟",
         btn_primary = false,
         show_parent = show_parent,
@@ -195,7 +197,7 @@ local function buildFolderCard(deps, width, folder, show_parent, on_open)
                 align = "left",
                 deps.TextWidget:new {
                     text = "◆ " .. (folder.title or "未命名目錄"),
-                    face = deps.getFace(20, true),
+                    face = deps.getFace(19, true),
                     bold = true,
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
                     max_width = left_w,
@@ -243,6 +245,8 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
 
     return UIKit.createActionCard(deps, {
         width = width,
+        pad_v = sc(6),
+        btn_height = sc(40),
         btn_text = btn_text,
         btn_primary = btn_primary,
         show_parent = show_parent,
@@ -253,22 +257,22 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
                 align = "left",
                 deps.TextWidget:new {
                     text = book.display_title or book.title or "未命名書籍",
-                    face = deps.getFace(20, true),
+                    face = deps.getFace(19, true),
                     bold = true,
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
                     max_width = left_w,
                 },
-                deps.VerticalSpan:new { width = sc(2) },
+                deps.VerticalSpan:new { width = sc(1) },
                 deps.TextWidget:new {
                     text = subtitle,
-                    face = deps.getFace(17, false),
+                    face = deps.getFace(16, false),
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
                     max_width = left_w,
                 },
-                deps.VerticalSpan:new { width = sc(2) },
+                deps.VerticalSpan:new { width = sc(1) },
                 deps.TextWidget:new {
                     text = meta,
-                    face = deps.getFace(16, true),
+                    face = deps.getFace(15, true),
                     bold = true,
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
                     max_width = left_w,
@@ -278,8 +282,8 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
     })
 end
 
--- 取樣最多一張目錄卡與一張書籍卡的實際渲染高度（加 2px 安全邊距），確保每頁排滿且絕不裁切
-local function measureSampleCardHeight(deps, content_w, items, show_parent)
+-- 分別取樣最多一張目錄卡與一張書籍卡的實際渲染高度（各加 2px 安全邊距），供混排動態分頁使用
+local function measureCardHeights(deps, content_w, items, show_parent)
     local sample_folder = nil
     local sample_book = nil
     for __, entry in ipairs(items or {}) do
@@ -293,26 +297,39 @@ local function measureSampleCardHeight(deps, content_w, items, show_parent)
         end
     end
 
+    local pad = deps.sc(2)
+    local folder_h = nil
+    local book_h = nil
     local max_h = 0
     local noop = function() end
     if sample_folder then
         local card = buildFolderCard(deps, content_w, sample_folder, show_parent, noop)
         local sz = card and card.getSize and card:getSize()
-        if sz and tonumber(sz.h) and sz.h > max_h then
-            max_h = sz.h
+        if sz and tonumber(sz.h) and sz.h > 0 then
+            folder_h = sz.h + pad
+            if folder_h > max_h then
+                max_h = folder_h
+            end
         end
     end
     if sample_book then
         local card = buildBookCard(deps, content_w, sample_book, show_parent, noop, noop)
         local sz = card and card.getSize and card:getSize()
-        if sz and tonumber(sz.h) and sz.h > max_h then
-            max_h = sz.h
+        if sz and tonumber(sz.h) and sz.h > 0 then
+            book_h = sz.h + pad
+            if book_h > max_h then
+                max_h = book_h
+            end
         end
     end
     if max_h <= 0 then
-        return deps.sc(100)
+        max_h = deps.sc(100)
     end
-    return max_h + deps.sc(2)
+    return {
+        folder = folder_h or max_h,
+        book = book_h or max_h,
+        max = max_h,
+    }
 end
 
 local function buildResultsViewClass(deps)
@@ -496,17 +513,15 @@ local function buildResultsViewClass(deps)
         local top_used_h = header_block:getSize().h + sc(8) + filter_h + err_h
         local body_h = math.max(sc(180), sh - top_used_h - footer_h - sc(10))
 
-        local card_gap = sc(8)
-        local per_page = 1
-        if #items > 0 then
-            local sample_h = measureSampleCardHeight(deps, content_w, items, self)
-            per_page = UIKit.computePerPage(body_h, sample_h, card_gap)
-        end
-        self.per_page = per_page
-
-        local paged = UIKit.paginate(items, self.page, per_page)
+        local card_gap = sc(6)
+        local heights = (#items > 0) and measureCardHeights(deps, content_w, items, self)
+            or { folder = sc(100), book = sc(100), max = sc(100) }
+        local paged = UIKit.paginateByHeight(items, self.page, body_h, card_gap, function(entry)
+            return heights[entry.kind] or heights.max
+        end)
         self.page = paged.page
         self.total_pages = paged.total_pages
+        self.per_page = (#paged.items > 0) and #paged.items or UIKit.computePerPage(body_h, heights.max, card_gap)
 
         local cards_col = deps.VerticalGroup:new { align = "center" }
         if #paged.items == 0 then
@@ -1187,17 +1202,15 @@ local function buildShelfViewClass(deps)
 
         local footer_h = UIKit.measureFooterHeight(deps, content_w)
         local body_h = math.max(sc(180), sh - header_block:getSize().h - sc(8) - extra_h - footer_h - sc(10))
-        local card_gap = sc(8)
-        local per_page = 1
-        if #items > 0 then
-            local sample_h = measureSampleCardHeight(deps, content_w, items, self)
-            per_page = UIKit.computePerPage(body_h, sample_h, card_gap)
-        end
-        self.per_page = per_page
-
-        local paged = UIKit.paginate(items, self.page, per_page)
+        local card_gap = sc(6)
+        local heights = (#items > 0) and measureCardHeights(deps, content_w, items, self)
+            or { folder = sc(100), book = sc(100), max = sc(100) }
+        local paged = UIKit.paginateByHeight(items, self.page, body_h, card_gap, function(entry)
+            return heights[entry.kind] or heights.max
+        end)
         self.page = paged.page
         self.total_pages = paged.total_pages
+        self.per_page = (#paged.items > 0) and #paged.items or UIKit.computePerPage(body_h, heights.max, card_gap)
 
         local cards_col = deps.VerticalGroup:new { align = "center" }
         if #paged.items == 0 then
