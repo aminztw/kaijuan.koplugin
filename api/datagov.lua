@@ -1601,7 +1601,15 @@ local DEFAULT_ARTICLE_BODY_FIELDS = {
 local DEFAULT_ARTICLE_REF_FIELDS = { "link", "URL", "url", "照片URL" }
 
 local HTML_STYLE = table.concat({
-    "body{font-family:serif;line-height:1.75;margin:1em 0.9em;}",
+    "body{font-family:serif;line-height:1.75;margin:1em 0.9em;background:#fff;color:#000;}",
+    ".cover-page{page-break-after:always;break-after:page;border:3px double #222;background:#fff;color:#000;"
+        .. "padding:2.2em 1.4em;margin:0.4em 0;text-align:center;}",
+    ".cover-brand{font-size:0.9em;letter-spacing:0.12em;color:#222;border-bottom:1px solid #222;"
+        .. "padding-bottom:0.6em;margin-bottom:2.8em;}",
+    ".cover-title{font-size:1.75em;font-weight:bold;line-height:1.45;color:#000;margin:1.6em 0 2.4em;}",
+    ".cover-meta{font-size:0.85em;line-height:1.65;color:#222;border-top:1px solid #222;"
+        .. "padding-top:0.8em;margin-top:2.8em;}",
+    ".cover-meta div{margin:0.2em 0;}",
     "h1{margin:0.3em 0 0.4em;border-bottom:2px solid #333;padding-bottom:0.25em;}",
     "h2{margin:1.3em 0 0.4em;border-bottom:1px solid #888;padding-bottom:0.2em;}",
     ".meta{color:#444;margin:0.2em 0 0.9em;line-height:1.5;}",
@@ -1760,6 +1768,24 @@ function DataGov.renderArticleHtml(book)
     local agency = StringUtil.assertValidString(book.authors) and book.authors or "政府資料開放平臺機關"
     local dataset_title = StringUtil.assertValidString(book.article_source_title) and book.article_source_title or title
 
+    local cover_label = "臺灣政府書庫｜" .. agency
+    local cover_meta = {}
+    if StringUtil.assertValidString(dataset_title) and dataset_title ~= title then
+        table.insert(cover_meta, "資料集：" .. escapeHtml(dataset_title))
+    end
+    if StringUtil.assertValidString(book.id) then
+        table.insert(cover_meta, "編號：" .. escapeHtml(book.id))
+    end
+    if type(book.article_meta) == "table" then
+        for __, line in ipairs(book.article_meta) do
+            if type(line) == "string" and (line:find("日期") or line:find("時間") or line:find("發布")) then
+                table.insert(cover_meta, escapeHtml(line))
+                break
+            end
+        end
+    end
+    table.insert(cover_meta, "授權：" .. escapeHtml(DataGov.LICENSE_NAME) .. "（OGDL-TW-1.0）")
+
     local out = {
         "<!DOCTYPE html>",
         '<html lang="zh-Hant">',
@@ -1769,6 +1795,11 @@ function DataGov.renderArticleHtml(book)
         "<style>" .. HTML_STYLE .. "</style>",
         "</head>",
         "<body>",
+        '<div class="cover-page">',
+        '<div class="cover-brand">' .. escapeHtml(cover_label) .. "</div>",
+        '<div class="cover-title">' .. escapeHtml(title) .. "</div>",
+        '<div class="cover-meta"><div>' .. table.concat(cover_meta, "</div><div>") .. "</div></div>",
+        "</div>",
         "<h1>" .. escapeHtml(title) .. "</h1>",
         '<div class="meta">提供機關：' .. escapeHtml(agency) .. "</div>",
     }
@@ -1806,7 +1837,8 @@ function DataGov.renderArticleHtml(book)
     return table.concat(out, "\n"), nil
 end
 
-function DataGov:saveBook(book, dest_path, part_path)
+function DataGov:saveBook(book, dest_path, part_path, opts)
+    opts = opts or {}
     local html, err = DataGov.renderArticleHtml(book)
     if not html then
         return nil, err
@@ -1814,6 +1846,7 @@ function DataGov:saveBook(book, dest_path, part_path)
     return Http.saveContent(html, dest_path, {
         file_type = "html",
         part_path = part_path,
+        overwrite = opts.overwrite == true,
     })
 end
 
@@ -1892,6 +1925,7 @@ function DataGov.parseIndexJson(body)
     if not ok or type(decoded) ~= "table" or type(decoded.items) ~= "table" then
         return nil, "無法解析政府開放資料索引清單"
     end
+    local default_license = StringUtil.assertValidString(decoded.license) and decoded.license or "OGDL-TW-1.0"
     local items = {}
     for __, item in ipairs(decoded.items) do
         if type(item) == "table" and tonumber(item.id) and StringUtil.assertValidString(item.t) then
@@ -1903,12 +1937,13 @@ function DataGov.parseIndexJson(body)
                 count = tonumber(item.n) or 1,
                 updated = StringUtil.assertValidString(item.u) and item.u or "",
                 summary = StringUtil.assertValidString(item.s) and item.s or "",
+                license = StringUtil.assertValidString(item.l) and item.l or default_license,
             })
         end
     end
     local meta = {
         generated_at = decoded.generated_at,
-        license = decoded.license or "OGDL-TW-1.0",
+        license = default_license,
         total = #items,
     }
     decoded = nil
@@ -1962,7 +1997,7 @@ function DataGov.loadIndex()
     return nil, http_err or local_err or "無法載入政府開放資料索引清單"
 end
 
--- 探索索引 7 大主題（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
+-- 探索索引主題分類（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
 DataGov.EXPLORE_CATEGORIES = {
     {
         id = "culture_travel",
@@ -1970,9 +2005,29 @@ DataGov.EXPLORE_CATEGORIES = {
         summary = "觀光漫遊手冊、燈塔與古蹟修復、博物館與地方故事",
     },
     {
+        id = "public_domain_heritage",
+        title = "公領域古籍文獻",
+        summary = "公領域古籍、日治時期臺灣文獻與檔案典藏公開讀物",
+    },
+    {
+        id = "medical_health",
+        title = "醫學與健康照護",
+        summary = "衛福部與地方衛生局釋出之臨床指引、照護、防疫與營養手冊",
+    },
+    {
         id = "digital_life",
         title = "數位科技與生活手冊",
         summary = "數位與 AI 指南、綠建築與居家、防災、健康與原民語教材",
+    },
+    {
+        id = "judicial_legislative",
+        title = "司法與國會報告",
+        summary = "司法院、立法院、檢察署等公開研究報告與專題文獻",
+    },
+    {
+        id = "academic_science",
+        title = "學術與科普期刊",
+        summary = "中研院、科博館、中央銀行等開放出版品、季刊與專書",
     },
     {
         id = "policy_annual",
@@ -2035,7 +2090,10 @@ local function buildExploreFolderCards(items)
     local folders = {}
     for __, item in ipairs(items) do
         local date_part = (item.updated ~= "") and (" · " .. item.updated) or ""
-        local summary = string.format("%s · %d 份 PDF%s", item.agency, item.count, date_part)
+        local lic_part = (StringUtil.assertValidString(item.license) and item.license ~= "OGDL-TW-1.0")
+                and (" · " .. item.license)
+            or ""
+        local summary = string.format("%s · %d 份 PDF%s%s", item.agency, item.count, date_part, lic_part)
         if item.summary ~= "" then
             summary = summary .. "\n" .. item.summary
         end

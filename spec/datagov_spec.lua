@@ -612,7 +612,7 @@ describe("DataGov (data.gov.tw)", function()
         assert.is_not_nil(ds.bookmark_entry)
         assert.equals("ds_175492", ds.bookmark_entry.id)
 
-        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（最近更新 + 7 大主題 + 全部）
+        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（最近更新 + 主題分類 + 全部）
         DataGov.clearCache()
         Http.setHandler(function(url)
             return nil, "無法連線至伺服器", nil, url
@@ -622,9 +622,9 @@ describe("DataGov (data.gov.tw)", function()
         assert(#fallback > 150, "expected local fallback data/datagov_index.json to have >150 entries")
         local local_explore, le_err = DataGov:browse("datagov:explore")
         assert.is_nil(le_err)
-        assert.equals(9, #local_explore.folders)
+        assert(#local_explore.folders >= 10)
         assert.equals("datagov:explore:recent", local_explore.folders[1].url)
-        assert.equals("datagov:explore:all", local_explore.folders[9].url)
+        assert.equals("datagov:explore:all", local_explore.folders[#local_explore.folders].url)
         local local_recent, lr_err = DataGov:browse("datagov:explore:recent")
         assert.is_nil(lr_err)
         assert(#local_recent.folders <= 30)
@@ -836,5 +836,117 @@ describe("DataGov (data.gov.tw)", function()
         assert.equals(9, tp.filter_chips[1].count)
         assert.equals("寺廟", tp.filter_chips[2].label)
         assert.equals(5, tp.filter_chips[2].count)
+    end)
+
+    it("renders E-Ink cover page with page-break, div title (no h1), and escaped metadata", function()
+        local html, err = DataGov.renderArticleHtml {
+            id = "BOCH-<101>",
+            title = "臺北府城 <北門> & 承恩門",
+            authors = "文化部文化資產局",
+            article_source_title = "臺灣古蹟導覽",
+            article_meta = { "類別：國定古蹟", "發布日期：2026-01-15" },
+            article_paragraphs = { "正文第一段。" },
+        }
+        assert.is_nil(err)
+        assert.matches("%.cover%-page{[^}]*page%-break%-after:always", html)
+        assert.matches("border:3px double #222", html)
+        assert.matches('<div class="cover%-page">', html)
+        assert.matches('<div class="cover%-brand">臺灣政府書庫｜文化部文化資產局</div>', html)
+        assert.matches('<div class="cover%-title">臺北府城 &lt;北門&gt; &amp; 承恩門</div>', html)
+        assert.matches("編號：BOCH%-&lt;101&gt;", html)
+        assert.matches("發布日期：2026%-01%-15", html)
+        assert.matches("OGDL%-TW%-1%.0", html)
+
+        -- 確認書封區內沒有 <h1>，且正文 <h1> 位於 .cover-page 之後
+        local cover_start, cover_end = html:find('<div class="cover%-page">.-</div>%s*</div>')
+        assert.is_not_nil(cover_start)
+        assert.is_nil(html:sub(cover_start, cover_end):find("<h1", 1, true))
+        local h1_pos = html:find("<h1>", 1, true)
+        assert.is_not_nil(h1_pos)
+        assert(h1_pos > cover_end)
+    end)
+
+    it("loads expanded topic categories with CC license badges and supports zh search", function()
+        local sample_index = [[
+        {
+          "schema_version": 1,
+          "generated_at": "2026-12-27T00:00:00Z",
+          "license": "OGDL-TW-1.0",
+          "total": 4,
+          "items": [
+            {
+              "id": 9001,
+              "t": "中老年慢性病照護手冊",
+              "a": "衛生福利部國民健康署",
+              "c": "medical_health",
+              "n": 2,
+              "u": "2026-06-01",
+              "s": "慢性病衛教與照護指南"
+            },
+            {
+              "id": 9002,
+              "t": "故事南檢專刊",
+              "a": "臺灣臺南地方檢察署",
+              "c": "judicial_legislative",
+              "n": 1,
+              "u": "2026-05-01",
+              "s": "檢察文化專題",
+              "l": "CC BY-SA 4.0"
+            },
+            {
+              "id": 9003,
+              "t": "全球金融危機專輯",
+              "a": "中央銀行",
+              "c": "academic_science",
+              "n": 1,
+              "u": "2026-04-01",
+              "s": "金融知識專書"
+            },
+            {
+              "id": 9004,
+              "t": "臺灣華文古籍選粹",
+              "a": "國家圖書館",
+              "c": "public_domain_heritage",
+              "n": 3,
+              "u": "2026-03-01",
+              "s": "公領域文獻"
+            }
+          ]
+        }
+        ]]
+        DataGov.clearCache()
+        Http.setHandler(function(url)
+            if url == DataGov.INDEX_URL then
+                return sample_index, nil, 200, url
+            end
+            return nil, "offline", nil, url
+        end)
+
+        local root = assert(DataGov:browse("datagov:explore"))
+        assert.equals(6, #root.folders) -- 最近更新 + 4 新主題 + 全部
+        assert.equals("datagov:explore:public_domain_heritage", root.folders[2].url)
+        assert.equals("datagov:explore:medical_health", root.folders[3].url)
+        assert.equals("datagov:explore:judicial_legislative", root.folders[4].url)
+        assert.equals("datagov:explore:academic_science", root.folders[5].url)
+
+        local jud = assert(DataGov:browse("datagov:explore:judicial_legislative"))
+        assert.equals(1, #jud.folders)
+        assert.matches("臺灣臺南地方檢察署", jud.folders[1].summary)
+        assert.matches("CC BY%-SA 4%.0", jud.folders[1].summary)
+
+        local MultiSearch = require("kaijuan.api.multisearch")
+        local med_res = MultiSearch.search("国民健康署", {
+            sources = { "datagov" },
+            expand_zh = true,
+        })
+        assert.equals(1, #med_res.folders)
+        assert.equals("中老年慢性病照護手冊", med_res.folders[1].title)
+
+        local ac_res = MultiSearch.search("中央银行", {
+            sources = { "datagov" },
+            expand_zh = true,
+        })
+        assert.equals(1, #ac_res.folders)
+        assert.equals("全球金融危機專輯", ac_res.folders[1].title)
     end)
 end)

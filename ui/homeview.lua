@@ -270,7 +270,7 @@ local function buildHomeViewClass(deps)
 
     function View:checkForUpdate()
         return UIKit.runAsyncTask(deps, {
-            message = "正在檢查開卷書房最新版本…",
+            message = "正在檢查開卷文獻庫最新版本…",
             require_online = true,
             work = function()
                 return Updater.check()
@@ -325,7 +325,7 @@ local function buildHomeViewClass(deps)
             {
                 id = "settings",
                 icon = "appbar.settings",
-                text = "書房設定",
+                text = "文獻庫設定",
                 callback = function()
                     SettingsDialog.show(function()
                         self:refresh()
@@ -357,7 +357,7 @@ local function buildHomeViewClass(deps)
         table.insert(items, {
             id = "exit",
             icon = "close",
-            text = "關閉開卷書房",
+            text = "關閉開卷文獻庫",
             callback = function()
                 UIKit.closeAllScreens(deps)
             end,
@@ -681,7 +681,7 @@ local function buildHomeViewClass(deps)
                 content_w = content_w,
                 title = "尚未新增私人書庫",
                 body = "如果你平常有用 Calibre、Calibre-Web、Kavita 或 Komga 整理電子書，"
-                    .. "可以把 OPDS 網址加進來，直接在開卷書房逛書庫與下載。",
+                    .. "可以把 OPDS 網址加進來，直接在開卷文獻庫逛書庫與下載。",
                 top_span = sc(16),
                 padding = sc(22),
                 show_parent = self,
@@ -800,7 +800,7 @@ local function buildHomeViewClass(deps)
 
         local header_block = UIKit.createHeader(deps, {
             content_w = content_w,
-            title = "開卷書房",
+            title = "開卷文獻庫",
             subtitle = string.format("免費合法中文書 · 已啟用 %d 個書源", enabled_count),
             show_parent = self,
             right_buttons = {

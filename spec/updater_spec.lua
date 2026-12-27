@@ -32,7 +32,7 @@ describe("Updater", function()
               "zip_url": "https://example.test/kaijuan.koplugin.zip",
               "zip_size_bytes": 154624,
               "release_notes_i18n": {
-                "zh_TW": "開卷書房 v1.2.0 更新",
+                "zh_TW": "開卷文獻庫 v1.2.0 更新",
                 "en": "KaiJuan v1.2.0"
               }
             }
@@ -41,7 +41,7 @@ describe("Updater", function()
         assert.is_nil(err)
         assert.equals("1.2.0", info.version)
         assert.equals("v1.2.0", info.tag)
-        assert.equals("開卷書房 v1.2.0 更新", info.notes)
+        assert.equals("開卷文獻庫 v1.2.0 更新", info.notes)
         assert.equals(154624, info.zip_size_bytes)
 
         local bad, bad_err = Updater.parseManifest("not-json")

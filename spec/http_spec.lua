@@ -462,4 +462,59 @@ describe("Http KOReader fallback (Kobo)", function()
         assert.is_nil(bad)
         assert.matches("沒有可儲存", bad_err)
     end)
+
+    it("overwrites target on update success and preserves old file on failure", function()
+        local old_html = "<!DOCTYPE html><html><body>舊版本內容</body></html>"
+        local new_html = "<!DOCTYPE html><html><body>新版本內容</body></html>"
+        local dest = helper.TMP_ROOT .. "/overwrite_article.html"
+
+        local p1, err1 = Http.saveContent(old_html, dest, { file_type = "html" })
+        assert.is_nil(err1)
+        assert.equals(dest, p1)
+        assert.equals(old_html, readFile(dest))
+
+        -- 失敗（空內容）時必須保留舊檔
+        local fail_p, fail_err = Http.saveContent("", dest, { file_type = "html", overwrite = true })
+        assert.is_nil(fail_p)
+        assert.is_not_nil(fail_err)
+        assert.equals(old_html, readFile(dest))
+
+        -- 成功且 overwrite=true 時覆蓋原檔且不產生 (2)
+        local p2, err2 = Http.saveContent(new_html, dest, { file_type = "html", overwrite = true })
+        assert.is_nil(err2)
+        assert.equals(dest, p2)
+        assert.equals(new_html, readFile(dest))
+        assert.is_false(fileExists(helper.TMP_ROOT .. "/overwrite_article (2).html"))
+
+        -- Http.download 失敗時（HTTP 500）保留舊檔，成功且 overwrite=true 時覆蓋原檔
+        local dl_dest = helper.TMP_ROOT .. "/overwrite_book.pdf"
+        local old_pdf = "%PDF-1.4\nold\nstartxref\n10\n%%EOF\n"
+        local new_pdf = "%PDF-1.4\nnew\nstartxref\n10\n%%EOF\n"
+        helper.writeFile(dl_dest, old_pdf)
+
+        Http.setDownloadHandler(function()
+            return false, "server error", 500
+        end)
+        local dl_fail, dl_fail_err = Http.download("https://example.org/book.pdf", dl_dest, {
+            file_type = "pdf",
+            overwrite = true,
+        })
+        assert.is_nil(dl_fail)
+        assert.is_not_nil(dl_fail_err)
+        assert.equals(old_pdf, readFile(dl_dest))
+        assert.is_false(fileExists(dl_dest .. ".part"))
+
+        Http.setDownloadHandler(function(__, part_path)
+            helper.writeFile(part_path, new_pdf)
+            return true, nil, 200
+        end)
+        local dl_ok, dl_ok_err = Http.download("https://example.org/book.pdf", dl_dest, {
+            file_type = "pdf",
+            overwrite = true,
+        })
+        Http.setDownloadHandler(nil)
+        assert.is_nil(dl_ok_err)
+        assert.equals(dl_dest, dl_ok)
+        assert.equals(new_pdf, readFile(dl_dest))
+    end)
 end)

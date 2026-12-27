@@ -67,11 +67,14 @@ describe("Wikisource", function()
 
         local root, rerr = Wikisource:browse()
         assert.is_nil(rerr)
-        assert.equals(6, #root.folders)
+        assert.equals(9, #root.folders)
         assert.equals("wikisource:classics", root.folders[1].url)
         assert.equals("必讀古典名著", root.folders[1].title)
         assert.equals("古典小說", root.folders[2].title)
         assert.equals("諸子百家", root.folders[6].title)
+        assert.equals("儒道經典", root.folders[7].title)
+        assert.equals("中醫典籍", root.folders[8].title)
+        assert.equals("臺灣方志", root.folders[9].title)
 
         local classics, cerr = Wikisource:browse("wikisource:classics")
         assert.is_nil(cerr)
@@ -121,5 +124,47 @@ describe("Wikisource", function()
         local bad, bad_err = Wikisource:browse("wikisource:invalid")
         assert.is_nil(bad)
         assert.is_not_nil(bad_err)
+    end)
+
+    it("provides offline curated Confucian/Daoist, TCM, and Taiwan gazetteer shelves", function()
+        local cases = {
+            { key = "confucian_daoist", title = "維基文庫 · 儒道經典", must_have = "周易" },
+            { key = "tcm_classics", title = "維基文庫 · 中醫典籍", must_have = "傷寒論" },
+            { key = "taiwan_gazetteers", title = "維基文庫 · 臺灣方志", must_have = "臺灣通史" },
+        }
+        for __, c in ipairs(cases) do
+            local url = "wikisource:" .. c.key
+            assert.is_false(Wikisource:needsOnline(url))
+            local shelf, err = Wikisource:browse(url)
+            assert.is_nil(err)
+            assert.equals(c.title, shelf.title)
+            assert(#shelf.books >= 6)
+            local found = false
+            for __, b in ipairs(shelf.books) do
+                if b.page_title == c.must_have then
+                    found = true
+                    break
+                end
+            end
+            assert.is_true(found, "missing expected title: " .. c.must_have)
+        end
+
+        -- 確認黃帝內經（素問）的 page_title 對應真實維基文庫條目名稱
+        local tcm = assert(Wikisource:browse("wikisource:tcm_classics"))
+        assert.equals("黃帝內經素問", tcm.books[1].page_title)
+        assert.equals("黃帝內經（素問）", tcm.books[1].display_title)
+
+        -- 確認 WS-Export 可正確解析新分類書目下載網址
+        local dl_url, dl_err, dl_opts = Wikisource:resolveDownload(tcm.books[1])
+        assert.is_nil(dl_err)
+        assert.matches("^https://ws%-export%.wmcloud%.org/%?format=epub%-3&lang=zh&page=", dl_url)
+        assert.equals(90, dl_opts.timeout)
+
+        -- 確認繁簡雙向本地過濾函式能正確匹配新分類書目
+        local BrowserView = require("kaijuan.ui.browserview")
+        local gaz = assert(Wikisource:browse("wikisource:taiwan_gazetteers"))
+        local filtered = BrowserView.filterShelfItems(gaz, "台湾通史")
+        assert.equals(1, #filtered.books)
+        assert.equals("臺灣通史", filtered.books[1].page_title)
     end)
 end)

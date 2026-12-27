@@ -27,7 +27,14 @@ function Wikisource.clearCache()
 end
 
 function Wikisource:needsOnline(url)
-    return url ~= nil and url ~= "" and url ~= "wikisource:classics"
+    if not url or url == "" then
+        return false
+    end
+    local key = url:match("^wikisource:([%w_]+)$")
+    if key and Wikisource.CURATED_LISTS and Wikisource.CURATED_LISTS[key] then
+        return false
+    end
+    return true
 end
 
 Wikisource.BROWSE_CATEGORIES = {
@@ -61,6 +68,21 @@ Wikisource.BROWSE_CATEGORIES = {
         title = "諸子百家",
         summary = "諸子思想、兵法、筆記與雜著",
     },
+    {
+        key = "confucian_daoist",
+        title = "儒道經典",
+        summary = "論語、孟子、大學、中庸、道德經、莊子、周易等經典",
+    },
+    {
+        key = "tcm_classics",
+        title = "中醫典籍",
+        summary = "黃帝內經（素問、靈樞）、傷寒論、金匱要略、本草綱目等",
+    },
+    {
+        key = "taiwan_gazetteers",
+        title = "臺灣方志",
+        summary = "臺灣通史、臺灣府志、淡水廳志、彰化縣志等歷史方志",
+    },
 }
 
 Wikisource.CLASSICS = {
@@ -84,6 +106,53 @@ Wikisource.CLASSICS = {
     { title = "世說新語", authors = "劉義慶", description = "南朝志人小說集，記錄魏晉名士的言行風采。" },
     { title = "唐詩三百首", authors = "蘅塘退士 編", description = "最廣為流傳的唐詩選本，適合入門與反覆吟詠。" },
     { title = "古文觀止", authors = "吳楚材、吳調侯 編", description = "清代古文精選讀本，囊括先秦至明代名篇。" },
+}
+
+Wikisource.CONFUCIAN_DAOIST = {
+    { title = "論語", authors = "孔子及弟子", description = "儒家四書之一，記錄孔子與弟子的言行問答。" },
+    { title = "孟子", authors = "孟子", description = "儒家四書之一，闡揚仁政與性善學說。" },
+    { title = "大學", authors = "曾子 傳", description = "儒家四書之一，論述格物致知、修身齊家治國平天下之道。" },
+    { title = "中庸", authors = "子思 述", description = "儒家四書之一，闡發不偏不倚、至誠盡性之理。" },
+    { title = "道德經", authors = "老子", description = "道家哲學核心經典，論述道法自然與無為而治。" },
+    { title = "莊子", authors = "莊周", description = "道家重要典籍，以寓言展現逍遙遊與齊物思想。" },
+    { title = "周易", authors = "周文王 等", description = "群經之首（易經），以陰陽八卦闡釋萬物變化之理。" },
+    { title = "列子", authors = "列禦寇", description = "道家典籍，保存豐富先秦寓言與哲思。" },
+}
+
+Wikisource.TCM_CLASSICS = {
+    {
+        title = "黃帝內經素問",
+        display_title = "黃帝內經（素問）",
+        authors = "託名黃帝、岐伯",
+        description = "中醫理論奠基經典，論述陰陽五行、藏象經絡與養生之道。",
+    },
+    {
+        title = "黃帝內經靈樞",
+        display_title = "黃帝內經（靈樞）",
+        authors = "託名黃帝、岐伯",
+        description = "中醫經典《黃帝內經》另一部，詳述經絡俞穴與針灸學說。",
+    },
+    { title = "傷寒論", authors = "張仲景", description = "東漢中醫臨床經典，確立六經辨證與經方體系。" },
+    { title = "金匱要略", authors = "張仲景", description = "中國現存最早論述內科雜病診治之中醫典籍。" },
+    { title = "神農本草經", authors = "託名神農", description = "中國現存最早本草學專著，載錄三百六十五種藥物。" },
+    { title = "本草綱目", authors = "李時珍", description = "明代本草學巨著，系統分類記述歷代藥物與方劑。" },
+    { title = "難經", authors = "扁鵲", description = "闡發《黃帝內經》疑難之八十一問答，重視脈診與經絡。" },
+}
+
+Wikisource.TAIWAN_GAZETTEERS = {
+    { title = "臺灣通史", authors = "連橫", description = "記述隋代至清代甲午割臺前之臺灣歷史通史。" },
+    { title = "臺灣府志", authors = "蔣毓英 等纂", description = "清領時期首部臺灣官修府志，記錄建置、風土與物產。" },
+    { title = "淡水廳志", authors = "陳培桂 纂", description = "詳載清代北臺灣淡水廳之疆域、街莊、風俗與文獻。" },
+    { title = "彰化縣志", authors = "周璽 等纂", description = "記述清代中部彰化縣沿革、水利、教育與人物事蹟。" },
+    { title = "澎湖廳志", authors = "林豪 纂", description = "記錄清代澎湖群島海防、聚落與漁業民生史料。" },
+    { title = "噶瑪蘭廳志", authors = "陳淑均 纂", description = "詳記清代宜蘭（噶瑪蘭）開墾、地理與族群史料。" },
+}
+
+Wikisource.CURATED_LISTS = {
+    classics = Wikisource.CLASSICS,
+    confucian_daoist = Wikisource.CONFUCIAN_DAOIST,
+    tcm_classics = Wikisource.TCM_CLASSICS,
+    taiwan_gazetteers = Wikisource.TAIWAN_GAZETTEERS,
 }
 
 local function preferredFormat()
@@ -297,16 +366,19 @@ function Wikisource:browse(url)
     end
 
     local file_type = preferredFormat()
-    if url == "wikisource:classics" then
+    local curated_key = url:match("^wikisource:([%w_]+)$")
+    local curated_list = curated_key and Wikisource.CURATED_LISTS[curated_key] or nil
+    if curated_list then
         local books = {}
-        for i, item in ipairs(Wikisource.CLASSICS) do
-            local id = "ws_classic_" .. tostring(i)
+        for i, item in ipairs(curated_list) do
+            local id_prefix = (curated_key == "classics") and "ws_classic_" or ("ws_" .. curated_key .. "_")
+            local id = id_prefix .. tostring(i)
             table.insert(
                 books,
                 Book.new(Wikisource.ID, {
                     id = id,
                     page_title = item.title,
-                    title = item.title,
+                    title = item.display_title or item.title,
                     authors = item.authors,
                     description = item.description,
                     language = "中文",
@@ -315,7 +387,7 @@ function Wikisource:browse(url)
             )
         end
         return {
-            title = "維基文庫 · 必讀古典名著",
+            title = "維基文庫 · " .. findCategoryTitle(curated_key),
             folders = {},
             books = books,
             next_url = nil,

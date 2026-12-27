@@ -38,6 +38,7 @@ INCLUDE_KEYWORDS = (
     "特展", "博物", "科普", "生態", "海洋", "原住民", "客家",
     "旅遊", "漫遊", "指南", "秘笈", "百科", "辭典", "古蹟", "燈塔",
     "建築", "防災", "居家", "圖鑑", "辨識", "選集", "簡介",
+    "專輯", "學報", "套書",
 )
 
 EXCLUDE_KEYWORDS = (
@@ -57,6 +58,9 @@ EXCLUDE_KEYWORDS = (
     "修業規範", "系所簡介", "實施計畫", "擴展計畫",
     "Q&A", "q&a", "國民旅遊卡", "修業規定", "宣導單張", "海報", "摺頁",
     "推廣計畫", "員工性別",
+    # 排除法規條文類資料集（保留給未來全國法規資料庫書源，避免目錄重疊）
+    "法規", "辦法", "要點", "條例", "規則", "施行細則", "法令", "自治條例",
+    "評鑑基準", "審查注意事項",
 )
 
 GENERIC_EXCLUDE_TITLES = {
@@ -141,19 +145,100 @@ MARITIME_AVIATION_KEYWORDS = (
     "空側", "民航", "航運", "碼頭", "越波", "波浪", "潮位", "風浪",
 )
 
+HEALTH_AGENCIES = (
+    "衛生福利部", "國民健康署", "疾病管制署", "中醫藥司", "中央健康保險署",
+    "食品藥物管理署", "醫事司", "衛生局",
+)
+
+HEALTH_KEYWORDS = (
+    "臨床", "診療指引", "癌症", "照護", "傳染病", "防治", "中醫", "中藥",
+    "口腔", "慢性病", "健康", "醫療", "長照", "營養", "保健", "COVID",
+    "BMI", "篩檢", "衛教", "防疫",
+)
+
+JUDICIAL_LEG_AGENCIES = (
+    "司法院", "憲法法庭", "立法院", "監察院", "檢察署", "法務部",
+    "法制局", "預算中心",
+)
+
+ACADEMIC_AGENCIES = (
+    "中央研究院", "國立自然科學博物館", "中央銀行", "國家科學及技術委員會",
+)
+
+HERITAGE_PD_AGENCIES = (
+    "國家圖書館", "國史館", "臺灣文獻館", "台灣文獻館", "檔案管理局",
+)
+
+HERITAGE_PD_KEYWORDS = (
+    "華文電子書", "古籍", "日治", "公領域", "臺灣文獻", "台灣文獻",
+)
+
+ALLOWED_CONTENT_TYPE_SUBSTRINGS = (
+    "application/pdf",
+    "application/x-pdf",
+    "application/json",
+    "application/xml",
+    "text/xml",
+    "text/csv",
+    "application/csv",
+    "application/octet-stream",
+    "binary/octet-stream",
+)
+
+
+def extract_license_code(raw_lic: str) -> str:
+    lic = clean_text(raw_lic)
+    if not lic:
+        return ""
+    if any(bad in lic for bad in ("保留", "館內", "限閱", "非商業")):
+        return ""
+    if "政府資料開放授權條款" in lic:
+        return "OGDL-TW-1.0"
+    upper = lic.upper()
+    if "CC " in upper or "CC-" in upper or "CC0" in upper or "創作共用" in lic:
+        m = re.search(r"(CC(?:\s+BY(?:-[A-Z]+)*\s+[\d.]+|0(?:\s+[\d.]+)?))", upper)
+        return m.group(1).strip() if m else "CC"
+    return ""
+
+
+def is_allowed_content_type(content_type: str, url: str) -> bool:
+    if not content_type:
+        return True
+    mime = content_type.split(";", 1)[0].strip().lower()
+    if mime in ("text/html", "application/xhtml+xml"):
+        return False
+    if any(sub in mime for sub in ALLOWED_CONTENT_TYPE_SUBSTRINGS):
+        return True
+    # 部分政府檔案主機對 PDF 回傳空或通用型別，若網址本身以 .pdf 結尾且非 HTML 錯誤頁則放行
+    if url.lower().split("?", 1)[0].endswith(".pdf") and not mime.startswith("text/"):
+        return True
+    return False
+
+
 def classify(title: str, agency: str) -> str:
-    # 1. 明確的政策／年報／產業報告
+    # 1. 明確的政策／年報／產業報告（但中央銀行季刊／專輯／專書優先歸學術期刊）
+    if any(ag in agency for ag in HERITAGE_PD_AGENCIES) or any(k in title for k in HERITAGE_PD_KEYWORDS):
+        return "public_domain_heritage"
+    if any(ag in agency for ag in JUDICIAL_LEG_AGENCIES):
+        return "judicial_legislative"
+    if any(ag in agency for ag in HEALTH_AGENCIES) and (
+        any(k in title for k in HEALTH_KEYWORDS) or "衛生" in agency or "健康" in agency
+    ):
+        return "medical_health"
+    if any(ag in agency for ag in ACADEMIC_AGENCIES) and not any(
+        k in title for k in ("年報", "金融穩定")
+    ):
+        return "academic_science"
+    if any(k in title for k in ("學報", "季刊", "科普專刊")) and "機場" not in agency:
+        return "academic_science"
     if any(k in title for k in POLICY_ANNUAL_TITLE_KEYWORDS):
         return "policy_annual"
-    # 2. 衛生與衛教機關（優先留在生活手冊區，避免誤歸自然生態）
-    if "衛生局" in agency or "衛生福利部" in agency:
-        return "digital_life"
-    # 3. 數位通訊研討會與 NCC（避免因「展覽」誤歸旅遊區）
+    # 2. 數位通訊研討會與 NCC（避免因「展覽」誤歸旅遊區）
     if "通訊傳播委員會" in agency or "數位多媒體" in title:
         if any(k in title for k in ("數位", "資安", "廣播")):
             return "digital_life"
         return "policy_annual"
-    # 4. 海洋研究／保育主管機關（細分為保育生態 vs 海洋科學研究，保留人文海洋給文化旅遊區）
+    # 3. 海洋研究／保育主管機關（細分為保育生態 vs 海洋科學研究，保留人文海洋給文化旅遊區）
     if (
         ("海洋保育" in title or "海洋保育署" in agency or "海洋研究院" in agency)
         and not any(k in title for k in OCEAN_CULTURE_KEYWORDS)
@@ -161,27 +246,27 @@ def classify(title: str, agency: str) -> str:
         if "海洋保育署" in agency or any(k in title for k in OCEAN_CONSERVATION_KEYWORDS):
             return "ocean_conservation"
         return "marine_science"
-    # 5. 觀光旅遊與文化古蹟
+    # 4. 觀光旅遊與文化古蹟
     if "觀光署" in agency or any(k in title for k in CATEGORY_RULES[0][1]):
         return "culture_travel"
-    # 6. 交通工程與運輸研究（細分為港灣海運航空 vs 公路鐵道道路安全）
+    # 5. 交通工程與運輸研究（細分為港灣海運航空 vs 公路鐵道道路安全）
     if "運輸研究所" in agency or "高速公路局" in agency or any(k in title for k in CATEGORY_RULES[1][1]):
         if any(k in title for k in MARITIME_AVIATION_KEYWORDS):
             return "maritime_aviation"
         return "land_transport"
-    # 7. 自然生態與科普（已改用雙字詞避免誤中布農族）
+    # 6. 自然生態與科普（已改用雙字詞避免誤中布農族）
     hay = f"{title} {agency}"
     if any(k in hay for k in CATEGORY_RULES[2][1]):
         if any(k in title for k in OCEAN_CONSERVATION_KEYWORDS):
             return "ocean_conservation"
         return "marine_science"
-    # 8. 數位科技、建築與生活手冊
+    # 7. 數位科技、建築與生活手冊
     if (
         any(ag in agency for ag in ("數位發展部", "建築研究所"))
         or any(k in title for k in CATEGORY_RULES[3][1])
     ):
         return "digital_life"
-    # 9. 其餘歸入政策年報與產業報告
+    # 8. 其餘歸入政策年報與產業報告
     return "policy_annual"
 
 
@@ -211,7 +296,12 @@ def probe_single_url(url: str, timeout: int = 8) -> tuple:
             req = urllib.request.Request(safe_url, method="HEAD", headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 status = resp.getcode() or 200
-                return (status < 400, f"HTTP {status}")
+                ct = resp.headers.get("Content-Type", "")
+                if status >= 400:
+                    return (False, f"HTTP {status}")
+                if not is_allowed_content_type(ct, safe_url):
+                    return (False, f"Content-Type: {ct}")
+                return (True, f"HTTP {status}")
         except urllib.error.HTTPError as exc:
             if exc.code in (400, 403, 404, 405, 501):
                 try:
@@ -220,7 +310,12 @@ def probe_single_url(url: str, timeout: int = 8) -> tuple:
                     with urllib.request.urlopen(req, timeout=timeout) as resp:
                         resp.read(1)
                         status = resp.getcode() or 200
-                        return (status < 400, f"HTTP {status}")
+                        ct = resp.headers.get("Content-Type", "")
+                        if status >= 400:
+                            return (False, f"HTTP {status}")
+                        if not is_allowed_content_type(ct, safe_url):
+                            return (False, f"Content-Type: {ct}")
+                        return (True, f"HTTP {status}")
                 except urllib.error.HTTPError as get_exc:
                     return (False, f"HTTP {get_exc.code}")
                 except ssl.SSLError as get_exc:
@@ -290,8 +385,8 @@ def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False
         if cost and cost != "免費":
             continue
 
-        lic = clean_text(it.get("授權方式"))
-        if "政府資料開放授權條款" not in lic:
+        lic_code = extract_license_code(it.get("授權方式"))
+        if not lic_code:
             continue
 
         fmts = [f.strip().upper() for f in str(it.get("檔案格式") or "").split(";") if f.strip()]
@@ -327,6 +422,8 @@ def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False
             "u": updated,
             "s": summary,
         }
+        if lic_code != "OGDL-TW-1.0":
+            entry["l"] = lic_code
         if keep_probe_urls:
             entry["_probe_urls"] = urls
         candidates.append(entry)

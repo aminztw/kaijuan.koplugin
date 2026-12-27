@@ -1324,13 +1324,13 @@ describe("UI Redesign", function()
         assert.is_true(is_rt)
         assert(anchor_geom.x > 0)
 
-        -- 依序為：使用說明、書房設定、最近下載、檢查外掛更新、關閉開卷書房
+        -- 依序為：使用說明、文獻庫設定、最近下載、檢查外掛更新、關閉開卷文獻庫
         assert.equals(5, #menu.buttons)
         assert.equals("使用說明", menu.buttons[1][1].text)
-        assert.equals("書房設定", menu.buttons[2][1].text)
+        assert.equals("文獻庫設定", menu.buttons[2][1].text)
         assert.matches("最近下載", menu.buttons[3][1].text)
         assert.equals("檢查外掛更新", menu.buttons[4][1].text)
-        assert.equals("關閉開卷書房", menu.buttons[5][1].text)
+        assert.equals("關閉開卷文獻庫", menu.buttons[5][1].text)
 
         -- 點「檢查外掛更新」透過 Http mock 回報目前已是最新
         local Http = require("kaijuan.util.http")
@@ -1342,7 +1342,7 @@ describe("UI Redesign", function()
         home:checkForUpdate()
         assert.matches("最新版本", state.shown[#state.shown].text)
 
-        -- 點「關閉開卷書房」會關閉選單與 HomeView
+        -- 點「關閉開卷文獻庫」會關閉選單與 HomeView
         local before_exit = #state.closed
         menu.buttons[5][1].callback()
         assert.equals(before_exit + 2, #state.closed)
@@ -1387,5 +1387,63 @@ describe("UI Redesign", function()
         dlg.buttons[1][1].callback()
         assert.equals("寺廟", shelf.filter_query)
         assert.is_not_nil(findButton("過濾：「寺廟」（符合 1 筆 · 點此清除）"))
+    end)
+
+    it("shows secondary update button for downloaded books and overwrites safely", function()
+        local Http = require("kaijuan.util.http")
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local book = {
+            id = "upd1",
+            source = "mock_upd",
+            title = "更新測試書",
+            display_title = "更新測試書",
+            authors = "測試機關",
+            file_type = "pdf",
+            download_url = "https://example.org/upd1.pdf",
+        }
+        local dl_dir = Settings:getDownloadDir()
+        local Book = require("kaijuan.api.book")
+        local existing_path = Book.path(book, dl_dir)
+        local old_pdf = "%PDF-1.4\nold\nstartxref\n10\n%%EOF\n"
+        local new_pdf = "%PDF-1.4\nnew\nstartxref\n10\n%%EOF\n"
+        helper.writeFile(existing_path, old_pdf)
+
+        Sources.registerDynamic("mock_upd", {
+            ID = "mock_upd",
+            NAME = "測試更新書源",
+            resolveDownload = function(__, b)
+                return b.download_url, nil, { file_type = "pdf" }
+            end,
+        })
+
+        clearButtons()
+        BookDialog.show(book, function() end, nil)
+        assert.is_not_nil(findButton("立即閱讀"))
+        local update_btn = findButton("重新下載（更新）")
+        assert.is_not_nil(update_btn)
+
+        -- 模擬更新失敗：保留舊檔並提示
+        Http.setDownloadHandler(function()
+            return false, "network down", 500
+        end)
+        update_btn.callback()
+        local f1 = assert(io.open(existing_path, "rb"))
+        assert.equals(old_pdf, f1:read("*a"))
+        f1:close()
+        assert.matches("已保留原本的檔案", state.shown[#state.shown].text)
+
+        -- 模擬更新成功：原子覆蓋舊檔並提示更新完成
+        Http.setDownloadHandler(function(__, part_path)
+            helper.writeFile(part_path, new_pdf)
+            return true, nil, 200
+        end)
+        update_btn.callback()
+        Http.setDownloadHandler(nil)
+        local f2 = assert(io.open(existing_path, "rb"))
+        assert.equals(new_pdf, f2:read("*a"))
+        f2:close()
+        assert.matches("更新完成", state.shown[#state.shown].text)
     end)
 end)
