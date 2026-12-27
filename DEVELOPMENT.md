@@ -90,7 +90,7 @@ kaijuan.koplugin/
 │   ├── updater.lua          # GitHub Releases plugin-manifest.json 版本檢查
 │   └── zhutil.lua           # 離線繁簡轉換、雙向查詢展開與 UTF-8 檔名截斷
 ├── spec/                    # 離線單元測試（相容 busted 與 luajit test.lua，不打包進 zip）
-├── docs/screenshots/        # README 用 Kindle Scribe 實機截圖（不打包進 zip）
+├── docs/screenshots/        # README 用 Kindle 實機截圖（不打包進 zip）
 ├── .github/workflows/       # CI、Release 與每週索引／文資拆檔排程（不打包進 zip）
 ├── test.lua                 # 零相依 LuaJIT 測試執行器
 ├── CHANGELOG.md             # 版本更新紀錄（隨 zip 打包）

@@ -22,7 +22,7 @@ Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Ki
 ## ⭐ Key Features
 
 - **Five legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
-- **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`), and existing files show `✓ 已下載`.
+- **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`) plus tap-to-filter heritage type chips for monuments and historic buildings, and existing files show `✓ 已下載`.
 - **Direct Wi-Fi downloads & Kobo compatibility**: Prompts to enable Wi-Fi, checks free space, supports tap-to-cancel progress, offers one-tap **Read Now**, keeps a recent downloads list, and works natively on **stock Kobo without `curl`**.
 - **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, Check for Updates, and Close, while sub-page **Close** exits the entire plugin at once.
 
@@ -50,7 +50,7 @@ Listed in default Browse order:
 
 | Source | Highlights | Browse Categories | Formats |
 | --- | --- | --- | --- |
-| **臺灣政府書庫** ([`data.gov.tw`](https://data.gov.tw/) / [`data.boch.gov.tw`](https://data.boch.gov.tw/)) | Official Taiwanese public publications & cultural heritage guides (OGDL-TW-1.0 attribution) | 5 curated categories (34 presets): Monuments (112 national + 1,066 across 21 cities), Historic Buildings (1,793 across 22 cities), Folklore (24 important + 5 regions), Crafts (216), Museums, Nature & Columns, Indigenous & Local, Policy Reports; plus 408 link-checked official PDFs | PDF, clean offline HTML (anthologies where supported) |
+| **臺灣政府書庫** ([`data.gov.tw`](https://data.gov.tw/) / [`data.boch.gov.tw`](https://data.boch.gov.tw/)) | Official Taiwanese public publications & cultural heritage guides (OGDL-TW-1.0 attribution) | 5 curated categories (34 presets): Monuments (112 national + 1,066 across 21 cities), Historic Buildings (1,793 across 22 cities), Folklore (24 important + 5 regions), Crafts (216), Museums, Nature & Columns, Indigenous & Local, Policy Reports; sub-grouped long catalogs (Crafts, Performing Arts, NPM, NSTM, Fishery Q&A); plus 7 exploration themes (408 link-checked official PDFs) | PDF, clean offline HTML (anthologies where supported) |
 | **寶島書庫** ([`epub.tw`](https://www.epub.tw/)) | Taiwanese CC & public-domain Traditional Chinese ebooks | Live site categories | EPUB (some link externally) |
 | **維基文庫** ([`Wikisource`](https://zh.wikisource.org/)) | Classics, poetry, and history exported on demand | 20 must-reads, novels, poetry, history, philosophy | EPUB 3, TXT |
 | **古騰堡中文書庫** ([`Project Gutenberg`](https://www.gutenberg.org/)) | Public-domain Chinese catalog (no audiobooks) | Full paginated catalog | EPUB, MOBI, TXT |
