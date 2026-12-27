@@ -194,7 +194,7 @@ local function buildFolderCard(deps, width, folder, show_parent, on_open)
             return deps.VerticalGroup:new {
                 align = "left",
                 deps.TextWidget:new {
-                    text = "📁 " .. (folder.title or "未命名目錄"),
+                    text = "◆ " .. (folder.title or "未命名目錄"),
                     face = deps.getFace(20, true),
                     bold = true,
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
@@ -475,7 +475,7 @@ local function buildResultsViewClass(deps)
         local errs = (self.result and self.result.errors) or {}
         if #errs > 0 then
             local banner_btn = UIKit.createButton(deps, {
-                text = string.format("⚠ %d 個書源暫時無法連線（點此查看詳情）", #errs),
+                text = string.format("注意：%d 個書源暫時無法連線（點此查看詳情）", #errs),
                 width = content_w,
                 height = sc(38),
                 text_font_size = 16,
