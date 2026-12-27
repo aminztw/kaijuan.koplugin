@@ -16,12 +16,12 @@ Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Ki
 
 | <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: | :---: |
-| **Search Home**<br />Overflow menu &amp; quick picks | **Browse Shelves**<br />Taiwan Gov Library first (5 sources) | **Search Results**<br />Source tabs &amp; heritage guides |
+| **Search Home**<br />Overflow menu &amp; quick picks | **Browse Shelves**<br />Taiwan Gov Library first (7 sources) | **Search Results**<br />Source tabs &amp; heritage guides |
 
 <a id="features"></a>
 ## ⭐ Key Features
 
-- **Five legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
+- **Seven legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, **全國法規資料庫 (`law.moj.gov.tw`)**, **CBETA 中華電子佛典 (`DILA-edu/CBETA-txt`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
 - **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`) plus tap-to-filter heritage type chips for monuments and historic buildings, and existing files show `✓ 已下載`.
 - **Direct Wi-Fi downloads & Kobo compatibility**: Prompts to enable Wi-Fi, checks free space, supports tap-to-cancel progress, offers one-tap **Read Now**, keeps a recent downloads list, and works natively on **stock Kobo without `curl`**.
 - **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, Check for Updates, and Close, while sub-page **Close** exits the entire plugin at once.
@@ -52,6 +52,7 @@ Listed in default Browse order:
 | --- | --- | --- | --- |
 | **臺灣政府書庫** ([`data.gov.tw`](https://data.gov.tw/) / [`data.boch.gov.tw`](https://data.boch.gov.tw/)) | Official Taiwanese public publications & cultural heritage guides (OGDL-TW-1.0 / CC attribution; law/regulation datasets excluded) | 5 curated categories (34 presets); plus exploration index (7 balanced themes; 341 live & `Content-Type`-checked PDFs) | PDF, clean offline HTML (with pure-CSS E-Ink cover page) |
 | **全國法規資料庫** ([`law.moj.gov.tw`](https://law.moj.gov.tw/)) | Active Taiwan laws & orders (Copyright Act Art. 9; abolished entries excluded) | **Constitution & Laws** (1,029 active, bundled offline); **Orders** (7,254 across 28 slim agency splits loaded on demand, ≤ 85 KB each) | Clean offline HTML (line-by-line streaming parser, `<h1>`/`<h2>` TOC, pure-CSS cover) |
+| **CBETA 中華電子佛典** ([`DILA-edu/CBETA-txt`](https://github.com/DILA-edu/CBETA-txt)) | Non-commercial free distribution, no API key required | **Featured Sutras** (11 pinned) + 28 works across Prajñāpāramitā, Lotus, Pure Land, Chan, Avataṃsaka, etc. (per-juan download for > 10 juans) | Clean offline HTML (streaming parser, `<h1>`/`<h2>` TOC, pure-CSS cover) |
 | **寶島書庫** ([`epub.tw`](https://www.epub.tw/)) | Taiwanese CC & public-domain Traditional Chinese ebooks | Live site categories | EPUB (some link externally) |
 | **維基文庫** ([`Wikisource`](https://zh.wikisource.org/)) | Classics, poetry, and history exported on demand | 20 must-reads, novels, poetry, history, philosophy, Confucian/Daoist classics, TCM classics, Taiwan gazetteers | EPUB 3, TXT |
 | **古騰堡中文書庫** ([`Project Gutenberg`](https://www.gutenberg.org/)) | Public-domain Chinese catalog (no audiobooks) | Full paginated catalog | EPUB, MOBI, TXT |
@@ -105,7 +106,7 @@ No. All internal modules live under the isolated `kaijuan.*` namespace and never
 
 ## 🙏 Credits & License
 
-- Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only a lightweight open-data index (`data/datagov_index.json`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
-- Thanks to **data.gov.tw**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community.
+- Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only lightweight open-data indexes (`data/datagov_index.json`, `data/cbeta_index.json`, `data/moj_law/`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
+- Thanks to **data.gov.tw**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **Laws & Regulations Database of the ROC (`law.moj.gov.tw`)**, **CBETA (`DILA-edu/CBETA-txt`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community.
 - Architecture, tests, and packaging: [`DEVELOPMENT.md`](DEVELOPMENT.md) · Changelog: [`CHANGELOG.md`](CHANGELOG.md) · License: [`MIT License`](LICENSE).
 - <sub>Naming note: `kaijuan` comes from 「開卷有益」 (opening a book is beneficial); the UI displays 「開卷文獻庫」.</sub>

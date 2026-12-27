@@ -51,9 +51,11 @@ kaijuan.koplugin/
 ├── kaijuan_loader.lua       # kaijuan.* 專屬命名空間載入器
 ├── api/                     # 書源與搜尋核心
 │   ├── source.lua           # 書源基底介面（extend / search / needsOnline / browse / resolveDownload）
-│   ├── sources.lua          # 書源註冊表（內建 5 書源，臺灣政府書庫置頂＋動態 OPDS 書庫）
+│   ├── sources.lua          # 書源註冊表（內建 7 書源，臺灣政府書庫置頂＋動態 OPDS 書庫）
 │   ├── book.lua             # 書籍資料、檔案大小解析、安全路徑與已下載偵測
-│   ├── datagov.lua          # 臺灣政府書庫（data.gov.tw、文資拆檔、HTML 產生與探索索引搜尋）
+│   ├── datagov.lua          # 臺灣政府書庫（data.gov.tw、文資拆檔、純 CSS 書封 HTML 產生與探索索引搜尋）
+│   ├── moj_law.lua          # 全國法規資料庫（現行法規六法體系分類、io.lines 串流解析防 OOM）
+│   ├── cbeta.lua            # CBETA 中華電子佛典（DILA-edu/CBETA-txt、免 API Key、逐行串流排版）
 │   ├── epubtw.lua           # 寶島書庫（epub.tw OPDS、搜尋快取、外部取得頁標記）
 │   ├── wikisource.lua       # 維基文庫（MediaWiki 搜尋、分類書架快取、WS-Export 匯出）
 │   ├── gutenberg.lua        # 古騰堡中文書庫（OPDS、排除有聲書）
@@ -61,12 +63,16 @@ kaijuan.koplugin/
 │   ├── opds.lua             # 通用 OPDS 1.2 客戶端（/opds 自動探測、OpenSearch 範本）
 │   ├── libraries.lua        # 自訂私人書庫動態註冊與同步管理
 │   └── multisearch.lua      # 繁簡雙向展開、多書源彙整去重與錯誤隔離
-├── data/                    # 開放資料索引與文資精簡拆檔
-│   ├── datagov_index.json   # 輕量可讀官方出版品探索索引（408 筆，隨 zip 打包）
+├── data/                    # 開放資料索引與文資／法規精簡拆檔
+│   ├── datagov_index.json   # 輕量官方出版品探索索引（341 筆，隨 zip 打包）
+│   ├── cbeta_index.json     # 輕量 CBETA 精選經目索引（28 部，隨 zip 打包）
+│   ├── moj_law/             # 全國法規資料庫分層索引（laws_core.json + manifest.json 隨 zip 打包；orders_*.json 不打包）
 │   └── boch/                # 文資局 51 個輕量分區／縣市 JSON（GitHub Raw 託管，不打包進 zip）
 ├── scripts/                 # 僅供本機與 GitHub Actions 使用的索引建置腳本（不打包進 zip）
-│   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、存活檢查與索引產生
-│   └── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留
+│   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、HTTP+Content-Type 存活檢查與索引產生
+│   ├── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留
+│   ├── build_moj_law_index.py # law.moj.gov.tw 剔除已廢止法規與憲法／法律／命令分層拆檔
+│   └── build_cbeta_index.py   # DILA-edu/CBETA-txt 經目存活檢查與輕量索引產生
 ├── ui/                      # 高對比 E-Ink 卡片式介面（延遲載入 KOReader 元件）
 │   ├── format.lua           # 純 Lua 格式化與分頁計算（零 KOReader 相依）
 │   ├── uikit.lua            # 共用卡片元件、圖示標頭、錨定選單、視窗堆疊與非同步包裝
@@ -156,7 +162,7 @@ kaijuan.koplugin/
 ## 6. CI、排程更新與 Release 發佈流程
 
 - **持續整合**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：推送 `main` 或開啟 PR 時自動安裝 `luajit zip unzip`，執行語法檢查、`luajit test.lua`，並驗證打包後的 `kaijuan.koplugin.zip` 內容與 SHA-256（皆已升級至 `actions/checkout@v6`／Node.js 24）。
-- **每週開放資料索引與文資拆檔排程**（[`.github/workflows/update-datagov-index.yml`](.github/workflows/update-datagov-index.yml)）：每週自動執行 `scripts/build_datagov_index.py --check-links`（`HEAD` 失敗自動回退 `GET Range: bytes=0-0` 驗證連結與 TLS 憑證）與 `scripts/build_boch_splits.py`，有變更時自動以繁體中文訊息 commit 推送 `data/datagov_index.json` 與 `data/boch/`。
+- **每週開放資料索引與文資／法規拆檔排程**（[`.github/workflows/update-datagov-index.yml`](.github/workflows/update-datagov-index.yml)）：每週自動執行 `scripts/build_datagov_index.py --check-links`（`HEAD` 失敗自動回退 `GET Range: bytes=0-0` 驗證連結、TLS 憑證與 `Content-Type`）、`scripts/build_boch_splits.py` 與 `scripts/build_moj_law_index.py`，有變更時自動以繁體中文訊息 commit 推送 `data/datagov_index.json`、`data/boch/` 與 `data/moj_law/`。
 - **正式版發佈**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：
   1. 同步更新 [`_meta.lua`](_meta.lua) 的 `version = "X.Y.Z"` 與 [`version.txt`](version.txt)。
   2. 在 [`CHANGELOG.md`](CHANGELOG.md) 補上該版本變更內容並 commit 至 `main`。
@@ -166,6 +172,6 @@ kaijuan.koplugin/
      git push origin vX.Y.Z
      ```
   4. GitHub Actions 會驗證 `_meta.lua`、`version.txt` 與 tag 三者一致，跑完檢查與測試後自動產出並上傳：
-     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
+     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`data/cbeta_index.json`、`data/moj_law/laws_core.json`、`data/moj_law/manifest.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`data/moj_law/orders_*.json`、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
      - `kaijuan.koplugin.zip.sha256`
      - `plugin-manifest.json`

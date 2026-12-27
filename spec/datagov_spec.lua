@@ -838,7 +838,7 @@ describe("DataGov (data.gov.tw)", function()
         assert.equals(5, tp.filter_chips[2].count)
     end)
 
-    it("renders E-Ink cover page with page-break, div title (no h1), and escaped metadata", function()
+    it("renders E-Ink pure CSS cover page safe for both horizontal and vertical modes", function()
         local html, err = DataGov.renderArticleHtml {
             id = "BOCH-<101>",
             title = "臺北府城 <北門> & 承恩門",
@@ -848,19 +848,23 @@ describe("DataGov (data.gov.tw)", function()
             article_paragraphs = { "正文第一段。" },
         }
         assert.is_nil(err)
+        assert.is_nil(html:find("<svg", 1, true))
+        assert.matches("%.cover%-page{[^}]*border:3px double #222", html)
+        assert.matches("%.cover%-page{[^}]*padding:2em 1%.5em", html)
         assert.matches("%.cover%-page{[^}]*page%-break%-after:always", html)
+        assert.matches("%.cover%-page{[^}]*break%-after:page", html)
+        assert.is_nil(html:find("height:%s*%d+vh"))
+        assert.is_nil(html:find("width:%s*%d+vw"))
         assert.matches('<div class="cover%-page">', html)
-        assert.matches('viewBox="0 0 600 800"', html)
-        assert.matches("臺灣政府書庫｜文化部文化資產局", html)
-        assert.matches("&lt;", html)
-        assert.matches("&gt;", html)
-        assert.matches("&amp;", html)
+        assert.matches('<div class="cover%-category">臺灣政府書庫｜文化部文化資產局</div>', html)
+        assert.matches('<div class="cover%-title">臺北府城 &lt;北門&gt; &amp; 承恩門</div>', html)
+        assert.matches('<div class="cover%-meta">', html)
         assert.matches("編號：BOCH%-&lt;101&gt;", html)
         assert.matches("發布日期：2026%-01%-15", html)
         assert.matches("OGDL%-TW%-1%.0", html)
 
         -- 確認書封區內沒有 <h1>，且正文 <h1> 位於 .cover-page 之後
-        local cover_start, cover_end = html:find('<div class="cover%-page">.-</svg>%s*</div>')
+        local cover_start, cover_end = html:find('<div class="cover%-page">.-</div>%s*</div>')
         assert.is_not_nil(cover_start)
         assert.is_nil(html:sub(cover_start, cover_end):find("<h1", 1, true))
         local h1_pos = html:find("<h1>", 1, true)

@@ -5,17 +5,17 @@
 ## [Unreleased]
 
 ### 新增
-- **雙風格內嵌 SVG 電子紙動態書封（`util/cover_svg.lua`）**：
-  - 升級離線潔淨 HTML 書封為零外部依賴 Inline `<svg viewBox="0 0 600 800">`（純灰階高對比，外層保留 `page-break-after: always` 且不污染 TOC）。
-  - **現代法典／白皮書風（`modern`）**：左側幾何書背、右上來源標籤、UTF-8 自動分行大字橫排書名與底部資訊框。
-  - **傳統線裝古籍風（`classic`）**：宣紙雙線框、右側線裝針腳、左上方題簽由右至左逐字定位直排書名（不依賴 `writing-mode`）與「開卷」印章裝飾。
-  - **白名單＋安全預設分派（`cover_style = "auto"`）**：僅文資／古蹟／博物館／典籍／方志／民俗／工藝套用 `classic`，其餘與未知／自訂資料集一律安全退回 `modern`；完整 XML 特殊字元跳脫。
+- **第 7 書源「CBETA 中華電子佛典（`cbeta`）」**：
+  - 新增 `scripts/build_cbeta_index.py` 與 `data/cbeta_index.json`（28 部經 HEAD 存活驗證之經典，僅 5.4 KB），直連官方 GitHub `DILA-edu/CBETA-txt`（`T-wPunction`），免 API Key、免解析複雜 XML P5。
+  - 新增 `api/cbeta.lua`：「精選常用經典（11 部）」置頂，支援免連線依部類瀏覽、繁簡雙向搜尋（支援經名、通稱、經號與作譯者）與 `✓ 已下載` 標記；> 10 卷大部頭經典自動提供分卷選單按卷下載。
+  - 採用 `io.lines()` 逐行串流清理 CBETA 行首資訊與長段文字切分（卷轉 `<h1>`、品轉 `<h2>`、保留偈頌換行），套用直橫排通用純 CSS 動態書封與「CBETA 非商業免費流通授權」頁尾，並支援「重新下載（更新）」覆蓋與暫存檔即時清理。
 - **第 6 書源「全國法規資料庫（現行法規）」**：
   - 新增 `scripts/build_moj_law_index.py` 並整合至每週自動更新排程，從法務部官方 `Ch/Law/JSON` 與 `Ch/Order/JSON` 剔除已廢止法規，產出輕量分層索引 `data/moj_law/`：內建 `laws_core.json`（**1,029 部現行憲法與法律**，僅 84 KB，隨 zip 打包免連線瀏覽與搜尋）與 28 個主管機關 `orders_*.json` 拆檔（**7,254 筆現行法規命令**，單檔 ≤ 85 KB，按需載入）。
-  - 新增 `api/moj_law.lua`：將「憲法與法律」置頂、支援繁簡雙向搜尋與 `✓ 已下載` 標記；下載時採用 `io.lines()` **逐行串流 HTML 解析**（防 OOM）並立即清理暫存檔，精準將編轉 `<h1>`、章／節轉 `<h2>` 以支援 KOReader 目錄跳轉。
-  - 沿用共用純 CSS `.cover-page` 動態書封（標示「中華民國現行法規」、`pcode`、修正日期）、頁尾自動標註「資料來源：法務部全國法規資料庫」與《著作權法》第 9 條，並支援詳情頁「重新下載（更新）」覆蓋機制。
+  - 新增 `api/moj_law.lua`：採用台灣法律人習慣的六法體系分類（置頂常用核心六法、保留憲政／司法核心組織法、抽離一般機關組織與設置法、大分類附免打字 `filter_chips` 快篩）；下載時採用 `io.lines()` **逐行串流 HTML 解析**（防 OOM）並立即清理暫存檔，編轉 `<h1>`、章／節轉 `<h2>`，頁尾自動標註「資料來源：法務部全國法規資料庫」與《著作權法》第 9 條。
 
 ### 優化
+- **離線潔淨 HTML 書封回歸「直橫排通用」純 CSS 設計**：
+  - 移除內嵌 SVG 書封（`util/cover_svg.lua` 與 `spec/cover_svg_spec.lua`），統一改為精簡、零相依且相容橫排／直排（`writing-mode: vertical-rl`）切換的純 CSS `.cover-page`（`border: 3px double #222`、`padding: 2em 1.5em; margin: 1em;`、不使用 `vh`/`vw` 鎖死寬高、保留 `page-break-after: always; break-after: page;`），並維持 `.cover-title` 使用 `<div>` 避免污染目錄（TOC）。
 - **臺灣政府書庫探索分類均衡化**：將 `DataGov.EXPLORE_CATEGORIES` 收斂為 7 大均衡主題（每類 17～95 筆，含最近更新與全部出版品共 9 行，無 1 筆孤兒分類），並保留 `EXPANDABLE_EXPLORE_CATEGORIES` 自動升格彈性。
 
 ## [1.2.0] - 2026-12-27

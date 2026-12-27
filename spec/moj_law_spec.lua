@@ -181,7 +181,7 @@ describe("MojLaw (law.moj.gov.tw)", function()
         assert.matches("著作權法", full_html)
 
         -- 確認書封區內沒有 <h1>，正文 <h1> 位於 .cover-page 之後
-        local _, cover_end = full_html:find('<div class="cover%-page">.-</svg>%s*</div>')
+        local _, cover_end = full_html:find('<div class="cover%-page">.-</div>%s*</div>')
         assert.is_not_nil(cover_end)
         local h1_pos = full_html:find("<h1>", 1, true)
         assert.is_not_nil(h1_pos)

@@ -16,12 +16,12 @@
 
 | <img src="docs/screenshots/home.png" width="240" alt="開卷文獻庫找書首頁實機截圖" /> | <img src="docs/screenshots/browse.png" width="240" alt="開卷文獻庫逛書架實機截圖" /> | <img src="docs/screenshots/search.png" width="240" alt="開卷文獻庫跨書源搜尋結果實機截圖" /> |
 | :---: | :---: | :---: |
-| **找書首頁**<br />右上選單整合與一鍵試搜 | **逛書架**<br />臺灣政府書庫置頂與五大書源 | **跨書源搜尋**<br />書源篩選與古蹟文資導覽 |
+| **找書首頁**<br />右上選單整合與一鍵試搜 | **逛書架**<br />臺灣政府書庫置頂與七大書源 | **跨書源搜尋**<br />書源篩選與古蹟文資導覽 |
 
 <a id="核心特色"></a>
 ## ⭐ 核心特色
 
-- **五大免費合法中文書源＋私人書庫**：內建 **臺灣政府書庫（`data.gov.tw`／`data.boch.gov.tw`）**、寶島書庫、維基文庫、古騰堡中文書庫與公開數位圖書館，也能連接自家 **Calibre／Calibre-Web／Kavita／Komga** OPDS 書庫。
+- **七大免費合法中文書源＋私人書庫**：內建 **臺灣政府書庫（`data.gov.tw`／`data.boch.gov.tw`）**、**全國法規資料庫（`law.moj.gov.tw`）**、**CBETA 中華電子佛典（`DILA-edu/CBETA-txt`）**、寶島書庫、維基文庫、古騰堡中文書庫與公開數位圖書館，也能連接自家 **Calibre／Calibre-Web／Kavita／Komga** OPDS 書庫。
 - **繁簡雙向搜尋＋書架本地過濾**：查 `紅樓夢` 或 `红楼梦` 都會同時搜尋並去重；逛書架與搜尋結果可按右上「過濾」即時篩選標題、機關與古蹟建築類型（如「寺廟」「書院」「城郭」），古蹟／歷史建築另提供電子紙**免打字類型快篩**；已下載書目自動標記 `✓ 已下載`。
 - **連 Wi-Fi 直接抓，下載完馬上讀**：離線會詢問開 Wi-Fi、先檢查剩餘空間、點螢幕即可取消，完成後一鍵「**立即閱讀**」並保留最近下載清單；原生相容 **Kobo 無 `curl` 環境**。
 - **電子紙友善大字卡片與一鍵關閉**：白底黑字高對比排版，支援左右滑動與實體翻頁鍵；首頁右上角單一選單圖示（`☰`）整合使用說明、文獻庫設定、最近下載、檢查外掛更新與關閉文獻庫，任一子頁右上「**關閉**」可一鍵退出整個文獻庫。
@@ -50,8 +50,9 @@
 
 | 書源名稱 | 內容特色 | 逛書架分類 | 支援格式 |
 | --- | --- | --- | --- |
-| **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)） | 臺灣官方免費公開出版品與文資導覽（OGDL-TW-1.0／CC 顯名授權，排除法規條文類避免重疊） | 5 大精選（34 組）：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊（7 大均衡主題，341 筆存活與 `Content-Type` 驗證 PDF）」 | PDF、離線潔淨 HTML（附純 CSS 動態電子紙書封） |
-| **全國法規資料庫**（[`law.moj.gov.tw`](https://law.moj.gov.tw/)） | 中華民國現行有效法規（依《著作權法》第 9 條，自動剔除已廢止法規） | **憲法與法律**（1,029 部，內建免連線瀏覽與搜尋）；**法規命令**（7,254 筆，依 28 個機關分檔按需載入，單檔 ≤ 85 KB） | 離線潔淨 HTML（逐行串流解析防 OOM、編轉 `<h1>`／章節轉 `<h2>`、純 CSS 動態書封） |
+| **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)） | 臺灣官方免費公開出版品與文資導覽（OGDL-TW-1.0／CC 顯名授權，排除法規條文類避免重疊） | 5 大精選（34 組）：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊（7 大均衡主題，341 筆存活與 `Content-Type` 驗證 PDF）」 | PDF、離線潔淨 HTML（直橫排通用純 CSS 書封） |
+| **全國法規資料庫**（[`law.moj.gov.tw`](https://law.moj.gov.tw/)） | 中華民國現行有效法規（依《著作權法》第 9 條，自動剔除已廢止法規） | **憲法與法律**（1,029 部，內建免連線瀏覽與搜尋）；**法規命令**（7,254 筆，依 28 個機關分檔按需載入，單檔 ≤ 85 KB） | 離線潔淨 HTML（逐行串流解析防 OOM、編轉 `<h1>`／章節轉 `<h2>`、直橫排通用純 CSS 書封） |
+| **CBETA 中華電子佛典**（[`DILA-edu/CBETA-txt`](https://github.com/DILA-edu/CBETA-txt)） | CBETA 非商業免費流通授權，免 API Key | **精選常用經典**（11 部置頂）＋般若、法華、淨土、禪宗、華嚴／寶積／涅槃、唯識／中觀與論、經集、阿含等 28 部經典（> 10 卷採按卷下載） | 離線潔淨 HTML（逐行串流排版、卷轉 `<h1>`／品轉 `<h2>`、直橫排通用純 CSS 書封） |
 | **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選 CC 與公領域繁中電子書 | 依網站分類即時瀏覽 | EPUB（部分為外部頁面取得） |
 | **維基文庫**（[`Wikisource`](https://zh.wikisource.org/)） | 古籍、詩詞與史書，官方即時打包 | 必讀名著（20 部）、小說、詩詞、歷史、諸子、儒道經典、中醫典籍、臺灣方志 | EPUB 3、TXT |
 | **古騰堡中文書庫**（[`Project Gutenberg`](https://www.gutenberg.org/)） | 國際公領域中文館藏（排除有聲書） | 直接翻頁瀏覽全部館藏 | EPUB、MOBI、TXT |
@@ -117,7 +118,7 @@
 
 ## 🙏 致謝與授權
 
-- 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書本體**；僅於 GitHub 託管輕量開放資料索引（`data/datagov_index.json`）與依 OGDL-TW-1.0 授權精簡拆分之文化資產導覽資料（`data/boch/`）。內容授權歸各原站台、提供機關與上傳者所有，請依所在地法規合理使用。
-- 感謝 **政府資料開放平臺（data.gov.tw）**、**文化部文化資產局（data.boch.gov.tw）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
+- 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書本體**；僅於 GitHub 託管輕量開放資料索引（`data/datagov_index.json`、`data/cbeta_index.json`、`data/moj_law/`）與依 OGDL-TW-1.0 授權精簡拆分之文化資產導覽資料（`data/boch/`）。內容授權歸各原站台、提供機關與上傳者所有，請依所在地法規合理使用。
+- 感謝 **政府資料開放平臺（data.gov.tw）**、**文化部文化資產局（data.boch.gov.tw）**、**法務部全國法規資料庫（law.moj.gov.tw）**、**CBETA 中華電子佛典協會（DILA-edu/CBETA-txt）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
 - 技術架構、測試指令與發佈流程見 [`DEVELOPMENT.md`](DEVELOPMENT.md)，變更紀錄見 [`CHANGELOG.md`](CHANGELOG.md)，授權採 [`MIT License`](LICENSE)。
 - <sub>命名小記：`kaijuan` 取自「開卷有益」，介面以「開卷文獻庫」呈現。</sub>

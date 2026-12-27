@@ -896,7 +896,6 @@ function MojLaw.renderLawHtml(book, body_html, extracted)
         authors = "法務部全國法規資料庫",
         article_source_title = "中華民國現行法規",
         cover_brand = "中華民國現行法規",
-        cover_style = "modern",
         cover_meta_lines = cover_meta,
         source_line = MojLaw.SOURCE_FOOTER,
         footer_note = MojLaw.COPYRIGHT_NOTE,

@@ -58,6 +58,13 @@ Format.SOURCE_INFO = {
         download_tip = "資料來源：法務部全國法規資料庫（law.moj.gov.tw）。"
             .. "依《著作權法》第 9 條，憲法、法律、命令不得為著作權之標的。",
     },
+    cbeta = {
+        display_name = "CBETA 中華電子佛典",
+        short_name = "CBETA",
+        badge = "免 API Key · 非商業免費流通授權",
+        summary = "精選常用佛典與大正藏各部類，大部頭支援按卷下載",
+        download_tip = "資料來源：CBETA 中華電子佛典協會（非商業免費流通授權，取自 DILA-edu/CBETA-txt）。",
+    },
 }
 
 local KIND_LABELS = {
