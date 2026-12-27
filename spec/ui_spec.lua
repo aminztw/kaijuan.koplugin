@@ -1334,8 +1334,10 @@ describe("UI Redesign", function()
 
         -- 點「檢查外掛更新」透過 Http mock 回報目前已是最新
         local Http = require("kaijuan.util.http")
+        local Updater = require("kaijuan.util.updater")
+        local cur_ver = Updater.getCurrentVersion()
         Http.setHandler(function(url)
-            return '{"version":"1.0.0","tag":"v1.0.0"}', nil, 200, url
+            return string.format('{"version":"%s","tag":"v%s"}', cur_ver, cur_ver), nil, 200, url
         end)
         home:checkForUpdate()
         assert.matches("最新版本", state.shown[#state.shown].text)

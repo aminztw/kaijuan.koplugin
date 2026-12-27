@@ -45,7 +45,7 @@ function Updater.getCurrentVersion()
     if ok and type(meta) == "table" and StringUtil.assertValidString(meta.version) then
         return StringUtil.trim(meta.version)
     end
-    return "1.0.0"
+    return "1.1.0"
 end
 
 local function parseVersionParts(raw)

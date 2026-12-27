@@ -185,3 +185,16 @@ jobs:
               --title "${TAG}" \
               --notes "${NOTES}"
           fi
+
+      - name: Prune old GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          for old_tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            if [ "${old_tag}" != "${TAG}" ]; then
+              echo "Deleting old release and tag: ${old_tag}"
+              gh release delete "${old_tag}" --yes --cleanup-tag
+            fi
+          done
