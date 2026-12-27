@@ -218,17 +218,80 @@ local BOCH_REGIONS = {
     },
 }
 
+-- 依 data/boch/manifest.json 記錄的各分檔精確筆數（供選單即時顯示）
+local BOCH_COUNTS = {
+    crafts = 216,
+    folklore_important = 24,
+    folklore_north = 38,
+    folklore_central = 51,
+    folklore_south = 138,
+    folklore_east = 29,
+    folklore_islands = 16,
+    monuments_national = 112,
+    monuments_taipei = 211,
+    monuments_new_taipei = 93,
+    monuments_taoyuan = 32,
+    monuments_hsinchu_city = 44,
+    monuments_hsinchu_county = 32,
+    monuments_keelung = 16,
+    monuments_taichung = 60,
+    monuments_changhua = 60,
+    monuments_yunlin = 29,
+    monuments_miaoli = 17,
+    monuments_nantou = 18,
+    monuments_tainan = 142,
+    monuments_kaohsiung = 51,
+    monuments_pingtung = 27,
+    monuments_chiayi_county = 25,
+    monuments_chiayi_city = 18,
+    monuments_yilan = 44,
+    monuments_hualien = 20,
+    monuments_kinmen = 96,
+    monuments_penghu = 27,
+    monuments_lienchiang = 4,
+    historic_taipei = 351,
+    historic_new_taipei = 79,
+    historic_taoyuan = 109,
+    historic_hsinchu_city = 32,
+    historic_hsinchu_county = 45,
+    historic_keelung = 30,
+    historic_taichung = 118,
+    historic_changhua = 107,
+    historic_yunlin = 90,
+    historic_miaoli = 67,
+    historic_nantou = 46,
+    historic_tainan = 90,
+    historic_kaohsiung = 68,
+    historic_pingtung = 77,
+    historic_chiayi_county = 31,
+    historic_chiayi_city = 33,
+    historic_yilan = 92,
+    historic_hualien = 66,
+    historic_taitung = 53,
+    historic_kinmen = 148,
+    historic_penghu = 56,
+    historic_lienchiang = 5,
+}
+
+local function formatCountTitle(base, count)
+    if count and count > 0 then
+        return string.format("%s（%d）", base, count)
+    end
+    return base
+end
+
 local function buildBochRegionPresets(prefix, short_label, file_stem, summary_prefix, keywords, opts)
     opts = opts or {}
     local skip_cities = opts.skip_cities or {}
     local out = {}
     if opts.include_national then
+        local nat_key = file_stem .. "_national"
         table.insert(out, {
             key = prefix .. "_national",
-            title = "★ 全臺國定古蹟",
+            title = formatCountTitle("★ 全臺國定古蹟", BOCH_COUNTS[nat_key]),
             agency = "文化部文化資產局",
             kind = "article_json",
-            url = DataGov.BOCH_BASE_URL .. file_stem .. "_national.json",
+            url = DataGov.BOCH_BASE_URL .. nat_key .. ".json",
             anthology = false,
             summary = "全臺國定古蹟精選導覽（含總統府、赤崁樓、鹿港龍山寺、北門等），支援類型過濾",
             keywords = keywords .. " 國定古蹟 總統府 赤崁樓 鹿港龍山寺 北門",
@@ -238,15 +301,21 @@ local function buildBochRegionPresets(prefix, short_label, file_stem, summary_pr
     for __, reg in ipairs(BOCH_REGIONS) do
         local city_presets = {}
         local city_names = {}
+        local reg_total = 0
         for __, city in ipairs(reg.cities) do
             if not skip_cities[city.slug] then
+                local c_key = file_stem .. "_" .. city.slug
+                local c_count = BOCH_COUNTS[c_key]
+                if c_count then
+                    reg_total = reg_total + c_count
+                end
                 table.insert(city_names, city.name)
                 table.insert(city_presets, {
                     key = prefix .. "_" .. city.slug,
-                    title = city.name .. short_label,
+                    title = formatCountTitle(city.name .. short_label, c_count),
                     agency = "文化部文化資產局",
                     kind = "article_json",
-                    url = DataGov.BOCH_BASE_URL .. file_stem .. "_" .. city.slug .. ".json",
+                    url = DataGov.BOCH_BASE_URL .. c_key .. ".json",
                     anthology = false,
                     summary = summary_prefix .. "（可點右上「過濾」搜寺廟、書院、老屋等類型）",
                     keywords = keywords .. " " .. reg.name .. " " .. city.name,
@@ -255,9 +324,12 @@ local function buildBochRegionPresets(prefix, short_label, file_stem, summary_pr
             end
         end
         if #city_presets > 0 then
+            local reg_title = (reg_total > 0)
+                    and string.format("%s（%d 縣市 · %d 處）", reg.name, #city_presets, reg_total)
+                or string.format("%s（%d 縣市）", reg.name, #city_presets)
             table.insert(out, {
                 key = prefix .. "_" .. reg.id,
-                title = string.format("%s（%d 縣市）", reg.name, #city_presets),
+                title = reg_title,
                 agency = "文化部文化資產局",
                 kind = "region_group",
                 summary = table.concat(city_names, "、"),
@@ -265,6 +337,37 @@ local function buildBochRegionPresets(prefix, short_label, file_stem, summary_pr
                 presets = city_presets,
             })
         end
+    end
+    return out
+end
+
+local function buildBochFolklorePresets()
+    local out = {
+        {
+            key = "boch_folklore_important",
+            title = formatCountTitle("★ 全臺重要民俗", BOCH_COUNTS.folklore_important),
+            agency = "文化部文化資產局",
+            kind = "article_json",
+            url = DataGov.BOCH_BASE_URL .. "folklore_important.json",
+            anthology = false,
+            summary = "文化部指定全臺重要民俗祭典與信仰儀式特色（如鷄籠中元祭、媽祖進香等）",
+            keywords = "重要民俗 民俗 祭典 信仰 儀式 中元祭 媽祖 文化",
+            fields = BOCH_SLIM_FIELDS,
+        },
+    }
+    for __, reg in ipairs(BOCH_REGIONS) do
+        local f_key = "folklore_" .. reg.id
+        table.insert(out, {
+            key = "boch_" .. f_key,
+            title = formatCountTitle(reg.name .. "民俗", BOCH_COUNTS[f_key]),
+            agency = "文化部文化資產局",
+            kind = "article_json",
+            url = DataGov.BOCH_BASE_URL .. f_key .. ".json",
+            anthology = false,
+            summary = string.format("%s地方民俗祭典與信仰儀式特色（%s）", reg.name, reg.desc),
+            keywords = "民俗 祭典 信仰 儀式 文化 " .. reg.name .. " " .. reg.desc,
+            fields = BOCH_SLIM_FIELDS,
+        })
     end
     return out
 end
@@ -312,18 +415,16 @@ DataGov.CATEGORIES = {
             },
             {
                 key = "boch_folklore",
-                title = "臺灣民俗典藏",
+                title = "臺灣民俗典藏（重要／5 區）",
                 agency = "文化部文化資產局",
-                kind = "article_json",
-                url = DataGov.BOCH_BASE_URL .. "folklore.json",
-                anthology = false,
-                summary = "全臺重要民俗祭典、中元祭與信仰儀式特色（精簡輕量版）",
-                keywords = "民俗 祭典 信仰 儀式 中元祭 文化",
-                fields = BOCH_SLIM_FIELDS,
+                kind = "region_group",
+                summary = "含全臺重要民俗專區與 5 大區域輕量分檔，涵蓋中元祭與信仰儀式特色",
+                keywords = "民俗 重要民俗 祭典 信仰 儀式 中元祭 媽祖 文化",
+                presets = buildBochFolklorePresets(),
             },
             {
                 key = "boch_crafts",
-                title = "臺灣傳統工藝",
+                title = formatCountTitle("臺灣傳統工藝", BOCH_COUNTS.crafts),
                 agency = "文化部文化資產局",
                 kind = "article_json",
                 url = DataGov.BOCH_BASE_URL .. "crafts.json",
@@ -525,7 +626,7 @@ DataGov.CATEGORIES = {
     {
         id = "nature",
         title = "自然生態與專欄",
-        summary = "水產知識淺說、河川復育達人專欄與水資源環境科普文章",
+        summary = "水產科普、河川復育與水利專欄、浮游動物圖鑑、海洋素養教材與生態旅遊手冊",
         presets = {
             {
                 key = "moa_fishery_qa",
@@ -576,6 +677,33 @@ DataGov.CATEGORIES = {
                     meta = { "category" },
                     body = { "description" },
                 },
+            },
+            {
+                key = "namr_zooplankton",
+                title = "浮游動物圖鑑專書",
+                agency = "國家海洋研究院",
+                kind = "dataset_v2",
+                dataset_id = 175470,
+                summary = "臺灣周邊海域浮游動物彩色圖鑑與科普專書 PDF",
+                keywords = "浮游動物 圖鑑 海洋 生物 科普 專書",
+            },
+            {
+                key = "namr_ocean_textbooks",
+                title = "海洋科學序列教材（初階／進階）",
+                agency = "國家海洋研究院",
+                kind = "dataset_bundle",
+                dataset_ids = { 176486, 176485 },
+                summary = "G3-G5 初階與 G6-G8 進階海洋素養系列教材 PDF（6 冊）",
+                keywords = "海洋 科學 素養 教材 科普 國海院",
+            },
+            {
+                key = "tourism_eco_guides",
+                title = "臺灣生態與地景旅遊手冊合輯",
+                agency = "交通部觀光署",
+                kind = "dataset_bundle",
+                dataset_ids = { 176452, 176438, 176439, 176417 },
+                summary = "觀音山猛禽辨識與生態旅遊、澎湖海洋地質公園與燕鷗之美 PDF",
+                keywords = "觀光 生態 旅遊 地景 猛禽 觀音山 澎湖 燕鷗 手冊",
             },
         },
     },

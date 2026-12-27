@@ -42,8 +42,24 @@ ENDPOINTS = {
         "title": "臺灣民俗典藏",
         "default_classify": "民俗",
         "split_by_city": False,
+        "split_by_region": True,
+        "include_important": True,
         "include_national": False,
     },
+}
+
+REGION_CITY_GROUPS = (
+    ("north", ("taipei", "new_taipei", "taoyuan", "hsinchu_city", "hsinchu_county", "keelung")),
+    ("central", ("taichung", "changhua", "yunlin", "miaoli", "nantou")),
+    ("south", ("tainan", "kaohsiung", "pingtung", "chiayi_county", "chiayi_city")),
+    ("east", ("yilan", "hualien", "taitung")),
+    ("islands", ("kinmen", "penghu", "lienchiang")),
+)
+
+CITY_TO_REGION = {
+    slug: reg_id
+    for reg_id, slugs in REGION_CITY_GROUPS
+    for slug in slugs
 }
 
 # 22 縣市對照（依完整 3 字縣市名稱比對，避免新竹市／縣、嘉義市／縣混淆）
@@ -72,7 +88,7 @@ CITY_RULES = (
     ("lienchiang", "連江縣", ("連江縣", "馬祖")),
 )
 
-LEGACY_REGION_FILES = (
+LEGACY_FILES = (
     "monuments_north.json",
     "monuments_central.json",
     "monuments_south.json",
@@ -83,6 +99,7 @@ LEGACY_REGION_FILES = (
     "historic_south.json",
     "historic_east.json",
     "historic_islands.json",
+    "folklore.json",
 )
 
 BODY_FIELDS = (
@@ -218,23 +235,42 @@ def write_json(path: str, payload: object) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build slim city-level BOCH heritage JSON splits")
+    parser = argparse.ArgumentParser(description="Build slim city/region BOCH heritage JSON splits")
     parser.add_argument("--output-dir", default="data/boch", help="Directory for output JSON files")
     parser.add_argument("--timeout", type=int, default=90, help="HTTP timeout in seconds")
+    parser.add_argument("--only", default="", help="Optional comma-separated endpoint keys to rebuild")
     args = parser.parse_args()
 
     out_dir = args.output_dir
     os.makedirs(out_dir, exist_ok=True)
 
+    selected = {k.strip() for k in args.only.split(",") if k.strip()} if args.only else set(ENDPOINTS.keys())
     manifest_files = {}
+    manifest_path = os.path.join(out_dir, "manifest.json")
+    if args.only and os.path.exists(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as fh:
+                old_manifest = json.load(fh)
+            if isinstance(old_manifest.get("files"), dict):
+                manifest_files.update(old_manifest["files"])
+            manifest_files.pop("folklore.json", None)
+        except Exception:
+            pass
+
     succeeded = 0
 
     for key, cfg in ENDPOINTS.items():
+        if key not in selected:
+            continue
         expected_files = []
-        if cfg["split_by_city"]:
-            if cfg["include_national"]:
+        if cfg.get("split_by_city"):
+            if cfg.get("include_national"):
                 expected_files.append(f"{key}_national.json")
             expected_files.extend(f"{key}_{slug}.json" for slug, _name, _kws in CITY_RULES)
+        elif cfg.get("split_by_region"):
+            if cfg.get("include_important"):
+                expected_files.append(f"{key}_important.json")
+            expected_files.extend(f"{key}_{reg_id}.json" for reg_id, _slugs in REGION_CITY_GROUPS)
         else:
             expected_files.append(f"{key}.json")
 
@@ -260,7 +296,7 @@ def main() -> int:
                 succeeded += 1
             continue
 
-        if cfg["split_by_city"]:
+        if cfg.get("split_by_city"):
             buckets = {slug: [] for slug, _name, _kws in CITY_RULES}
             national = []
             unknown = 0
@@ -268,7 +304,7 @@ def main() -> int:
                 slim = simplify_record(rec, cfg["default_classify"])
                 if not slim:
                     continue
-                if cfg["include_national"] and "國定古蹟" in str(rec.get("assetsClassifyName") or ""):
+                if cfg.get("include_national") and "國定古蹟" in str(rec.get("assetsClassifyName") or ""):
                     national.append(slim)
                 city_slug = detect_city(rec)
                 if not city_slug:
@@ -279,7 +315,7 @@ def main() -> int:
             if unknown:
                 print(f"WARN {key}: {unknown} records had unrecognized city", file=sys.stderr)
 
-            if cfg["include_national"]:
+            if cfg.get("include_national"):
                 national.sort(key=lambda x: (x["g"], x["t"]))
                 fn = f"{key}_national.json"
                 size = write_json(os.path.join(out_dir, fn), national)
@@ -296,6 +332,39 @@ def main() -> int:
                     print(f"Skipped {fn}: 0 records")
                     continue
                 size = write_json(fp, rows)
+                manifest_files[fn] = {"count": len(rows), "bytes": size}
+                print(f"Wrote {fn}: {len(rows)} records ({size:,} bytes)")
+        elif cfg.get("split_by_region"):
+            buckets = {reg_id: [] for reg_id, _slugs in REGION_CITY_GROUPS}
+            important = []
+            unassigned = []
+            for rec in records:
+                slim = simplify_record(rec, cfg["default_classify"])
+                if not slim:
+                    continue
+                cls_raw = str(rec.get("assetsClassifyName") or "")
+                gov_raw = str(rec.get("govInstitutionName") or "")
+                is_imp = ("重要民俗" in cls_raw) or (gov_raw == "文化部")
+                if cfg.get("include_important") and is_imp:
+                    important.append(slim)
+                city_slug = detect_city(rec)
+                reg_id = CITY_TO_REGION.get(city_slug)
+                if reg_id:
+                    buckets[reg_id].append(slim)
+                elif not is_imp:
+                    unassigned.append(slim["t"])
+            if unassigned:
+                print(f"WARN {key}: unassigned records: {unassigned}", file=sys.stderr)
+            if cfg.get("include_important"):
+                important.sort(key=lambda x: (x["g"], x["t"]))
+                fn = f"{key}_important.json"
+                size = write_json(os.path.join(out_dir, fn), important)
+                manifest_files[fn] = {"count": len(important), "bytes": size}
+                print(f"Wrote {fn}: {len(important)} records ({size:,} bytes)")
+            for reg_id, _slugs in REGION_CITY_GROUPS:
+                rows = sorted(buckets[reg_id], key=lambda x: (x["g"], x["t"]))
+                fn = f"{key}_{reg_id}.json"
+                size = write_json(os.path.join(out_dir, fn), rows)
                 manifest_files[fn] = {"count": len(rows), "bytes": size}
                 print(f"Wrote {fn}: {len(rows)} records ({size:,} bytes)")
         else:
@@ -316,8 +385,8 @@ def main() -> int:
         print("ERROR: all BOCH endpoints failed", file=sys.stderr)
         return 1
 
-    # 清除舊版 5 大區域檔，避免 repo 殘留重複舊檔
-    for legacy_fn in LEGACY_REGION_FILES:
+    # 清除舊版檔案，避免 repo 殘留重複舊檔
+    for legacy_fn in LEGACY_FILES:
         legacy_fp = os.path.join(out_dir, legacy_fn)
         if os.path.exists(legacy_fp):
             os.remove(legacy_fp)
@@ -331,7 +400,7 @@ def main() -> int:
         "files": manifest_files,
         "total_files": len(manifest_files),
     }
-    write_json(os.path.join(out_dir, "manifest.json"), manifest)
+    write_json(manifest_path, manifest)
     print(f"Wrote manifest.json: {len(manifest_files)} files")
     return 0
 

@@ -144,7 +144,7 @@ describe("DataGov (data.gov.tw)", function()
         local heritage_legacy = assert(DataGov:browse("datagov:cat:culture"))
         assert.equals(9, #heritage_legacy.folders)
         local nature_legacy = assert(DataGov:browse("datagov:cat:science"))
-        assert.equals(3, #nature_legacy.folders)
+        assert.equals(6, #nature_legacy.folders)
 
         local cat_data, cat_err = DataGov:browse("datagov:cat:policy")
         assert.is_nil(cat_err)
@@ -662,12 +662,22 @@ describe("DataGov (data.gov.tw)", function()
         assert.is_nil(grp_err)
         assert.equals(6, #grp.folders)
         assert.equals("datagov:preset:boch_monuments_national", grp.folders[1].url)
+        assert.matches("112", grp.folders[1].title)
         assert.equals("datagov:group:boch_monuments_north", grp.folders[2].url)
 
         local north_grp, ng_err = DataGov:browse("datagov:group:boch_monuments_north")
         assert.is_nil(ng_err)
         assert.equals(6, #north_grp.folders)
         assert.equals("datagov:preset:boch_monuments_taipei", north_grp.folders[1].url)
+        assert.matches("211", north_grp.folders[1].title)
+
+        -- 民俗典藏改為重要民俗 + 5 大區域分檔（離線可用）
+        assert.is_false(DataGov:needsOnline("datagov:group:boch_folklore"))
+        local folk_grp, fg_err = DataGov:browse("datagov:group:boch_folklore")
+        assert.is_nil(fg_err)
+        assert.equals(6, #folk_grp.folders)
+        assert.equals("datagov:preset:boch_folklore_important", folk_grp.folders[1].url)
+        assert.matches("24", folk_grp.folders[1].title)
 
         local slim_json = [[
         [
