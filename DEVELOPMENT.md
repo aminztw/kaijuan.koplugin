@@ -87,6 +87,7 @@ kaijuan.koplugin/
 │   ├── http.lua             # curl（暫存 config 檔＋PID 清理）與 KOReader HTTP 退回
 │   ├── opdsfeed.lua         # OPDS Atom XML 與 OpenSearch 範本解析
 │   ├── stringutil.lua       # UTF-8 處理、URL 編碼與 HTML 標籤清理
+│   ├── updater.lua          # GitHub Releases plugin-manifest.json 版本檢查
 │   └── zhutil.lua           # 離線繁簡轉換、雙向查詢展開與 UTF-8 檔名截斷
 ├── spec/                    # 離線單元測試（相容 busted 與 luajit test.lua，不打包進 zip）
 ├── docs/screenshots/        # README 用 Kindle Scribe 實機截圖（不打包進 zip）

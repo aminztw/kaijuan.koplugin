@@ -3,6 +3,7 @@ local Settings = require("kaijuan.settings.settings")
 local Sources = require("kaijuan.api.sources")
 local Libraries = require("kaijuan.api.libraries")
 local StringUtil = require("kaijuan.util.stringutil")
+local Updater = require("kaijuan.util.updater")
 local GuideView = require("kaijuan.ui.guideview")
 local SearchDialog = require("kaijuan.ui.searchdialog")
 local BrowserView = require("kaijuan.ui.browserview")
@@ -142,6 +143,8 @@ local function buildShelfCard(deps, width, entry, show_parent, on_open)
     local info = UIKit.getSourceInfo(entry.id, entry.source)
     return UIKit.createActionCard(deps, {
         width = width,
+        pad_v = sc(6),
+        btn_height = sc(40),
         btn_min_width = sc(104),
         btn_ratio = 0.26,
         btn_text = "前往逛逛",
@@ -168,12 +171,11 @@ local function buildShelfCard(deps, width, entry, show_parent, on_open)
                     max_width = left_w,
                 },
                 deps.VerticalSpan:new { width = sc(2) },
-                deps.TextBoxWidget:new {
+                deps.TextWidget:new {
                     text = info.summary,
-                    face = deps.getFace(16, false),
+                    face = deps.getFace(15, false),
                     fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                    width = left_w,
-                    alignment = "left",
+                    max_width = left_w,
                 },
             }
         end,
@@ -266,6 +268,50 @@ local function buildHomeViewClass(deps)
         })
     end
 
+    function View:checkForUpdate()
+        return UIKit.runAsyncTask(deps, {
+            message = "正在檢查開卷書房最新版本…",
+            require_online = true,
+            work = function()
+                return Updater.check()
+            end,
+            on_done = function(completed, info, err)
+                if not completed then
+                    return
+                end
+                if not info then
+                    deps.UIManager:show(deps.InfoMessage:new {
+                        text = "檢查更新失敗：\n" .. UIKit.friendlyError(err),
+                    })
+                    return
+                end
+                if not info.has_update then
+                    deps.UIManager:show(deps.InfoMessage:new {
+                        text = string.format("目前已是最新版本（v%s）！", info.current_version),
+                        timeout = 3,
+                    })
+                    return
+                end
+                local lines = {
+                    string.format("發現新版本：v%s（目前 v%s）", info.version, info.current_version),
+                }
+                if info.notes and info.notes ~= "" then
+                    table.insert(lines, "\n" .. info.notes)
+                end
+                if info.zip_size_bytes and info.zip_size_bytes > 0 then
+                    table.insert(
+                        lines,
+                        string.format("\n安裝包大小：約 %d KB", math.ceil(info.zip_size_bytes / 1024))
+                    )
+                end
+                table.insert(lines, "\n請至以下頁面下載更新：\n" .. Updater.RELEASES_URL)
+                deps.UIManager:show(deps.InfoMessage:new {
+                    text = table.concat(lines, ""),
+                })
+            end,
+        })
+    end
+
     function View:openOverflowMenu()
         local items = {
             {
@@ -300,6 +346,14 @@ local function buildHomeViewClass(deps)
                 end,
             })
         end
+        table.insert(items, {
+            id = "check_update",
+            icon = "appbar.rotation",
+            text = "檢查外掛更新",
+            callback = function()
+                self:checkForUpdate()
+            end,
+        })
         table.insert(items, {
             id = "exit",
             icon = "close",
@@ -561,7 +615,7 @@ local function buildHomeViewClass(deps)
 
     function View:buildBrowseTab(content_w, full_body_h, paged_body_h, browsable)
         local sc = deps.sc
-        local card_gap = sc(8)
+        local card_gap = sc(6)
         local noop = function() end
 
         local per_page = 1

@@ -428,7 +428,7 @@ describe("UI Redesign", function()
         local view = HomeView.show(function() end, { initial_tab = "browse" })
         assert.is_nil(findButton("去新增"))
         assert.equals("datagov", Sources.allIds()[1])
-        assert(view.per_page >= 4, "expected per_page >= 4, got " .. tostring(view.per_page))
+        assert(view.per_page >= 5, "expected per_page >= 5, got " .. tostring(view.per_page))
         assert.equals(1, view.total_pages)
     end)
 
@@ -1194,16 +1194,25 @@ describe("UI Redesign", function()
         assert.is_true(is_rt)
         assert(anchor_geom.x > 0)
 
-        -- 依序為：使用說明、書房設定、最近下載、關閉開卷書房
-        assert.equals(4, #menu.buttons)
+        -- 依序為：使用說明、書房設定、最近下載、檢查外掛更新、關閉開卷書房
+        assert.equals(5, #menu.buttons)
         assert.equals("使用說明", menu.buttons[1][1].text)
         assert.equals("書房設定", menu.buttons[2][1].text)
         assert.matches("最近下載", menu.buttons[3][1].text)
-        assert.equals("關閉開卷書房", menu.buttons[4][1].text)
+        assert.equals("檢查外掛更新", menu.buttons[4][1].text)
+        assert.equals("關閉開卷書房", menu.buttons[5][1].text)
+
+        -- 點「檢查外掛更新」透過 Http mock 回報目前已是最新
+        local Http = require("kaijuan.util.http")
+        Http.setHandler(function(url)
+            return '{"version":"1.0.0","tag":"v1.0.0"}', nil, 200, url
+        end)
+        home:checkForUpdate()
+        assert.matches("最新版本", state.shown[#state.shown].text)
 
         -- 點「關閉開卷書房」會關閉選單與 HomeView
         local before_exit = #state.closed
-        menu.buttons[4][1].callback()
+        menu.buttons[5][1].callback()
         assert.equals(before_exit + 2, #state.closed)
         assert.equals(menu, state.closed[before_exit + 1])
         assert.equals(home, state.closed[before_exit + 2])

@@ -872,7 +872,7 @@ function UIKit.createEmptyStateCard(deps, opts)
     return col
 end
 
--- 右上角錨定下拉選單（借鏡 pocketdictionary.koplugin 的 openOverflowMenu 作法）
+-- 右上角錨定下拉選單
 function UIKit.showAnchoredMenu(deps, opts)
     opts = opts or {}
     local sc = deps.sc

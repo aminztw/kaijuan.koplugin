@@ -24,7 +24,7 @@ Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Ki
 - **Five legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
 - **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`), and existing files show `✓ 已下載`.
 - **Direct Wi-Fi downloads & Kobo compatibility**: Prompts to enable Wi-Fi, checks free space, supports tap-to-cancel progress, offers one-tap **Read Now**, keeps a recent downloads list, and works natively on **stock Kobo without `curl`**.
-- **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, and Close, while sub-page **Close** exits the entire plugin at once.
+- **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, Check for Updates, and Close, while sub-page **Close** exits the entire plugin at once.
 
 <a id="install"></a>
 ## 🚀 Quick Install
@@ -57,7 +57,7 @@ Listed in default Browse order:
 | **公開數位圖書館** ([`Internet Archive`](https://archive.org/)) | Public Chinese books & scans (restricted loans excluded) | Popular, literature, history, philosophy, Taiwan | EPUB, MOBI, PDF, DjVu, TXT, CBZ, CBR |
 
 - **Custom OPDS**: Add a URL under **我的書庫** (auto-probes `/opds`), with nested folder navigation and optional login credentials.
-- **Three tabs & overflow menu**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category), and **我的書庫** (manage OPDS). Tap the top-right menu icon (`☰`) for **Guide**, **Settings**, **Recent Downloads**, and **Close**.
+- **Three tabs & overflow menu**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category), and **我的書庫** (manage OPDS). Tap the top-right menu icon (`☰`) for **Guide**, **Settings**, **Recent Downloads**, **Check for Updates**, and **Close**.
 - **Taiwan Gov Library customization**: Tap **自訂** inside the shelf to explore official publications, bookmark items with one tap (`★ 收藏`), or add a `data.gov.tw` dataset ID into **我的收藏與自訂**.
 
 > [!TIP]
