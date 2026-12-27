@@ -640,6 +640,49 @@ local function buildShelfViewClass(deps)
         self.filter_query = self.filter_query or ""
     end
 
+    function View:openQuickFilterDialog(chips)
+        local dialog
+        local buttons = {}
+        for i = 1, #chips, 2 do
+            local row = {}
+            for j = i, math.min(i + 1, #chips) do
+                local chip = chips[j]
+                table.insert(row, {
+                    text = string.format("%s（%d）", chip.label, chip.count),
+                    callback = function()
+                        deps.UIManager:close(dialog)
+                        self.filter_query = chip.label
+                        self.page = 1
+                        self:refresh()
+                    end,
+                })
+            end
+            table.insert(buttons, row)
+        end
+        table.insert(buttons, {
+            {
+                text = "輸入自訂關鍵字…",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                    self:openFilterDialog()
+                end,
+            },
+            {
+                text = "取消",
+                callback = function()
+                    deps.UIManager:close(dialog)
+                end,
+            },
+        })
+        dialog = deps.ButtonDialog:new {
+            title = "依類型快速過濾（免打字）",
+            title_align = "left",
+            buttons = buttons,
+        }
+        deps.UIManager:show(dialog)
+        return dialog
+    end
+
     function View:openFilterDialog()
         local dialog
         dialog = deps.InputDialog:new {
@@ -1119,6 +1162,27 @@ local function buildShelfViewClass(deps)
             })
             table.insert(extra_bars, filter_bar)
             extra_h = extra_h + filter_bar:getSize().h + sc(8)
+        elseif type(data.filter_chips) == "table" and #data.filter_chips > 0 then
+            local labels = {}
+            for i = 1, math.min(#data.filter_chips, 4) do
+                table.insert(labels, data.filter_chips[i].label)
+            end
+            local quick_bar = UIKit.createButton(deps, {
+                text = string.format("依類型快篩：%s…（點此免打字篩選）", table.concat(labels, " · ")),
+                width = content_w,
+                height = sc(36),
+                text_font_size = 15,
+                min_font_size = 13,
+                bold = false,
+                bordersize = sc(1),
+                border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
+                show_parent = self,
+                callback = function()
+                    self:openQuickFilterDialog(data.filter_chips)
+                end,
+            })
+            table.insert(extra_bars, quick_bar)
+            extra_h = extra_h + quick_bar:getSize().h + sc(8)
         end
 
         local footer_h = UIKit.measureFooterHeight(deps, content_w)

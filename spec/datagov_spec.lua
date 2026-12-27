@@ -612,7 +612,7 @@ describe("DataGov (data.gov.tw)", function()
         assert.is_not_nil(ds.bookmark_entry)
         assert.equals("ds_175492", ds.bookmark_entry.id)
 
-        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（最近更新 + 5 大主題 + 全部）
+        -- 線上索引失敗時會優雅降級讀取 repo 內建的 data/datagov_index.json（最近更新 + 7 大主題 + 全部）
         DataGov.clearCache()
         Http.setHandler(function(url)
             return nil, "無法連線至伺服器", nil, url
@@ -622,9 +622,9 @@ describe("DataGov (data.gov.tw)", function()
         assert(#fallback > 150, "expected local fallback data/datagov_index.json to have >150 entries")
         local local_explore, le_err = DataGov:browse("datagov:explore")
         assert.is_nil(le_err)
-        assert.equals(7, #local_explore.folders)
+        assert.equals(9, #local_explore.folders)
         assert.equals("datagov:explore:recent", local_explore.folders[1].url)
-        assert.equals("datagov:explore:all", local_explore.folders[7].url)
+        assert.equals("datagov:explore:all", local_explore.folders[9].url)
         local local_recent, lr_err = DataGov:browse("datagov:explore:recent")
         assert.is_nil(lr_err)
         assert(#local_recent.folders <= 30)
@@ -724,5 +724,117 @@ describe("DataGov (data.gov.tw)", function()
             end
         end
         assert.is_true(found_group)
+    end)
+
+    it("supports subgroups for crafts/performing/museums/fishery and filter_chips for monuments", function()
+        -- 1. 傳統工藝（16 筆以觸發子分類）：含重要傳統工藝與編織／木作
+        local crafts = {}
+        for i = 1, 16 do
+            local cls = (i <= 2) and "重要傳統工藝 · 編織" or ((i <= 10) and "傳統工藝 · 編織" or "傳統工藝 · 木作")
+            table.insert(
+                crafts,
+                string.format('{"t":"工藝%d","c":"%s","g":"文化部","b":"工藝歷史與技法介紹。"}', i, cls)
+            )
+        end
+        -- 2. 傳統表演藝術：含 assetsTypes 陣列物件
+        local perf = {}
+        for i = 1, 16 do
+            local cls = (i == 1) and "重要傳統表演藝術" or "傳統表演藝術"
+            local tname = (i <= 8) and "戲曲" or "音樂"
+            table.insert(
+                perf,
+                string.format(
+                    '{"caseName":"表演%d","assetsClassifyName":"%s",'
+                        .. '"assetsTypes":[{"code":"B1","name":"%s"}],'
+                        .. '"govInstitutionName":"文化部","historyDevelopment":"源流發展說明。"}',
+                    i,
+                    cls,
+                    tname
+                )
+            )
+        end
+        -- 3. 故宮、科工館、水產
+        local npm = {}
+        for i = 1, 16 do
+            local t = (i <= 5) and "2026-01-01 ~ 2026-03-01" or "2018-01-01 ~ 2018-03-01"
+            table.insert(npm, string.format('{"title":"故宮展%d","time":"%s","description":"展覽導覽。"}', i, t))
+        end
+        local nstm = {}
+        for i = 1, 16 do
+            local cat = (i <= 3) and "常設展" or "特展"
+            table.insert(
+                nstm,
+                string.format(
+                    '{"ExhibitionName":"科工展%d","Category":"%s",'
+                        .. '"ExhibitionStartTime":"2023-05-01","Content":"展示說明。"}',
+                    i,
+                    cat
+                )
+            )
+        end
+        local moa = {}
+        for i = 1, 16 do
+            local ttl = (i <= 8) and ("蝦類養殖問題" .. i) or ("魚病防治" .. i)
+            table.insert(moa, string.format('{"title":"%s","description":"問答內容。"}', ttl))
+        end
+        -- 4. 臺北市古蹟（>= 12 筆產生 filter_chips）
+        local taipei = {}
+        for i = 1, 14 do
+            local cls = (i <= 5) and "直轄市定古蹟 · 寺廟" or "直轄市定古蹟 · 宅第"
+            table.insert(
+                taipei,
+                string.format('{"t":"古蹟%d","c":"%s","g":"臺北市政府","b":"沿革。"}', i, cls)
+            )
+        end
+
+        local function jsonArr(list)
+            return "[" .. table.concat(list, ",") .. "]"
+        end
+        local urls = {
+            [DataGov.BOCH_BASE_URL .. "crafts.json"] = jsonArr(crafts),
+            ["https://data.boch.gov.tw/opendata/v2/assetsCase/4.1.json"] = jsonArr(perf),
+            ["https://odapi.npm.gov.tw/data/open/api/v1/exhibition/past.json"] = jsonArr(npm),
+            ["https://www.nstm.gov.tw/Handlers/OpenDataHandler.ashx"
+                .. "?ID=8d2ebef5-cf0e-44b7-ae63-513ba3805865&Type=5"] = jsonArr(nstm),
+            ["https://data.moa.gov.tw/Service/OpenData/Tfrin.aspx?key=1200&IsTransData=1&UnitId=373"] =
+                jsonArr(moa),
+            [DataGov.BOCH_BASE_URL .. "monuments_taipei.json"] = jsonArr(taipei),
+        }
+        Http.setHandler(function(url)
+            if urls[url] then
+                return urls[url], nil, 200, url
+            end
+            return nil, "offline", nil, url
+        end)
+
+        -- 工藝子分類與快取免連網
+        local crafts_root = assert(DataGov:browse("datagov:preset:boch_crafts"))
+        assert(#crafts_root.folders >= 3)
+        assert.is_false(DataGov:needsOnline("datagov:preset:boch_crafts:important"))
+        local imp_crafts = assert(DataGov:browse("datagov:preset:boch_crafts:important"))
+        assert.equals(2, #imp_crafts.books)
+        local all_crafts = assert(DataGov:browse("datagov:preset:boch_crafts:all"))
+        assert.equals(16, #all_crafts.books)
+
+        -- 表演藝術 assetsTypes 陣列解析
+        local perf_imp = assert(DataGov:browse("datagov:preset:boch_performing:important"))
+        assert.equals(1, #perf_imp.books)
+        assert.matches("門類：戲曲", perf_imp.books[1].description)
+
+        -- 故宮／科工館／水產自動分組
+        local npm_y25 = assert(DataGov:browse("datagov:preset:npm_exhibitions:y2025"))
+        assert.equals(5, #npm_y25.books)
+        local nstm_perm = assert(DataGov:browse("datagov:preset:nstm_exhibitions:permanent"))
+        assert.equals(3, #nstm_perm.books)
+        local moa_shrimp = assert(DataGov:browse("datagov:preset:moa_fishery_qa:shellfish"))
+        assert.equals(8, #moa_shrimp.books)
+
+        -- 古蹟 filter_chips 動態計算
+        local tp = assert(DataGov:browse("datagov:preset:boch_monuments_taipei"))
+        assert.is_table(tp.filter_chips)
+        assert.equals("宅第", tp.filter_chips[1].label)
+        assert.equals(9, tp.filter_chips[1].count)
+        assert.equals("寺廟", tp.filter_chips[2].label)
+        assert.equals(5, tp.filter_chips[2].count)
     end)
 end)

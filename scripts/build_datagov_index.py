@@ -130,6 +130,17 @@ def clean_text(val: object, limit: int = 0) -> str:
     return text
 
 
+OCEAN_CONSERVATION_KEYWORDS = (
+    "海洋保育", "白海豚", "鯨豚", "海龜", "海鳥", "軟骨魚", "珊瑚",
+    "棲地", "賞鯨", "減塑", "垂釣", "廢棄物", "淨海", "水質", "保育",
+    "濕地",
+)
+
+MARITIME_AVIATION_KEYWORDS = (
+    "港", "海運", "航港", "船舶", "海氣象", "防波堤", "機場", "航空",
+    "空側", "民航", "航運", "碼頭", "越波", "波浪", "潮位", "風浪",
+)
+
 def classify(title: str, agency: str) -> str:
     # 1. 明確的政策／年報／產業報告
     if any(k in title for k in POLICY_ANNUAL_TITLE_KEYWORDS):
@@ -142,22 +153,28 @@ def classify(title: str, agency: str) -> str:
         if any(k in title for k in ("數位", "資安", "廣播")):
             return "digital_life"
         return "policy_annual"
-    # 4. 海洋研究／保育主管機關（保留人文海洋作品給文化旅遊區）
+    # 4. 海洋研究／保育主管機關（細分為保育生態 vs 海洋科學研究，保留人文海洋給文化旅遊區）
     if (
         ("海洋保育" in title or "海洋保育署" in agency or "海洋研究院" in agency)
         and not any(k in title for k in OCEAN_CULTURE_KEYWORDS)
     ):
-        return "nature_ocean"
+        if "海洋保育署" in agency or any(k in title for k in OCEAN_CONSERVATION_KEYWORDS):
+            return "ocean_conservation"
+        return "marine_science"
     # 5. 觀光旅遊與文化古蹟
     if "觀光署" in agency or any(k in title for k in CATEGORY_RULES[0][1]):
         return "culture_travel"
-    # 6. 交通工程與運輸研究
+    # 6. 交通工程與運輸研究（細分為港灣海運航空 vs 公路鐵道道路安全）
     if "運輸研究所" in agency or "高速公路局" in agency or any(k in title for k in CATEGORY_RULES[1][1]):
-        return "transport_tech"
-    # 7. 自然生態與科普（比對標題與機關，已改用雙字詞避免誤中布農族）
+        if any(k in title for k in MARITIME_AVIATION_KEYWORDS):
+            return "maritime_aviation"
+        return "land_transport"
+    # 7. 自然生態與科普（已改用雙字詞避免誤中布農族）
     hay = f"{title} {agency}"
     if any(k in hay for k in CATEGORY_RULES[2][1]):
-        return "nature_ocean"
+        if any(k in title for k in OCEAN_CONSERVATION_KEYWORDS):
+            return "ocean_conservation"
+        return "marine_science"
     # 8. 數位科技、建築與生活手冊
     if (
         any(ag in agency for ag in ("數位發展部", "建築研究所"))

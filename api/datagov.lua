@@ -280,9 +280,338 @@ local function formatCountTitle(base, count)
     return base
 end
 
+local MONUMENT_FILTER_CHIPS = {
+    "國定古蹟",
+    "寺廟",
+    "宅第",
+    "學校",
+    "書院",
+    "衙署",
+    "產業",
+    "商店",
+    "橋樑",
+    "城郭",
+}
+
+local HISTORIC_FILTER_CHIPS = {
+    "宅第",
+    "商店",
+    "產業",
+    "學校",
+    "衙署",
+    "寺廟",
+    "辦公廳舍",
+    "橋樑",
+}
+
+local function matchesAnyKeyword(hay, keywords)
+    for __, kw in ipairs(keywords or {}) do
+        if hay:find(kw, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function bookYearNumber(book)
+    local y = tonumber(book and book.year)
+    if y and y > 0 then
+        return y
+    end
+    if type(book and book.description) == "string" then
+        local found = book.description:match("(%d%d%d%d)")
+        if found then
+            return tonumber(found)
+        end
+    end
+    return nil
+end
+
+local function bookSearchText(book)
+    return table.concat({
+        book and book.display_title or "",
+        book and book.title or "",
+        book and book.description or "",
+    }, " ")
+end
+
+local BOCH_CRAFTS_SUBGROUPS = {
+    {
+        id = "important",
+        title = "★ 重要傳統工藝（人間國寶）",
+        summary = "文化部指定國家級重要傳統工藝",
+        exclusive = false,
+        match = function(book)
+            return (book.description or ""):find("重要傳統工藝", 1, true) ~= nil
+        end,
+    },
+    {
+        id = "weaving",
+        title = "編織與刺繡",
+        summary = "竹藤編織、織布、刺繡與染織工藝",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "編織", "刺繡", "織繡", "竹藤", "染織" })
+        end,
+    },
+    {
+        id = "wood",
+        title = "木作與雕塑",
+        summary = "傳統木雕、細木作、大木作與雕塑工藝",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "木作", "木雕", "雕塑", "石雕", "神像" })
+        end,
+    },
+    {
+        id = "paint",
+        title = "彩繪、剪黏與建築工藝",
+        summary = "廟宇彩繪、剪黏、泥塑與交趾陶等建築藝術",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "彩繪", "剪黏", "交趾陶", "泥塑", "土水", "砌石" })
+        end,
+    },
+    {
+        id = "ceramic_metal",
+        title = "製陶、髹漆與金工",
+        summary = "製陶、漆藝、打鐵、錫工藝與金屬細工",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "製陶", "陶藝", "髹漆", "漆藝", "金工", "錫", "鑄造" })
+        end,
+    },
+    {
+        id = "other",
+        title = "其他傳統工藝",
+        summary = "製紙、製香、糊紙與其他珍貴民間工藝",
+        is_fallback = true,
+    },
+}
+
+local BOCH_PERFORMING_SUBGROUPS = {
+    {
+        id = "important",
+        title = "★ 重要傳統表演藝術（人間國寶）",
+        summary = "文化部指定國家級重要傳統表演藝術",
+        exclusive = false,
+        match = function(book)
+            return (book.description or ""):find("重要傳統表演藝術", 1, true) ~= nil
+        end,
+    },
+    {
+        id = "opera",
+        title = "戲曲（歌仔戲／布袋戲／傀儡）",
+        summary = "臺灣傳統地方戲曲與偶戲表演",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "戲曲", "歌仔戲", "布袋戲", "傀儡", "皮影", "亂彈" })
+        end,
+    },
+    {
+        id = "music",
+        title = "傳統音樂、說唱與歌謠",
+        summary = "南北管、客家八音、原民歌謠與說唱藝術",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "音樂", "說唱", "歌謠", "南管", "北管", "八音", "古調" })
+        end,
+    },
+    {
+        id = "dance",
+        title = "舞蹈、雜技與陣頭",
+        summary = "傳統民俗舞蹈、雜技與藝陣表演",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "舞蹈", "雜技", "陣頭", "八家將", "宋江", "舞獅", "舞龍" })
+        end,
+    },
+    {
+        id = "other",
+        title = "其他表演藝術",
+        summary = "跨類型與地方特色傳統表演藝術",
+        is_fallback = true,
+    },
+}
+
+local NPM_SUBGROUPS = {
+    {
+        id = "y2025",
+        title = "2025–2026 最新特展",
+        summary = "故宮近期舉辦的特展與文物導覽",
+        match = function(book)
+            local y = bookYearNumber(book)
+            return y ~= nil and y >= 2025
+        end,
+    },
+    {
+        id = "y2023",
+        title = "2023–2024 精選特展",
+        summary = "2023 至 2024 年故宮特展回顧",
+        match = function(book)
+            local y = bookYearNumber(book)
+            return y ~= nil and y >= 2023 and y <= 2024
+        end,
+    },
+    {
+        id = "y2020",
+        title = "2020–2022 展覽回顧",
+        summary = "2020 至 2022 年故宮展覽回顧",
+        match = function(book)
+            local y = bookYearNumber(book)
+            return y ~= nil and y >= 2020 and y <= 2022
+        end,
+    },
+    {
+        id = "earlier",
+        title = "2019 年以前經典特展",
+        summary = "早期經典故宮展覽導覽紀錄",
+        is_fallback = true,
+    },
+}
+
+local NSTM_SUBGROUPS = {
+    {
+        id = "permanent",
+        title = "常設展與體驗設施",
+        summary = "科工館常設展示廳與互動體驗區導覽",
+        match = function(book)
+            return matchesAnyKeyword(book.description or "", { "分類：常設展", "分類：體驗設施" })
+        end,
+    },
+    {
+        id = "y2021",
+        title = "近期特展（2021 起）",
+        summary = "2021 年起舉辦的科普與技術特展",
+        match = function(book)
+            local y = bookYearNumber(book)
+            return y ~= nil and y >= 2021
+        end,
+    },
+    {
+        id = "y2016",
+        title = "中近期特展（2016–2020）",
+        summary = "2016 至 2020 年特展導覽紀錄",
+        match = function(book)
+            local y = bookYearNumber(book)
+            return y ~= nil and y >= 2016 and y <= 2020
+        end,
+    },
+    {
+        id = "earlier",
+        title = "歷年經典特展（2015 以前）",
+        summary = "早期經典科學工藝特展導覽",
+        is_fallback = true,
+    },
+}
+
+local MOA_SUBGROUPS = {
+    {
+        id = "fish",
+        title = "魚類與遠洋漁業",
+        summary = "海水魚、淡水魚、漁具與遠洋漁業問答",
+        match = function(book)
+            return matchesAnyKeyword(bookSearchText(book), { "魚", "漁業", "拖網", "網具", "鮪", "鰻", "吳郭" })
+        end,
+    },
+    {
+        id = "shellfish",
+        title = "蝦、蟹與貝類養殖",
+        summary = "草蝦、白蝦、螃蟹、牡蠣、文蛤與池蜆相關知識",
+        match = function(book)
+            return matchesAnyKeyword(
+                bookSearchText(book),
+                { "蝦", "蟹", "貝", "牡蠣", "蚵", "蛤", "蜆", "九孔", "鮑", "軟體" }
+            )
+        end,
+    },
+    {
+        id = "water_health",
+        title = "養殖水質與疾病防治",
+        summary = "水質管理、藥物劑量、寄生蟲與魚病防治",
+        match = function(book)
+            return matchesAnyKeyword(
+                bookSearchText(book),
+                { "病", "防治", "水質", "藥物", "ppm", "溶氧", "酸鹼", "寄生", "感染", "死" }
+            )
+        end,
+    },
+    {
+        id = "processing",
+        title = "水產加工與營養保存",
+        summary = "保鮮、冷凍、加工製品與水產營養知識",
+        match = function(book)
+            return matchesAnyKeyword(
+                bookSearchText(book),
+                { "加工", "營養", "保鮮", "冷凍", "鮮度", "味道", "煮", "食", "毒素", "重金屬" }
+            )
+        end,
+    },
+    {
+        id = "other",
+        title = "其他水產知識",
+        summary = "藻類、海洋生態與綜合水產問答",
+        is_fallback = true,
+    },
+}
+
+local function partitionBooksBySubgroups(books, subgroups)
+    local buckets = {}
+    for __, sg in ipairs(subgroups or {}) do
+        buckets[sg.id] = {}
+    end
+    for __, book in ipairs(books or {}) do
+        local matched_exclusive = false
+        local fallback_id = nil
+        for __, sg in ipairs(subgroups or {}) do
+            if sg.is_fallback then
+                fallback_id = sg.id
+            elseif type(sg.match) == "function" then
+                if sg.match(book) then
+                    table.insert(buckets[sg.id], book)
+                    if sg.exclusive ~= false then
+                        matched_exclusive = true
+                        break
+                    end
+                end
+            end
+        end
+        if not matched_exclusive and fallback_id then
+            table.insert(buckets[fallback_id], book)
+        end
+    end
+    return buckets
+end
+
+local function computeActiveFilterChips(books, candidates)
+    if type(books) ~= "table" or #books < 12 or type(candidates) ~= "table" or #candidates == 0 then
+        return nil
+    end
+    local chips = {}
+    for __, kw in ipairs(candidates) do
+        local count = 0
+        for __, book in ipairs(books) do
+            if matchesAnyKeyword(bookSearchText(book), { kw }) then
+                count = count + 1
+            end
+        end
+        if count > 0 and count < #books then
+            table.insert(chips, { label = kw, count = count })
+        end
+    end
+    if #chips == 0 then
+        return nil
+    end
+    table.sort(chips, function(a, b)
+        if a.count ~= b.count then
+            return a.count > b.count
+        end
+        return a.label < b.label
+    end)
+    local top = {}
+    for i = 1, math.min(#chips, 6) do
+        top[i] = chips[i]
+    end
+    return top
+end
+
 local function buildBochRegionPresets(prefix, short_label, file_stem, summary_prefix, keywords, opts)
     opts = opts or {}
     local skip_cities = opts.skip_cities or {}
+    local chip_candidates = opts.filter_chip_candidates
     local out = {}
     if opts.include_national then
         local nat_key = file_stem .. "_national"
@@ -293,9 +622,10 @@ local function buildBochRegionPresets(prefix, short_label, file_stem, summary_pr
             kind = "article_json",
             url = DataGov.BOCH_BASE_URL .. nat_key .. ".json",
             anthology = false,
-            summary = "全臺國定古蹟精選導覽（含總統府、赤崁樓、鹿港龍山寺、北門等），支援類型過濾",
+            summary = "全臺國定古蹟精選導覽（含總統府、赤崁樓、鹿港龍山寺、北門等），支援類型快篩",
             keywords = keywords .. " 國定古蹟 總統府 赤崁樓 鹿港龍山寺 北門",
             fields = BOCH_SLIM_FIELDS,
+            filter_chip_candidates = chip_candidates,
         })
     end
     for __, reg in ipairs(BOCH_REGIONS) do
@@ -317,9 +647,10 @@ local function buildBochRegionPresets(prefix, short_label, file_stem, summary_pr
                     kind = "article_json",
                     url = DataGov.BOCH_BASE_URL .. c_key .. ".json",
                     anthology = false,
-                    summary = summary_prefix .. "（可點右上「過濾」搜寺廟、書院、老屋等類型）",
+                    summary = summary_prefix .. "（可免打字快篩寺廟、宅第、學校等類型）",
                     keywords = keywords .. " " .. reg.name .. " " .. city.name,
                     fields = BOCH_SLIM_FIELDS,
+                    filter_chip_candidates = chip_candidates,
                 })
             end
         end
@@ -395,6 +726,7 @@ DataGov.CATEGORIES = {
                     {
                         include_national = true,
                         skip_cities = { taitung = true },
+                        filter_chip_candidates = MONUMENT_FILTER_CHIPS,
                     }
                 ),
             },
@@ -410,7 +742,10 @@ DataGov.CATEGORIES = {
                     "歷史建築",
                     "historic",
                     "歷史建築沿革與構造特色導覽",
-                    "歷史建築 老屋 文化 文資"
+                    "歷史建築 老屋 文化 文資",
+                    {
+                        filter_chip_candidates = HISTORIC_FILTER_CHIPS,
+                    }
                 ),
             },
             {
@@ -429,9 +764,10 @@ DataGov.CATEGORIES = {
                 kind = "article_json",
                 url = DataGov.BOCH_BASE_URL .. "crafts.json",
                 anthology = false,
-                summary = "雕刻、陶藝、織繡與傳統工藝技法源流介紹（精簡輕量版）",
-                keywords = "傳統 工藝 雕刻 陶藝 漆藝 編織 文化",
+                summary = "含人間國寶重要工藝與編織、木作、彩繪、陶藝漆器門類分組",
+                keywords = "傳統 工藝 重要傳統工藝 人間國寶 雕刻 陶藝 漆藝 編織 文化",
                 fields = BOCH_SLIM_FIELDS,
+                subgroups = BOCH_CRAFTS_SUBGROUPS,
             },
             {
                 key = "boch_landscape",
@@ -456,14 +792,15 @@ DataGov.CATEGORIES = {
                 kind = "article_json",
                 url = "https://data.boch.gov.tw/opendata/v2/assetsCase/4.1.json",
                 anthology = false,
-                summary = "142 篇歌仔戲、布袋戲、南北管與原民樂舞源流介紹",
-                keywords = "表演 藝術 歌仔戲 布袋戲 南管 北管 舞蹈 戲曲",
+                summary = "142 篇歌仔戲、布袋戲、南北管與原民樂舞源流，依國寶與門類分組",
+                keywords = "表演 藝術 重要傳統表演藝術 歌仔戲 布袋戲 南管 北管 舞蹈 戲曲",
                 fields = {
                     title = { "caseName" },
-                    meta = { "assetsClassifyName", "govInstitutionName" },
+                    meta = { "assetsClassifyName", "assetsTypes", "govInstitutionName" },
                     body = { "historyDevelopment", "registerReason" },
                     ref_url = { "caseUrl" },
                 },
+                subgroups = BOCH_PERFORMING_SUBGROUPS,
             },
             {
                 key = "boch_archaeology",
@@ -527,7 +864,7 @@ DataGov.CATEGORIES = {
                 kind = "article_json",
                 url = "https://odapi.npm.gov.tw/data/open/api/v1/exhibition/past.json",
                 anthology = false,
-                summary = "323 篇歷年故宮特展文史導覽文章（支援本地關鍵字過濾）",
+                summary = "323 篇歷年故宮特展導覽，依年份區間自動分組",
                 keywords = "故宮 展覽 歷史 文物 藝術 書畫 導覽",
                 fields = {
                     title = { "title" },
@@ -536,6 +873,7 @@ DataGov.CATEGORIES = {
                     body = { "description" },
                     ref_url = { "link" },
                 },
+                subgroups = NPM_SUBGROUPS,
             },
             {
                 key = "nmns_zoology",
@@ -593,7 +931,7 @@ DataGov.CATEGORIES = {
                 url = "https://www.nstm.gov.tw/Handlers/OpenDataHandler.ashx"
                     .. "?ID=8d2ebef5-cf0e-44b7-ae63-513ba3805865&Type=5",
                 anthology = false,
-                summary = "362 篇科學與技術特展策展導覽文字",
+                summary = "362 篇科學與技術展導覽，依常設展與年份自動分組",
                 keywords = "科工館 科學 技術 特展 展覽 科普 導覽",
                 fields = {
                     title = { "ExhibitionName" },
@@ -602,6 +940,7 @@ DataGov.CATEGORIES = {
                     body = { "Content" },
                     ref_url = { "Website" },
                 },
+                subgroups = NSTM_SUBGROUPS,
             },
             {
                 key = "hakka_salon",
@@ -635,7 +974,7 @@ DataGov.CATEGORIES = {
                 kind = "article_json",
                 url = "https://data.moa.gov.tw/Service/OpenData/Tfrin.aspx?key=1200&IsTransData=1&UnitId=373",
                 anthology = false,
-                summary = "438 篇海洋與水產科普問答集，篇幅精巧易讀",
+                summary = "438 篇海洋與水產科普問答集，依主題自動分組",
                 keywords = "水產 海洋 魚類 科普 知識 問答",
                 fields = {
                     title = { "title" },
@@ -643,6 +982,7 @@ DataGov.CATEGORIES = {
                     body = { "description" },
                     ref_url = { "link" },
                 },
+                subgroups = MOA_SUBGROUPS,
             },
             {
                 key = "wra_river_column",
@@ -1203,6 +1543,7 @@ local META_LABELS = {
     Category = "分類",
     Floor = "樓層",
     assetsClassifyName = "類別",
+    assetsTypes = "門類",
     govInstitutionName = "主管機關",
     recorder = "保存者／記錄者",
     c = "類別",
@@ -1213,11 +1554,27 @@ local function collectMetaList(rec, meta_fields)
     local out = {}
     for __, field_name in ipairs(meta_fields or {}) do
         local val = rec[field_name]
+        local label = META_LABELS[field_name] or field_name
         if type(val) == "string" or type(val) == "number" then
             local cleaned = StringUtil.stripTags(tostring(val))
             if cleaned ~= "" then
-                local label = META_LABELS[field_name] or field_name
                 table.insert(out, label .. "：" .. cleaned)
+            end
+        elseif type(val) == "table" then
+            local names = {}
+            local seen = {}
+            for __, entry in ipairs(val) do
+                local raw_name = (type(entry) == "table" and entry.name) or (type(entry) == "string" and entry) or nil
+                if type(raw_name) == "string" then
+                    local cleaned = StringUtil.stripTags(raw_name)
+                    if cleaned ~= "" and not seen[cleaned] then
+                        seen[cleaned] = true
+                        table.insert(names, cleaned)
+                    end
+                end
+            end
+            if #names > 0 then
+                table.insert(out, label .. "：" .. table.concat(names, "、"))
             end
         end
     end
@@ -1605,7 +1962,7 @@ function DataGov.loadIndex()
     return nil, http_err or local_err or "無法載入政府開放資料索引清單"
 end
 
--- 探索索引 5 大主題（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
+-- 探索索引 7 大主題（依大眾好讀到專業研究排序，向下相容舊版分類 ID）
 DataGov.EXPLORE_CATEGORIES = {
     {
         id = "culture_travel",
@@ -1623,21 +1980,33 @@ DataGov.EXPLORE_CATEGORIES = {
         summary = "金融穩定報告、白皮書、產業調查與各機關年報",
     },
     {
-        id = "nature_ocean",
-        title = "海洋與自然生態",
-        summary = "海洋保育、野生動植物、地質氣候與生態調查報告",
+        id = "ocean_conservation",
+        title = "海洋保育與生態調查",
+        summary = "白海豚、鯨豚、海龜、海鳥、棲地保育與減塑成果",
     },
     {
-        id = "transport_tech",
-        title = "交通工程與專題研究",
-        summary = "鐵道公路、港灣航空與基礎設施工程專題研究",
+        id = "marine_science",
+        title = "海洋科學與專題研究",
+        summary = "海洋觀測、氣候氣象、環境調查與綜合海洋研究",
+    },
+    {
+        id = "land_transport",
+        title = "公路、鐵道與道路安全",
+        summary = "公路橋梁、軌道安全、運輸規劃與自行車道手冊",
+    },
+    {
+        id = "maritime_aviation",
+        title = "港灣、海運與航空研究",
+        summary = "商港碼頭、防波堤海氣象、機場空側與民航研究",
     },
 }
 
 local EXPLORE_CATEGORY_ALIASES = {
     culture = "culture_travel",
     indigenous_local = "culture_travel",
-    science = "nature_ocean",
+    science = "ocean_conservation",
+    nature_ocean = "ocean_conservation",
+    transport_tech = "land_transport",
     policy = "policy_annual",
 }
 
@@ -1690,6 +2059,10 @@ function DataGov:needsOnline(url)
         or url:match("^datagov:group:")
         or url:match("^datagov:explore") ~= nil
     then
+        return false
+    end
+    local sub_key = url:match("^datagov:preset:([%w_%-]+):[%w_%-]+$")
+    if sub_key and dataset_cache:get(sub_key) then
         return false
     end
     return true
@@ -1814,7 +2187,50 @@ function DataGov:browse(url)
             nil
     end
 
-    -- 第 2 層：精選資料集書目列表（需連網＋快取）
+    -- 子分類層：從快取中的長書單依門類／年份／主題篩選（免額外請求）
+    local sub_preset_key, sub_id = url:match("^datagov:preset:([%w_%-]+):([%w_%-]+)$")
+    if sub_preset_key and sub_id then
+        local preset = findPreset(sub_preset_key)
+        if not preset then
+            return nil, "找不到指定的政府開放資料集"
+        end
+        local books, err = loadPresetBooks(preset)
+        if not books then
+            return nil, err
+        end
+        if sub_id == "all" then
+            return {
+                title = preset.title .. " · 全部",
+                folders = {},
+                books = books,
+                next_url = nil,
+            },
+                nil
+        end
+        if type(preset.subgroups) ~= "table" then
+            return nil, "此書單不支援子分類"
+        end
+        local target_sg = nil
+        for __, sg in ipairs(preset.subgroups) do
+            if sg.id == sub_id then
+                target_sg = sg
+                break
+            end
+        end
+        if not target_sg then
+            return nil, "找不到指定的子分類"
+        end
+        local buckets = partitionBooksBySubgroups(books, preset.subgroups)
+        return {
+            title = target_sg.title,
+            folders = {},
+            books = buckets[sub_id] or {},
+            next_url = nil,
+        },
+            nil
+    end
+
+    -- 第 2 層：精選資料集書目列表（需連網＋快取；長書單自動呈現記憶體分組資料夾）
     local preset_key = url:match("^datagov:preset:([%w_%-]+)$")
     if preset_key then
         local preset = findPreset(preset_key)
@@ -1825,11 +2241,42 @@ function DataGov:browse(url)
         if not books then
             return nil, err
         end
+        if type(preset.subgroups) == "table" and #preset.subgroups > 0 and #books >= 15 then
+            local buckets = partitionBooksBySubgroups(books, preset.subgroups)
+            local folders = {}
+            for __, sg in ipairs(preset.subgroups) do
+                local count = #(buckets[sg.id] or {})
+                if count > 0 then
+                    table.insert(folders, {
+                        id = string.format("dg_sub_%s_%s", preset.key, sg.id),
+                        title = string.format("%s（%d）", sg.title, count),
+                        summary = sg.summary or "",
+                        url = string.format("datagov:preset:%s:%s", preset.key, sg.id),
+                        is_folder = true,
+                    })
+                end
+            end
+            table.insert(folders, {
+                id = "dg_sub_" .. preset.key .. "_all",
+                title = string.format("全部篇目（共 %d 篇）", #books),
+                summary = "檢視此系列全部內容，可點右上「過濾」即時搜尋",
+                url = "datagov:preset:" .. preset.key .. ":all",
+                is_folder = true,
+            })
+            return {
+                title = preset.title,
+                folders = folders,
+                books = {},
+                next_url = nil,
+            },
+                nil
+        end
         return {
             title = preset.title,
             folders = {},
             books = books,
             next_url = nil,
+            filter_chips = computeActiveFilterChips(books, preset.filter_chip_candidates),
         },
             nil
     end

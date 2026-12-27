@@ -1217,4 +1217,43 @@ describe("UI Redesign", function()
         assert.equals(menu, state.closed[before_exit + 1])
         assert.equals(home, state.closed[before_exit + 2])
     end)
+
+    it("shows tap-to-filter quick chips bar in ShelfView and filters without keyboard", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local mock_source = {
+            NAME = "臺灣政府書庫",
+            needsOnline = function()
+                return false
+            end,
+            browse = function()
+                return {
+                    title = "臺北市古蹟（211）",
+                    folders = {},
+                    books = {
+                        { id = "m1", source = "datagov", title = "龍山寺", description = "類別：國定古蹟 · 寺廟" },
+                        { id = "m2", source = "datagov", title = "林安泰古厝", description = "類別：古蹟 · 宅第" },
+                    },
+                    filter_chips = {
+                        { label = "寺廟", count = 1 },
+                        { label = "宅第", count = 1 },
+                    },
+                },
+                    nil
+            end,
+        }
+
+        clearButtons()
+        local shelf = BrowserView.browseSource(mock_source, "datagov:preset:boch_monuments_taipei", function() end)
+        local quick_btn = findButton("依類型快篩：寺廟 · 宅第…（點此免打字篩選）")
+        assert.is_not_nil(quick_btn)
+
+        quick_btn.callback()
+        local dlg = state.shown[#state.shown]
+        assert.equals("寺廟（1）", dlg.buttons[1][1].text)
+        dlg.buttons[1][1].callback()
+        assert.equals("寺廟", shelf.filter_query)
+        assert.is_not_nil(findButton("過濾：「寺廟」（符合 1 筆 · 點此清除）"))
+    end)
 end)
