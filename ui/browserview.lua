@@ -757,11 +757,11 @@ local function buildShelfViewClass(deps)
         local buttons = {
             {
                 {
-                    text = "探索更多政府資料集（從清單挑選）",
+                    text = "探索全臺官方書刊（從清單挑選）",
                     callback = function()
                         deps.UIManager:close(dialog)
                         self:openFolder({
-                            title = "探索更多政府資料集",
+                            title = "探索全臺官方書刊",
                             url = "datagov:explore",
                         })
                     end,
@@ -873,7 +873,7 @@ local function buildShelfViewClass(deps)
                                     self.page = 1
                                     self:refresh()
                                     deps.UIManager:show(deps.InfoMessage:new {
-                                        text = string.format("已加入《%s》至「我的自訂政府資料集」。", added.title),
+                                        text = string.format("已加入《%s》至「我的收藏與自訂」。", added.title),
                                         timeout = 3,
                                     })
                                 end,
@@ -1047,8 +1047,8 @@ local function buildShelfViewClass(deps)
                         end
                     end
                     deps.UIManager:show(deps.InfoMessage:new {
-                        text = is_saved and "已從「我的自訂政府資料集」移除。"
-                            or "已收藏至「我的自訂政府資料集」！",
+                        text = is_saved and "已從「我的收藏與自訂」移除。"
+                            or "已收藏至「我的收藏與自訂」！",
                         timeout = 2,
                     })
                     self:refresh()

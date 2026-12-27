@@ -183,47 +183,64 @@ local function buildBochRegionPresets(prefix, label, file_stem, summary_prefix, 
     return out
 end
 
--- 內建精選 4 大均衡閱讀分類（實測 OGDL-TW-1.0 / license="1" 輕量端點與拆檔）
+-- 內建精選 5 大主題均衡閱讀分類（實測 OGDL-TW-1.0 / license="1" 輕量端點與拆檔）
 DataGov.CATEGORIES = {
     {
-        id = "culture",
-        title = "臺灣文史典藏",
-        summary = "故宮特展、客家沙龍、古蹟與歷史建築、傳統工藝、民俗、口述傳統與考古遺址",
+        id = "heritage",
+        title = "臺灣古蹟與文化資產",
+        summary = "全臺古蹟與歷史建築、民俗祭典、傳統工藝、文化景觀、表演藝術與考古遺址",
         presets = {
             {
-                key = "npm_exhibitions",
-                title = "故宮北部院區展覽回顧",
-                agency = "國立故宮博物院",
-                kind = "article_json",
-                url = "https://odapi.npm.gov.tw/data/open/api/v1/exhibition/past.json",
-                anthology = false,
-                summary = "323 篇歷年故宮特展文史導覽文章（支援本地關鍵字過濾）",
-                keywords = "故宮 展覽 歷史 文物 藝術 書畫 導覽",
-                fields = {
-                    title = { "title" },
-                    date = { "time" },
-                    meta = { "location" },
-                    body = { "description" },
-                    ref_url = { "link" },
-                },
+                key = "boch_monuments",
+                title = "臺灣古蹟導覽（依區域）",
+                agency = "文化部文化資產局",
+                kind = "region_group",
+                summary = "全臺國定與縣市定古蹟歷史沿革與建築特色，分 5 大區域按需載入",
+                keywords = "古蹟 歷史 建築 文資 廟宇 文化 導覽",
+                presets = buildBochRegionPresets(
+                    "boch_monuments",
+                    "臺灣古蹟導覽",
+                    "monuments",
+                    "古蹟歷史沿革與建築特色導覽",
+                    "古蹟 建築 歷史 文資"
+                ),
             },
             {
-                key = "hakka_salon",
-                title = "客家文藝沙龍",
-                agency = "客家委員會",
+                key = "boch_historic",
+                title = "臺灣歷史建築導覽（依區域）",
+                agency = "文化部文化資產局",
+                kind = "region_group",
+                summary = "全臺歷史建築沿革與空間特色導覽，分 5 大區域按需載入",
+                keywords = "歷史建築 古蹟 老屋 文資 文化 導覽",
+                presets = buildBochRegionPresets(
+                    "boch_historic",
+                    "臺灣歷史建築導覽",
+                    "historic",
+                    "歷史建築沿革與構造特色導覽",
+                    "歷史建築 老屋 文化 文資"
+                ),
+            },
+            {
+                key = "boch_folklore",
+                title = "臺灣民俗典藏",
+                agency = "文化部文化資產局",
                 kind = "article_json",
-                url = "https://cloud.hakka.gov.tw/Pub/Opendata/DTST20230700004.json",
-                anthology = true,
-                summary = "42 篇客家文化、音樂與文學沙龍深度評論文章，附合訂本",
-                keywords = "客家 文藝 沙龍 音樂 文學 文化 評論",
-                fields = {
-                    title = { "title", "name" },
-                    subtitle = { "name" },
-                    date = { "Date" },
-                    meta = { "place", "chatman" },
-                    body = { "sub_title", "desription", "description" },
-                    ref_url = { "URL" },
-                },
+                url = DataGov.BOCH_BASE_URL .. "folklore.json",
+                anthology = false,
+                summary = "全臺重要民俗祭典、中元祭與信仰儀式特色（精簡輕量版）",
+                keywords = "民俗 祭典 信仰 儀式 中元祭 文化",
+                fields = BOCH_SLIM_FIELDS,
+            },
+            {
+                key = "boch_crafts",
+                title = "臺灣傳統工藝",
+                agency = "文化部文化資產局",
+                kind = "article_json",
+                url = DataGov.BOCH_BASE_URL .. "crafts.json",
+                anthology = false,
+                summary = "雕刻、陶藝、織繡與傳統工藝技法源流介紹（精簡輕量版）",
+                keywords = "傳統 工藝 雕刻 陶藝 漆藝 編織 文化",
+                fields = BOCH_SLIM_FIELDS,
             },
             {
                 key = "boch_landscape",
@@ -238,38 +255,6 @@ DataGov.CATEGORIES = {
                     title = { "caseName" },
                     meta = { "assetsClassifyName", "govInstitutionName" },
                     body = { "briefDescribe", "feature", "registerReason", "content", "actualState" },
-                    ref_url = { "caseUrl" },
-                },
-            },
-            {
-                key = "boch_oral",
-                title = "臺灣口述傳統",
-                agency = "文化部文化資產局",
-                kind = "article_json",
-                url = "https://data.boch.gov.tw/opendata/v2/assetsCase/5.2.json",
-                anthology = true,
-                summary = "12 篇各族群口傳史詩、歷史與神話故事，附合訂本",
-                keywords = "口述 傳統 神話 史詩 原住民 文化 故事",
-                fields = {
-                    title = { "caseName" },
-                    meta = { "assetsClassifyName", "govInstitutionName", "recorder" },
-                    body = { "historyDevelopment", "ceremonyFeature", "registerReason" },
-                    ref_url = { "caseUrl" },
-                },
-            },
-            {
-                key = "boch_knowledge",
-                title = "臺灣傳統知識與實踐",
-                agency = "文化部文化資產局",
-                kind = "article_json",
-                url = "https://data.boch.gov.tw/opendata/v2/assetsCase/5.3.json",
-                anthology = true,
-                summary = "8 篇傳統製茶、農漁生態智慧與工藝知識，附合訂本",
-                keywords = "傳統 知識 製茶 生態 智慧 文化",
-                fields = {
-                    title = { "caseName" },
-                    meta = { "assetsClassifyName", "govInstitutionName" },
-                    body = { "historyDevelopment", "registerReason" },
                     ref_url = { "caseUrl" },
                 },
             },
@@ -306,64 +291,61 @@ DataGov.CATEGORIES = {
                 },
             },
             {
-                key = "boch_monuments",
-                title = "臺灣古蹟導覽（依區域）",
-                agency = "文化部文化資產局",
-                kind = "region_group",
-                summary = "全臺國定與縣市定古蹟歷史沿革與建築特色，分 5 大區域按需載入",
-                keywords = "古蹟 歷史 建築 文資 廟宇 文化 導覽",
-                presets = buildBochRegionPresets(
-                    "boch_monuments",
-                    "臺灣古蹟導覽",
-                    "monuments",
-                    "古蹟歷史沿革與建築特色導覽",
-                    "古蹟 建築 歷史 文資"
-                ),
-            },
-            {
-                key = "boch_historic",
-                title = "臺灣歷史建築導覽（依區域）",
-                agency = "文化部文化資產局",
-                kind = "region_group",
-                summary = "全臺歷史建築沿革與空間特色導覽，分 5 大區域按需載入",
-                keywords = "歷史建築 古蹟 老屋 文資 文化 導覽",
-                presets = buildBochRegionPresets(
-                    "boch_historic",
-                    "臺灣歷史建築導覽",
-                    "historic",
-                    "歷史建築沿革與構造特色導覽",
-                    "歷史建築 老屋 文化 文資"
-                ),
-            },
-            {
-                key = "boch_crafts",
-                title = "臺灣傳統工藝",
+                key = "boch_oral",
+                title = "臺灣口述傳統",
                 agency = "文化部文化資產局",
                 kind = "article_json",
-                url = DataGov.BOCH_BASE_URL .. "crafts.json",
-                anthology = false,
-                summary = "雕刻、陶藝、織繡與傳統工藝技法源流介紹（精簡輕量版）",
-                keywords = "傳統 工藝 雕刻 陶藝 漆藝 編織 文化",
-                fields = BOCH_SLIM_FIELDS,
+                url = "https://data.boch.gov.tw/opendata/v2/assetsCase/5.2.json",
+                anthology = true,
+                summary = "12 篇各族群口傳史詩、歷史與神話故事，附合訂本",
+                keywords = "口述 傳統 神話 史詩 原住民 文化 故事",
+                fields = {
+                    title = { "caseName" },
+                    meta = { "assetsClassifyName", "govInstitutionName", "recorder" },
+                    body = { "historyDevelopment", "ceremonyFeature", "registerReason" },
+                    ref_url = { "caseUrl" },
+                },
             },
             {
-                key = "boch_folklore",
-                title = "臺灣民俗典藏",
+                key = "boch_knowledge",
+                title = "臺灣傳統知識與實踐",
                 agency = "文化部文化資產局",
                 kind = "article_json",
-                url = DataGov.BOCH_BASE_URL .. "folklore.json",
-                anthology = false,
-                summary = "全臺重要民俗祭典、中元祭與信仰儀式特色（精簡輕量版）",
-                keywords = "民俗 祭典 信仰 儀式 中元祭 文化",
-                fields = BOCH_SLIM_FIELDS,
+                url = "https://data.boch.gov.tw/opendata/v2/assetsCase/5.3.json",
+                anthology = true,
+                summary = "8 篇傳統製茶、農漁生態智慧與工藝知識，附合訂本",
+                keywords = "傳統 知識 製茶 生態 智慧 文化",
+                fields = {
+                    title = { "caseName" },
+                    meta = { "assetsClassifyName", "govInstitutionName" },
+                    body = { "historyDevelopment", "registerReason" },
+                    ref_url = { "caseUrl" },
+                },
             },
         },
     },
     {
-        id = "science",
-        title = "自然與科普讀物",
-        summary = "科博館動植物與地質故事、水產與水利科普、河川復育專欄與科工館特展",
+        id = "museums",
+        title = "博物館與藝文特展",
+        summary = "故宮展覽回顧、科博館動植物與地質標本故事、科工館特展與客家文藝沙龍",
         presets = {
+            {
+                key = "npm_exhibitions",
+                title = "故宮北部院區展覽回顧",
+                agency = "國立故宮博物院",
+                kind = "article_json",
+                url = "https://odapi.npm.gov.tw/data/open/api/v1/exhibition/past.json",
+                anthology = false,
+                summary = "323 篇歷年故宮特展文史導覽文章（支援本地關鍵字過濾）",
+                keywords = "故宮 展覽 歷史 文物 藝術 書畫 導覽",
+                fields = {
+                    title = { "title" },
+                    date = { "time" },
+                    meta = { "location" },
+                    body = { "description" },
+                    ref_url = { "link" },
+                },
+            },
             {
                 key = "nmns_zoology",
                 title = "科博館 · 動物學標本館藏故事",
@@ -413,6 +395,49 @@ DataGov.CATEGORIES = {
                 },
             },
             {
+                key = "nstm_exhibitions",
+                title = "科工館歷年特展導覽",
+                agency = "國立科學工藝博物館",
+                kind = "article_json",
+                url = "https://www.nstm.gov.tw/Handlers/OpenDataHandler.ashx"
+                    .. "?ID=8d2ebef5-cf0e-44b7-ae63-513ba3805865&Type=5",
+                anthology = false,
+                summary = "362 篇科學與技術特展策展導覽文字",
+                keywords = "科工館 科學 技術 特展 展覽 科普 導覽",
+                fields = {
+                    title = { "ExhibitionName" },
+                    date = { "ExhibitionStartTime", "ExYear" },
+                    meta = { "Category", "Floor" },
+                    body = { "Content" },
+                    ref_url = { "Website" },
+                },
+            },
+            {
+                key = "hakka_salon",
+                title = "客家文藝沙龍",
+                agency = "客家委員會",
+                kind = "article_json",
+                url = "https://cloud.hakka.gov.tw/Pub/Opendata/DTST20230700004.json",
+                anthology = true,
+                summary = "42 篇客家文化、音樂與文學沙龍深度評論文章，附合訂本",
+                keywords = "客家 文藝 沙龍 音樂 文學 文化 評論",
+                fields = {
+                    title = { "title", "name" },
+                    subtitle = { "name" },
+                    date = { "Date" },
+                    meta = { "place", "chatman" },
+                    body = { "sub_title", "desription", "description" },
+                    ref_url = { "URL" },
+                },
+            },
+        },
+    },
+    {
+        id = "nature",
+        title = "自然生態與專欄",
+        summary = "水產知識淺說、河川復育達人專欄與水資源環境科普文章",
+        presets = {
+            {
                 key = "moa_fishery_qa",
                 title = "水產知識淺說",
                 agency = "農業部水產試驗所",
@@ -426,23 +451,6 @@ DataGov.CATEGORIES = {
                     date = { "pubDate" },
                     body = { "description" },
                     ref_url = { "link" },
-                },
-            },
-            {
-                key = "wra_knowledge",
-                title = "水利知識文章",
-                agency = "經濟部水利署",
-                kind = "article_json",
-                url = "https://opendata.wra.gov.tw/api/v2/810deeac-4094-47e6-bdda-170d64e257b6"
-                    .. "?sort=_importdate%20asc&format=JSON",
-                anthology = false,
-                summary = "62 篇水資源、環境保護與生態知識文章",
-                keywords = "水利 水資源 環境 生態 知識 科普",
-                fields = {
-                    title = { "title" },
-                    date = { "year" },
-                    meta = { "category" },
-                    body = { "description" },
                 },
             },
             {
@@ -463,21 +471,20 @@ DataGov.CATEGORIES = {
                 },
             },
             {
-                key = "nstm_exhibitions",
-                title = "科工館歷年特展導覽",
-                agency = "國立科學工藝博物館",
+                key = "wra_knowledge",
+                title = "水利知識文章",
+                agency = "經濟部水利署",
                 kind = "article_json",
-                url = "https://www.nstm.gov.tw/Handlers/OpenDataHandler.ashx"
-                    .. "?ID=8d2ebef5-cf0e-44b7-ae63-513ba3805865&Type=5",
+                url = "https://opendata.wra.gov.tw/api/v2/810deeac-4094-47e6-bdda-170d64e257b6"
+                    .. "?sort=_importdate%20asc&format=JSON",
                 anthology = false,
-                summary = "362 篇科學與技術特展策展導覽文字",
-                keywords = "科工館 科學 技術 特展 展覽 科普 導覽",
+                summary = "62 篇水資源、環境保護與生態知識文章",
+                keywords = "水利 水資源 環境 生態 知識 科普",
                 fields = {
-                    title = { "ExhibitionName" },
-                    date = { "ExhibitionStartTime", "ExYear" },
-                    meta = { "Category", "Floor" },
-                    body = { "Content" },
-                    ref_url = { "Website" },
+                    title = { "title" },
+                    date = { "year" },
+                    meta = { "category" },
+                    body = { "description" },
                 },
             },
         },
@@ -629,9 +636,15 @@ DataGov.CATEGORIES = {
     },
 }
 
+local LEGACY_CATEGORY_ALIASES = {
+    culture = "heritage",
+    science = "nature",
+}
+
 local function findCategory(cat_id)
+    local target = LEGACY_CATEGORY_ALIASES[cat_id] or cat_id
     for __, cat in ipairs(DataGov.CATEGORIES) do
-        if cat.id == cat_id then
+        if cat.id == target then
             return cat
         end
     end
@@ -1453,8 +1466,8 @@ function DataGov:browse(url)
         end
         table.insert(folders, {
             id = "dg_explore",
-            title = "探索更多政府資料集",
-            summary = "按主題瀏覽全站可讀政府出版品索引，可篩選並一鍵收藏",
+            title = "探索全臺官方書刊",
+            summary = "按主題瀏覽全站可讀官方出版品，可篩選並一鍵收藏",
             url = "datagov:explore",
             is_folder = true,
         })
@@ -1462,8 +1475,8 @@ function DataGov:browse(url)
         if #custom_list > 0 then
             table.insert(folders, {
                 id = "dg_cat_custom",
-                title = string.format("我的自訂政府資料集 (%d)", #custom_list),
-                summary = "你收藏或手動新增的政府開放資料集",
+                title = string.format("我的收藏與自訂 (%d)", #custom_list),
+                summary = "你收藏或手動新增的官方書刊與資料集",
                 url = "datagov:cat:custom",
                 is_folder = true,
             })
@@ -1494,7 +1507,7 @@ function DataGov:browse(url)
                 })
             end
             return {
-                title = "臺灣政府書庫 · 我的自訂資料集",
+                title = "臺灣政府書庫 · 我的收藏與自訂",
                 folders = folders,
                 books = {},
                 next_url = nil,
@@ -1609,13 +1622,13 @@ function DataGov:browse(url)
         end
         table.insert(folders, {
             id = "dg_explore_all",
-            title = string.format("全部資料集（共 %d 筆）", #items),
-            summary = "檢視所有索引項目，可點右上「過濾」即時搜尋關鍵字",
+            title = string.format("全部出版品（共 %d 筆）", #items),
+            summary = "檢視所有收錄書刊，可點右上「過濾」即時搜尋關鍵字",
             url = "datagov:explore:all",
             is_folder = true,
         })
         return {
-            title = string.format("探索更多政府資料集（共 %d 筆）", #items),
+            title = string.format("探索全臺官方書刊（共 %d 筆）", #items),
             folders = folders,
             books = {},
             next_url = nil,
@@ -1659,7 +1672,7 @@ function DataGov:browse(url)
         end
         if explore_cat == "all" then
             return {
-                title = "探索 · 全部政府資料集",
+                title = "探索 · 全部官方書刊",
                 folders = buildExploreFolderCards(items),
                 books = {},
                 next_url = nil,

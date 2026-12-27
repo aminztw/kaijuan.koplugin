@@ -1027,7 +1027,7 @@ describe("UI Redesign", function()
         local menu = shelf:openDataGovCustomMenu()
         assert.matches("一般閱讀直接逛下方精選分類即可", menu.title)
         assert.equals(5, #menu.buttons)
-        assert.matches("探索更多政府資料集", menu.buttons[1][1].text)
+        assert.matches("探索全臺官方書刊", menu.buttons[1][1].text)
 
         -- 點擊 3 步驟教學
         menu.buttons[3][1].callback()
