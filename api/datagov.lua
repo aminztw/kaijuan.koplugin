@@ -1975,7 +1975,7 @@ function DataGov.parseIndexJson(body)
 end
 
 local function localIndexPath()
-    local root = "."
+    local root = nil
     local ok, Loader = pcall(require, "kaijuan_loader")
     if ok and type(Loader) == "table" and type(Loader.getRoot) == "function" then
         local r = Loader.getRoot()
@@ -1983,7 +1983,13 @@ local function localIndexPath()
             root = r
         end
     end
-    return root .. "/" .. DataGov.LOCAL_INDEX_RELPATH
+    if not root then
+        local src = debug.getinfo(1, "S").source
+        if type(src) == "string" and src:sub(1, 1) == "@" then
+            root = src:sub(2):match("^(.*)[/\\]api[/\\][^/\\]+$")
+        end
+    end
+    return (root or ".") .. "/" .. DataGov.LOCAL_INDEX_RELPATH
 end
 
 function DataGov.loadLocalIndex()

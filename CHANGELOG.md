@@ -2,6 +2,15 @@
 
 本專案的版本變更紀錄會整理於此檔案。
 
+## [1.3.1] - 2026-12-28
+
+### 修正
+- **修正實機 KOReader 開啟 CBETA 顯示「載入目錄失敗」**：`kaijuan_loader.lua` 於 `Loader.install()` 時同步寫入 `package.loaded["kaijuan_loader"]`，並在 `api/cbeta.lua`、`api/moj_law.lua`、`api/datagov.lua` 補上 `debug.getinfo` 外掛根目錄反推與 CBETA GitHub Raw 線上備援，確保離線本機索引穩定秒開。
+
+### 優化
+- **調整逛書架順序**：將「CBETA 中華電子佛典」移至內建書源最後一位。
+- **精簡七大書源白話說明文案**：移除「免 API Key」、「串流轉製離線 HTML」等技術詞彙，改為一般讀者一目了然的短句說明。
+
 ## [1.3.0] - 2026-12-28
 
 ### 新增

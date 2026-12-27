@@ -14,6 +14,7 @@ local Cbeta = Source:extend {
 }
 
 Cbeta.RAW_BASE = "https://raw.githubusercontent.com/DILA-edu/CBETA-txt/master/"
+Cbeta.INDEX_URL = "https://raw.githubusercontent.com/aminztw/kaijuan.koplugin/main/data/cbeta_index.json"
 Cbeta.LOCAL_INDEX_RELPATH = "data/cbeta_index.json"
 Cbeta.SOURCE_FOOTER = "資料來源：CBETA 中華電子佛典協會（非商業免費流通授權）"
 Cbeta.COPYRIGHT_NOTE = "原始純文字取自 DILA-edu/CBETA-txt（T-wPunction），僅供非商業免費流通與閱讀。"
@@ -56,7 +57,7 @@ local function escapeHtml(text)
 end
 
 local function localIndexPath()
-    local root = "."
+    local root = nil
     local ok, Loader = pcall(require, "kaijuan_loader")
     if ok and type(Loader) == "table" and type(Loader.getRoot) == "function" then
         local r = Loader.getRoot()
@@ -64,7 +65,13 @@ local function localIndexPath()
             root = r
         end
     end
-    return root .. "/" .. Cbeta.LOCAL_INDEX_RELPATH
+    if not root then
+        local src = debug.getinfo(1, "S").source
+        if type(src) == "string" and src:sub(1, 1) == "@" then
+            root = src:sub(2):match("^(.*)[/\\]api[/\\][^/\\]+$")
+        end
+    end
+    return (root or ".") .. "/" .. Cbeta.LOCAL_INDEX_RELPATH
 end
 
 function Cbeta.clearCache()
@@ -75,12 +82,19 @@ function Cbeta.loadIndex()
     if index_cache then
         return index_cache, nil
     end
+    local body = nil
     local fh = io.open(localIndexPath(), "rb")
-    if not fh then
-        return nil, "找不到本機 CBETA 經目索引檔"
+    if fh then
+        body = fh:read("*a")
+        fh:close()
+    else
+        local remote, http_err, status = Http.getBody(Cbeta.INDEX_URL, { timeout = 15 })
+        if remote and (not status or status < 400) then
+            body = remote
+        else
+            return nil, http_err or "找不到本機 CBETA 經目索引檔"
+        end
     end
-    local body = fh:read("*a")
-    fh:close()
 
     local ok, decoded = pcall(JSON.decode, stripBom(body))
     if not ok or type(decoded) ~= "table" or type(decoded.items) ~= "table" then

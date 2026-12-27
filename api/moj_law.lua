@@ -73,7 +73,7 @@ local function cleanInlineText(html_snippet)
 end
 
 local function localBaseDir()
-    local root = "."
+    local root = nil
     local ok, Loader = pcall(require, "kaijuan_loader")
     if ok and type(Loader) == "table" and type(Loader.getRoot) == "function" then
         local r = Loader.getRoot()
@@ -81,7 +81,13 @@ local function localBaseDir()
             root = r
         end
     end
-    return root .. "/" .. MojLaw.LOCAL_DIR_RELPATH
+    if not root then
+        local src = debug.getinfo(1, "S").source
+        if type(src) == "string" and src:sub(1, 1) == "@" then
+            root = src:sub(2):match("^(.*)[/\\]api[/\\][^/\\]+$")
+        end
+    end
+    return (root or ".") .. "/" .. MojLaw.LOCAL_DIR_RELPATH
 end
 
 local function readLocalFile(filename)

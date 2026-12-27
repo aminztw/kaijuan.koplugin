@@ -158,4 +158,25 @@ describe("CBETA", function()
         assert.matches("如是我聞", readFile(dest))
         assert.is_false(fileExists(dest .. ".raw.tmp"))
     end)
+
+    it("resolves local cbeta_index.json even when kaijuan_loader is not in package.loaded", function()
+        local saved_loader = package.loaded["kaijuan_loader"]
+        package.loaded["kaijuan_loader"] = nil
+        local orig_path = package.path
+        package.path = ""
+        Cbeta.clearCache()
+        local calls = 0
+        Http.setHandler(function(url)
+            calls = calls + 1
+            return nil, "offline", nil, url
+        end)
+
+        local items, err = Cbeta.loadIndex()
+        package.path = orig_path
+        package.loaded["kaijuan_loader"] = saved_loader
+
+        assert.is_nil(err)
+        assert.equals(0, calls)
+        assert.equals(28, #items)
+    end)
 end)
