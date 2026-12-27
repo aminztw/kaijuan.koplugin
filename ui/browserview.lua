@@ -181,7 +181,7 @@ end
 local function buildFolderCard(deps, width, folder, show_parent, on_open)
     local sc = deps.sc
     local desc_text = StringUtil.assertValidString(folder.summary)
-            and StringUtil.shorten(folder.summary, 42)
+            and StringUtil.trim(StringUtil.collapseWhitespace(folder.summary))
         or "分類目錄 · 點此瀏覽內容"
     return UIKit.createActionCard(deps, {
         width = width,
@@ -282,7 +282,7 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
     })
 end
 
--- 分別取樣最多一張目錄卡與一張書籍卡的實際渲染高度（各加 2px 安全邊距），供混排動態分頁使用
+-- 分別取樣最多一張目錄卡與一張書籍卡的實際渲染高度（不額外疊加假邊距），供混排動態分頁使用
 local function measureCardHeights(deps, content_w, items, show_parent)
     local sample_folder = nil
     local sample_book = nil
@@ -297,7 +297,6 @@ local function measureCardHeights(deps, content_w, items, show_parent)
         end
     end
 
-    local pad = deps.sc(2)
     local folder_h = nil
     local book_h = nil
     local max_h = 0
@@ -306,7 +305,7 @@ local function measureCardHeights(deps, content_w, items, show_parent)
         local card = buildFolderCard(deps, content_w, sample_folder, show_parent, noop)
         local sz = card and card.getSize and card:getSize()
         if sz and tonumber(sz.h) and sz.h > 0 then
-            folder_h = sz.h + pad
+            folder_h = sz.h
             if folder_h > max_h then
                 max_h = folder_h
             end
@@ -316,7 +315,7 @@ local function measureCardHeights(deps, content_w, items, show_parent)
         local card = buildBookCard(deps, content_w, sample_book, show_parent, noop, noop)
         local sz = card and card.getSize and card:getSize()
         if sz and tonumber(sz.h) and sz.h > 0 then
-            book_h = sz.h + pad
+            book_h = sz.h
             if book_h > max_h then
                 max_h = book_h
             end
@@ -511,7 +510,7 @@ local function buildResultsViewClass(deps)
 
         local footer_h = UIKit.measureFooterHeight(deps, content_w)
         local top_used_h = header_block:getSize().h + sc(8) + filter_h + err_h
-        local body_h = math.max(sc(180), sh - top_used_h - footer_h - sc(10))
+        local body_h = math.max(sc(180), sh - top_used_h - footer_h - sc(6))
 
         local card_gap = sc(6)
         local heights = (#items > 0) and measureCardHeights(deps, content_w, items, self)
@@ -1201,7 +1200,7 @@ local function buildShelfViewClass(deps)
         end
 
         local footer_h = UIKit.measureFooterHeight(deps, content_w)
-        local body_h = math.max(sc(180), sh - header_block:getSize().h - sc(8) - extra_h - footer_h - sc(10))
+        local body_h = math.max(sc(180), sh - header_block:getSize().h - sc(8) - extra_h - footer_h - sc(6))
         local card_gap = sc(6)
         local heights = (#items > 0) and measureCardHeights(deps, content_w, items, self)
             or { folder = sc(100), book = sc(100), max = sc(100) }

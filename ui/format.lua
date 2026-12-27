@@ -242,9 +242,14 @@ function Format.paginateByHeight(items, page, body_h, card_gap, get_height)
 end
 
 function Format.formatBookSubtitle(book, source_info)
-    local authors = (book and StringUtil.assertValidString(book.authors)) and book.authors or nil
+    local raw_authors = (book and StringUtil.assertValidString(book.authors)) and StringUtil.trim(book.authors) or nil
+    local authors = (raw_authors and raw_authors ~= "未知作者") and raw_authors or nil
     local sname = source_info and source_info.short_name or (book and book.source) or nil
-    return StringUtil.joinDetails(authors, sname)
+    local joined = StringUtil.joinDetails(authors, sname)
+    if joined == "" then
+        return raw_authors or ""
+    end
+    return joined
 end
 
 function Format.formatBookMeta(book)

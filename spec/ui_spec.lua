@@ -299,6 +299,14 @@ describe("UI Redesign", function()
             "曹雪芹 · 維基文庫",
             UIKit.formatBookSubtitle({ authors = "曹雪芹", source = "wikisource" }, ws_info)
         )
+        assert.equals(
+            "維基文庫",
+            UIKit.formatBookSubtitle({ authors = "未知作者", source = "wikisource" }, ws_info)
+        )
+        assert.equals(
+            "維基文庫",
+            UIKit.formatBookSubtitle({ authors = "", source = "wikisource" }, ws_info)
+        )
         assert.equals("EPUB · 免費下載", UIKit.formatBookMeta({ file_type = "epub" }))
         assert.equals("EPUB · 外部頁面取得", UIKit.formatBookMeta({ file_type = "epub", is_indirect = true }))
         assert.equals(
@@ -366,14 +374,31 @@ describe("UI Redesign", function()
         local tall_p = UIKit.paginateByHeight({ "a", "b" }, 1, 50, 6, 200)
         assert.equals(2, tall_p.total_pages)
         assert.same({ "a" }, tall_p.items)
+
+        -- 實機像素尺寸驗證（body_h=1043, gap=12, folder=133, book=178）：2 目錄 + 4 書籍共 1038 <= 1043
+        local device_items = {
+            { kind = "folder" },
+            { kind = "folder" },
+            { kind = "book" },
+            { kind = "book" },
+            { kind = "book" },
+            { kind = "book" },
+            { kind = "book" },
+        }
+        local device_p1 = UIKit.paginateByHeight(device_items, 1, 1043, 12, function(item)
+            return (item.kind == "folder") and 133 or 178
+        end)
+        assert.equals(6, #device_p1.items)
+        assert.equals(2, device_p1.total_pages)
     end)
 
     it("packs more items on mixed folder-and-book search pages without overlap", function()
         local deps = createMockDeps { scale = 1.8, real_text_height = true }
         UIKit._setDepsForTest(deps)
 
+        local long_summary = "文化部文化資產局 · 含全臺國定古蹟專區與 5 大分區 21 縣市詳細資料"
         local folders = {
-            { id = "f1", title = "臺灣古蹟導覽", summary = "文化部文化資產局", url = "datagov:f1", source_id = "datagov" },
+            { id = "f1", title = "臺灣古蹟導覽", summary = long_summary, url = "datagov:f1", source_id = "datagov" },
             { id = "f2", title = "臺灣歷史建築導覽", summary = "文化部文化資產局", url = "datagov:f2", source_id = "datagov" },
         }
         local books = {}
@@ -406,6 +431,11 @@ describe("UI Redesign", function()
             main_h + footer_h <= 1448,
             string.format("expected main (%d) + footer (%d) <= 1448", main_h, footer_h)
         )
+
+        -- 目錄卡片說明文字不應被提早截斷為 42 字元，交由 TextWidget max_width 處理
+        local cards_col = main_col[5]
+        local first_desc = cards_col[1][1][1][1][1][3]
+        assert.equals(long_summary, first_desc.text)
 
         -- 翻到第 2 頁，確認頁碼與剩餘筆數正確銜接，無漏筆或重複
         view:onNextPage()
