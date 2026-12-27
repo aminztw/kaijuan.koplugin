@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""從文化部文化資產局（data.boch.gov.tw）下載大型文化資產 JSON，精簡並依區域拆分。
+"""從文化部文化資產局（data.boch.gov.tw）下載大型文化資產 JSON，精簡並依縣市拆分。
 
-僅使用 Python 3 標準庫，產出輕量 JSON 供 GitHub Raw 託管，避免閱讀器端解析逾時或記憶體爆量。
+僅使用 Python 3 標準庫，產出縣市級超輕量 JSON 與國定古蹟專檔供 GitHub Raw 託管，
+並保留建築類型（assetsTypes）方便閱讀器端即時過濾。
 """
 
 import argparse
@@ -12,41 +13,76 @@ import re
 import sys
 import urllib.request
 
-USER_AGENT = "kaijuan.koplugin-boch-builder/0.1 (+https://github.com/aminztw/kaijuan.koplugin)"
+USER_AGENT = "kaijuan.koplugin-boch-builder/0.2 (+https://github.com/aminztw/kaijuan.koplugin)"
 
 ENDPOINTS = {
     "monuments": {
         "url": "https://data.boch.gov.tw/opendata/v2/assetsCase/1.1.json",
         "title": "臺灣古蹟導覽",
         "default_classify": "古蹟",
-        "split_by_region": True,
+        "split_by_city": True,
+        "include_national": True,
     },
     "historic": {
         "url": "https://data.boch.gov.tw/opendata/v2/assetsCase/1.2.json",
         "title": "臺灣歷史建築導覽",
         "default_classify": "歷史建築",
-        "split_by_region": True,
+        "split_by_city": True,
+        "include_national": False,
     },
     "crafts": {
         "url": "https://data.boch.gov.tw/opendata/v2/assetsCase/4.2.json",
         "title": "臺灣傳統工藝",
         "default_classify": "傳統工藝",
-        "split_by_region": False,
+        "split_by_city": False,
+        "include_national": False,
     },
     "folklore": {
         "url": "https://data.boch.gov.tw/opendata/v2/assetsCase/5.1.json",
         "title": "臺灣民俗典藏",
         "default_classify": "民俗",
-        "split_by_region": False,
+        "split_by_city": False,
+        "include_national": False,
     },
 }
 
-REGION_RULES = (
-    ("north", ("基隆", "臺北", "台北", "新北", "桃園", "新竹")),
-    ("central", ("苗栗", "臺中", "台中", "彰化", "南投", "雲林")),
-    ("south", ("嘉義", "臺南", "台南", "高雄", "屏東")),
-    ("east", ("宜蘭", "花蓮", "臺東", "台東")),
-    ("islands", ("澎湖", "金門", "連江", "馬祖")),
+# 22 縣市對照（依完整 3 字縣市名稱比對，避免新竹市／縣、嘉義市／縣混淆）
+CITY_RULES = (
+    ("taipei", "臺北市", ("臺北市", "台北市")),
+    ("new_taipei", "新北市", ("新北市", "臺北縣", "台北縣")),
+    ("taoyuan", "桃園市", ("桃園市", "桃園縣")),
+    ("hsinchu_city", "新竹市", ("新竹市",)),
+    ("hsinchu_county", "新竹縣", ("新竹縣",)),
+    ("keelung", "基隆市", ("基隆市",)),
+    ("taichung", "臺中市", ("臺中市", "台中市", "臺中縣", "台中縣")),
+    ("changhua", "彰化縣", ("彰化縣",)),
+    ("yunlin", "雲林縣", ("雲林縣",)),
+    ("miaoli", "苗栗縣", ("苗栗縣",)),
+    ("nantou", "南投縣", ("南投縣",)),
+    ("tainan", "臺南市", ("臺南市", "台南市", "臺南縣", "台南縣")),
+    ("kaohsiung", "高雄市", ("高雄市", "高雄縣")),
+    ("pingtung", "屏東縣", ("屏東縣",)),
+    ("chiayi_county", "嘉義縣", ("嘉義縣",)),
+    ("chiayi_city", "嘉義市", ("嘉義市",)),
+    ("yilan", "宜蘭縣", ("宜蘭縣",)),
+    ("hualien", "花蓮縣", ("花蓮縣",)),
+    ("taitung", "臺東縣", ("臺東縣", "台東縣")),
+    ("kinmen", "金門縣", ("金門縣",)),
+    ("penghu", "澎湖縣", ("澎湖縣",)),
+    ("lienchiang", "連江縣", ("連江縣", "馬祖")),
+)
+
+LEGACY_REGION_FILES = (
+    "monuments_north.json",
+    "monuments_central.json",
+    "monuments_south.json",
+    "monuments_east.json",
+    "monuments_islands.json",
+    "historic_north.json",
+    "historic_central.json",
+    "historic_south.json",
+    "historic_east.json",
+    "historic_islands.json",
 )
 
 BODY_FIELDS = (
@@ -92,16 +128,34 @@ def extract_address_hint(rec: dict) -> str:
     return ""
 
 
-def detect_region(rec: dict) -> str:
+def detect_city(rec: dict) -> str:
     addr_hint = extract_address_hint(rec)
     gov_hint = str(rec.get("govInstitutionName") or "")
     for hint in (addr_hint, gov_hint):
         if not hint:
             continue
-        for region_id, keywords in REGION_RULES:
+        for slug, _name, keywords in CITY_RULES:
             if any(k in hint for k in keywords):
-                return region_id
-    return "islands"
+                return slug
+    return ""
+
+
+def extract_asset_types(rec: dict) -> str:
+    raw_types = rec.get("assetsTypes")
+    if not isinstance(raw_types, list):
+        return ""
+    names = []
+    seen = set()
+    for entry in raw_types:
+        name = ""
+        if isinstance(entry, dict):
+            name = clean_text(entry.get("name")).replace("\n", " ")
+        elif isinstance(entry, str):
+            name = clean_text(entry).replace("\n", " ")
+        if name and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return "、".join(names)
 
 
 def simplify_record(rec: dict, default_classify: str) -> dict:
@@ -127,13 +181,15 @@ def simplify_record(rec: dict, default_classify: str) -> dict:
         return None
 
     classify = clean_text(rec.get("assetsClassifyName")).replace("\n", " ") or default_classify
+    asset_types = extract_asset_types(rec)
+    full_classify = f"{classify} · {asset_types}" if asset_types else classify
     agency = clean_text(rec.get("govInstitutionName")).replace("\n", " ")
     raw_url = str(rec.get("caseUrl") or "").strip()
     ref_url = raw_url if raw_url.startswith(("http://", "https://")) else ""
 
     item = {
         "t": title,
-        "c": classify,
+        "c": full_classify,
         "g": agency,
         "b": "\n\n".join(paragraphs),
     }
@@ -162,7 +218,7 @@ def write_json(path: str, payload: object) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build slim regional BOCH heritage JSON splits")
+    parser = argparse.ArgumentParser(description="Build slim city-level BOCH heritage JSON splits")
     parser.add_argument("--output-dir", default="data/boch", help="Directory for output JSON files")
     parser.add_argument("--timeout", type=int, default=90, help="HTTP timeout in seconds")
     args = parser.parse_args()
@@ -174,19 +230,24 @@ def main() -> int:
     succeeded = 0
 
     for key, cfg in ENDPOINTS.items():
-        expected_files = (
-            [f"{key}_{rid}.json" for rid, _ in REGION_RULES]
-            if cfg["split_by_region"]
-            else [f"{key}.json"]
-        )
+        expected_files = []
+        if cfg["split_by_city"]:
+            if cfg["include_national"]:
+                expected_files.append(f"{key}_national.json")
+            expected_files.extend(f"{key}_{slug}.json" for slug, _name, _kws in CITY_RULES)
+        else:
+            expected_files.append(f"{key}.json")
+
         try:
             records = fetch_json(cfg["url"], timeout=args.timeout)
         except Exception as exc:
-            existing = all(os.path.exists(os.path.join(out_dir, fn)) for fn in expected_files)
+            existing = any(os.path.exists(os.path.join(out_dir, fn)) for fn in expected_files)
             print(f"WARN {key}: fetch failed ({exc}); keep_existing={existing}", file=sys.stderr)
             if existing:
                 for fn in expected_files:
                     fp = os.path.join(out_dir, fn)
+                    if not os.path.exists(fp):
+                        continue
                     try:
                         with open(fp, "r", encoding="utf-8") as fh:
                             old_items = json.load(fh)
@@ -199,17 +260,42 @@ def main() -> int:
                 succeeded += 1
             continue
 
-        if cfg["split_by_region"]:
-            buckets = {rid: [] for rid, _ in REGION_RULES}
+        if cfg["split_by_city"]:
+            buckets = {slug: [] for slug, _name, _kws in CITY_RULES}
+            national = []
+            unknown = 0
             for rec in records:
                 slim = simplify_record(rec, cfg["default_classify"])
                 if not slim:
                     continue
-                buckets[detect_region(rec)].append(slim)
-            for rid, _ in REGION_RULES:
-                rows = sorted(buckets[rid], key=lambda x: (x["g"], x["t"]))
-                fn = f"{key}_{rid}.json"
-                size = write_json(os.path.join(out_dir, fn), rows)
+                if cfg["include_national"] and "國定古蹟" in str(rec.get("assetsClassifyName") or ""):
+                    national.append(slim)
+                city_slug = detect_city(rec)
+                if not city_slug:
+                    unknown += 1
+                    continue
+                buckets[city_slug].append(slim)
+
+            if unknown:
+                print(f"WARN {key}: {unknown} records had unrecognized city", file=sys.stderr)
+
+            if cfg["include_national"]:
+                national.sort(key=lambda x: (x["g"], x["t"]))
+                fn = f"{key}_national.json"
+                size = write_json(os.path.join(out_dir, fn), national)
+                manifest_files[fn] = {"count": len(national), "bytes": size}
+                print(f"Wrote {fn}: {len(national)} records ({size:,} bytes)")
+
+            for slug, _name, _kws in CITY_RULES:
+                rows = sorted(buckets[slug], key=lambda x: (x["c"], x["t"]))
+                fn = f"{key}_{slug}.json"
+                fp = os.path.join(out_dir, fn)
+                if not rows:
+                    if os.path.exists(fp):
+                        os.remove(fp)
+                    print(f"Skipped {fn}: 0 records")
+                    continue
+                size = write_json(fp, rows)
                 manifest_files[fn] = {"count": len(rows), "bytes": size}
                 print(f"Wrote {fn}: {len(rows)} records ({size:,} bytes)")
         else:
@@ -230,16 +316,23 @@ def main() -> int:
         print("ERROR: all BOCH endpoints failed", file=sys.stderr)
         return 1
 
+    # 清除舊版 5 大區域檔，避免 repo 殘留重複舊檔
+    for legacy_fn in LEGACY_REGION_FILES:
+        legacy_fp = os.path.join(out_dir, legacy_fn)
+        if os.path.exists(legacy_fp):
+            os.remove(legacy_fp)
+            print(f"Removed legacy file: {legacy_fn}")
+
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "license": "OGDL-TW-1.0",
         "source": "https://data.boch.gov.tw/",
         "files": manifest_files,
-        "total_records": sum(v["count"] for v in manifest_files.values()),
+        "total_files": len(manifest_files),
     }
     write_json(os.path.join(out_dir, "manifest.json"), manifest)
-    print(f"Wrote manifest.json: {manifest['total_records']} total records across {len(manifest_files)} files")
+    print(f"Wrote manifest.json: {len(manifest_files)} files")
     return 0
 
 

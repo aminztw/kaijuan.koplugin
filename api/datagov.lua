@@ -158,27 +158,113 @@ local BOCH_SLIM_FIELDS = {
     ref_url = { "u" },
 }
 
-local function buildBochRegionPresets(prefix, label, file_stem, summary_prefix, keywords)
-    local regions = {
-        { id = "north", name = "北部地區", desc = "基隆、雙北、桃園、新竹" },
-        { id = "central", name = "中部地區", desc = "苗栗、臺中、彰化、南投、雲林" },
-        { id = "south", name = "南部地區", desc = "嘉義、臺南、高雄、屏東" },
-        { id = "east", name = "東部地區", desc = "宜蘭、花蓮、臺東" },
-        { id = "islands", name = "離島地區", desc = "澎湖、金門、連江" },
-    }
+local BOCH_REGIONS = {
+    {
+        id = "north",
+        name = "北部地區",
+        desc = "臺北、新北、桃園、新竹、基隆",
+        cities = {
+            { slug = "taipei", name = "臺北市" },
+            { slug = "new_taipei", name = "新北市" },
+            { slug = "taoyuan", name = "桃園市" },
+            { slug = "hsinchu_city", name = "新竹市" },
+            { slug = "hsinchu_county", name = "新竹縣" },
+            { slug = "keelung", name = "基隆市" },
+        },
+    },
+    {
+        id = "central",
+        name = "中部地區",
+        desc = "臺中、彰化、雲林、苗栗、南投",
+        cities = {
+            { slug = "taichung", name = "臺中市" },
+            { slug = "changhua", name = "彰化縣" },
+            { slug = "yunlin", name = "雲林縣" },
+            { slug = "miaoli", name = "苗栗縣" },
+            { slug = "nantou", name = "南投縣" },
+        },
+    },
+    {
+        id = "south",
+        name = "南部地區",
+        desc = "臺南、高雄、屏東、嘉義",
+        cities = {
+            { slug = "tainan", name = "臺南市" },
+            { slug = "kaohsiung", name = "高雄市" },
+            { slug = "pingtung", name = "屏東縣" },
+            { slug = "chiayi_county", name = "嘉義縣" },
+            { slug = "chiayi_city", name = "嘉義市" },
+        },
+    },
+    {
+        id = "east",
+        name = "東部地區",
+        desc = "宜蘭、花蓮、臺東",
+        cities = {
+            { slug = "yilan", name = "宜蘭縣" },
+            { slug = "hualien", name = "花蓮縣" },
+            { slug = "taitung", name = "臺東縣" },
+        },
+    },
+    {
+        id = "islands",
+        name = "離島地區",
+        desc = "金門、澎湖、連江",
+        cities = {
+            { slug = "kinmen", name = "金門縣" },
+            { slug = "penghu", name = "澎湖縣" },
+            { slug = "lienchiang", name = "連江縣" },
+        },
+    },
+}
+
+local function buildBochRegionPresets(prefix, short_label, file_stem, summary_prefix, keywords, opts)
+    opts = opts or {}
+    local skip_cities = opts.skip_cities or {}
     local out = {}
-    for __, reg in ipairs(regions) do
+    if opts.include_national then
         table.insert(out, {
-            key = prefix .. "_" .. reg.id,
-            title = string.format("%s · %s", label, reg.name),
+            key = prefix .. "_national",
+            title = "★ 全臺國定古蹟",
             agency = "文化部文化資產局",
             kind = "article_json",
-            url = DataGov.BOCH_BASE_URL .. file_stem .. "_" .. reg.id .. ".json",
+            url = DataGov.BOCH_BASE_URL .. file_stem .. "_national.json",
             anthology = false,
-            summary = string.format("%s（%s）", summary_prefix, reg.desc),
-            keywords = keywords .. " " .. reg.name .. " " .. reg.desc,
+            summary = "全臺國定古蹟精選導覽（含總統府、赤崁樓、鹿港龍山寺、北門等），支援類型過濾",
+            keywords = keywords .. " 國定古蹟 總統府 赤崁樓 鹿港龍山寺 北門",
             fields = BOCH_SLIM_FIELDS,
         })
+    end
+    for __, reg in ipairs(BOCH_REGIONS) do
+        local city_presets = {}
+        local city_names = {}
+        for __, city in ipairs(reg.cities) do
+            if not skip_cities[city.slug] then
+                table.insert(city_names, city.name)
+                table.insert(city_presets, {
+                    key = prefix .. "_" .. city.slug,
+                    title = city.name .. short_label,
+                    agency = "文化部文化資產局",
+                    kind = "article_json",
+                    url = DataGov.BOCH_BASE_URL .. file_stem .. "_" .. city.slug .. ".json",
+                    anthology = false,
+                    summary = summary_prefix .. "（可點右上「過濾」搜寺廟、書院、老屋等類型）",
+                    keywords = keywords .. " " .. reg.name .. " " .. city.name,
+                    fields = BOCH_SLIM_FIELDS,
+                })
+            end
+        end
+        if #city_presets > 0 then
+            table.insert(out, {
+                key = prefix .. "_" .. reg.id,
+                title = string.format("%s（%d 縣市）", reg.name, #city_presets),
+                agency = "文化部文化資產局",
+                kind = "region_group",
+                summary = table.concat(city_names, "、"),
+                keywords = keywords .. " " .. reg.name .. " " .. table.concat(city_names, " "),
+                presets = city_presets,
+            })
+        end
     end
     return out
 end
@@ -192,29 +278,33 @@ DataGov.CATEGORIES = {
         presets = {
             {
                 key = "boch_monuments",
-                title = "臺灣古蹟導覽（依區域）",
+                title = "臺灣古蹟導覽（國定／21 縣市）",
                 agency = "文化部文化資產局",
                 kind = "region_group",
-                summary = "全臺國定與縣市定古蹟歷史沿革與建築特色，分 5 大區域按需載入",
-                keywords = "古蹟 歷史 建築 文資 廟宇 文化 導覽",
+                summary = "含全臺國定古蹟專區與 5 大區域→縣市超輕量小檔，支援建築類型過濾",
+                keywords = "古蹟 國定古蹟 歷史 建築 文資 廟宇 寺廟 書院 文化 導覽",
                 presets = buildBochRegionPresets(
                     "boch_monuments",
-                    "臺灣古蹟導覽",
+                    "古蹟",
                     "monuments",
                     "古蹟歷史沿革與建築特色導覽",
-                    "古蹟 建築 歷史 文資"
+                    "古蹟 建築 歷史 文資",
+                    {
+                        include_national = true,
+                        skip_cities = { taitung = true },
+                    }
                 ),
             },
             {
                 key = "boch_historic",
-                title = "臺灣歷史建築導覽（依區域）",
+                title = "臺灣歷史建築導覽（22 縣市）",
                 agency = "文化部文化資產局",
                 kind = "region_group",
-                summary = "全臺歷史建築沿革與空間特色導覽，分 5 大區域按需載入",
+                summary = "全臺歷史建築沿革與空間特色導覽，5 大區域→22 縣市按需載入",
                 keywords = "歷史建築 古蹟 老屋 文資 文化 導覽",
                 presets = buildBochRegionPresets(
                     "boch_historic",
-                    "臺灣歷史建築導覽",
+                    "歷史建築",
                     "historic",
                     "歷史建築沿革與構造特色導覽",
                     "歷史建築 老屋 文化 文資"
@@ -651,17 +741,41 @@ local function findCategory(cat_id)
     return nil
 end
 
+local function searchPresetList(list, preset_key)
+    for __, preset in ipairs(list or {}) do
+        if preset.key == preset_key then
+            return preset
+        end
+        if preset.kind == "region_group" and type(preset.presets) == "table" then
+            local found = searchPresetList(preset.presets, preset_key)
+            if found then
+                return found
+            end
+        end
+    end
+    return nil
+end
+
 local function findPreset(preset_key)
     for __, cat in ipairs(DataGov.CATEGORIES) do
-        for __, preset in ipairs(cat.presets) do
-            if preset.key == preset_key then
+        local found = searchPresetList(cat.presets, preset_key)
+        if found then
+            return found
+        end
+    end
+    return nil
+end
+
+local function searchGroupList(list, group_key)
+    for __, preset in ipairs(list or {}) do
+        if preset.kind == "region_group" then
+            if preset.key == group_key then
                 return preset
             end
-            if preset.kind == "region_group" and type(preset.presets) == "table" then
-                for __, sub in ipairs(preset.presets) do
-                    if sub.key == preset_key then
-                        return sub
-                    end
+            if type(preset.presets) == "table" then
+                local found = searchGroupList(preset.presets, group_key)
+                if found then
+                    return found
                 end
             end
         end
@@ -671,10 +785,9 @@ end
 
 local function findGroup(group_key)
     for __, cat in ipairs(DataGov.CATEGORIES) do
-        for __, preset in ipairs(cat.presets) do
-            if preset.kind == "region_group" and preset.key == group_key then
-                return preset
-            end
+        local found = searchGroupList(cat.presets, group_key)
+        if found then
+            return found
         end
     end
     return nil
@@ -1064,6 +1177,9 @@ function DataGov.parseArticleJson(body, preset)
 
                 local ref_url = normalizeGovUrl(firstNonEmptyField(rec, ref_fields))
                 local preview = StringUtil.shorten(paragraphs[1], 68)
+                if #meta_list > 0 then
+                    preview = table.concat(meta_list, " · ") .. "\n" .. preview
+                end
                 local desc = buildAttribution(agency, dataset_title, preview)
                 local book_id = string.format("dg_%s_%d", id_prefix, i)
 
@@ -1541,7 +1657,7 @@ function DataGov:browse(url)
             nil
     end
 
-    -- 區域分組層：列出 5 大區域子資料集（免連網）
+    -- 區域／縣市分組層：支援巢狀區域與縣市子資料集（免連網）
     local group_key = url:match("^datagov:group:([%w_%-]+)$")
     if group_key then
         local group = findGroup(group_key)
@@ -1550,11 +1666,14 @@ function DataGov:browse(url)
         end
         local folders = {}
         for __, sub in ipairs(group.presets or {}) do
+            local target_url = (sub.kind == "region_group")
+                    and ("datagov:group:" .. sub.key)
+                or ("datagov:preset:" .. sub.key)
             table.insert(folders, {
                 id = "dg_preset_" .. sub.key,
                 title = sub.title,
                 summary = sub.agency .. " · " .. sub.summary,
-                url = "datagov:preset:" .. sub.key,
+                url = target_url,
                 is_folder = true,
             })
         end

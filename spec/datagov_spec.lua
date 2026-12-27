@@ -654,18 +654,26 @@ describe("DataGov (data.gov.tw)", function()
         assert.equals("datagov", res.folders[1].source_id)
     end)
 
-    it("browses BOCH regional groups, parses slim JSON, and returns group folders in search", function()
+    it("browses BOCH national and nested city groups, parses asset types, and filters cleanly", function()
         assert.is_false(DataGov:needsOnline("datagov:group:boch_monuments"))
+        assert.is_false(DataGov:needsOnline("datagov:group:boch_monuments_north"))
+
         local grp, grp_err = DataGov:browse("datagov:group:boch_monuments")
         assert.is_nil(grp_err)
-        assert.equals(5, #grp.folders)
-        assert.equals("datagov:preset:boch_monuments_north", grp.folders[1].url)
+        assert.equals(6, #grp.folders)
+        assert.equals("datagov:preset:boch_monuments_national", grp.folders[1].url)
+        assert.equals("datagov:group:boch_monuments_north", grp.folders[2].url)
+
+        local north_grp, ng_err = DataGov:browse("datagov:group:boch_monuments_north")
+        assert.is_nil(ng_err)
+        assert.equals(6, #north_grp.folders)
+        assert.equals("datagov:preset:boch_monuments_taipei", north_grp.folders[1].url)
 
         local slim_json = [[
         [
           {
             "t": "臺北府城北門",
-            "c": "國定古蹟",
+            "c": "國定古蹟 · 城郭",
             "g": "臺北市政府",
             "b": "清光緒年間建置，承恩門為僅存閩南式城門。\n\n保留原始磚石構造。",
             "u": "https://nchdb.boch.gov.tw/assets/overview/monument/19831228000001"
@@ -673,17 +681,23 @@ describe("DataGov (data.gov.tw)", function()
         ]
         ]]
         Http.setHandler(function(url)
-            if url == DataGov.BOCH_BASE_URL .. "monuments_north.json" then
+            if url == DataGov.BOCH_BASE_URL .. "monuments_taipei.json" then
                 return slim_json, nil, 200, url
             end
             return nil, "offline", nil, url
         end)
 
-        local north, n_err = DataGov:browse("datagov:preset:boch_monuments_north")
-        assert.is_nil(n_err)
-        assert.equals(1, #north.books)
-        local html = assert(DataGov.renderArticleHtml(north.books[1]))
-        assert.matches("類別：國定古蹟", html)
+        local taipei, t_err = DataGov:browse("datagov:preset:boch_monuments_taipei")
+        assert.is_nil(t_err)
+        assert.equals(1, #taipei.books)
+        assert.matches("國定古蹟 · 城郭", taipei.books[1].description)
+
+        local BrowserView = require("kaijuan.ui.browserview")
+        local filtered = BrowserView.filterShelfItems({ books = taipei.books }, "城郭")
+        assert.equals(1, #filtered.books)
+
+        local html = assert(DataGov.renderArticleHtml(taipei.books[1]))
+        assert.matches("類別：國定古蹟 · 城郭", html)
         assert.matches("主管機關：臺北市政府", html)
         assert.matches("政府資料開放授權條款－第1版", html)
 
