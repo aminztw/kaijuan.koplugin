@@ -1165,4 +1165,47 @@ describe("UI Redesign", function()
         assert.equals(home4, state.closed[#state.closed])
         assert.equals(0, UIKit.closeAllScreens())
     end)
+
+    it("uses a single top-right overflow menu button on HomeView with anchored options", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+        Settings:addRecentDownload({
+            title = "測試紀錄書",
+            authors = "作者",
+            path = helper.TMP_ROOT .. "/dummy.epub",
+            source = "wikisource",
+            downloaded_at = os.time(),
+        })
+
+        clearButtons()
+        local home = HomeView.show(function() end)
+        assert.is_nil(findButton("說明"))
+        assert.is_nil(findButton("設定"))
+        assert.is_nil(findButton("關閉"))
+
+        local menu_btn = findButton("☰")
+        assert.is_not_nil(menu_btn)
+        assert.equals("appbar.menu", menu_btn.icon)
+
+        menu_btn.callback()
+        local menu = state.shown[#state.shown]
+        assert.equals("function", type(menu.anchor))
+        local anchor_geom, is_rt = menu.anchor()
+        assert.is_true(is_rt)
+        assert(anchor_geom.x > 0)
+
+        -- 依序為：使用說明、書房設定、最近下載、關閉開卷書房
+        assert.equals(4, #menu.buttons)
+        assert.equals("使用說明", menu.buttons[1][1].text)
+        assert.equals("書房設定", menu.buttons[2][1].text)
+        assert.matches("最近下載", menu.buttons[3][1].text)
+        assert.equals("關閉開卷書房", menu.buttons[4][1].text)
+
+        -- 點「關閉開卷書房」會關閉選單與 HomeView
+        local before_exit = #state.closed
+        menu.buttons[4][1].callback()
+        assert.equals(before_exit + 2, #state.closed)
+        assert.equals(menu, state.closed[before_exit + 1])
+        assert.equals(home, state.closed[before_exit + 2])
+    end)
 end)

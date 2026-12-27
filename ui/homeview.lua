@@ -266,6 +266,51 @@ local function buildHomeViewClass(deps)
         })
     end
 
+    function View:openOverflowMenu()
+        local items = {
+            {
+                id = "guide",
+                icon = "info",
+                text = "使用說明",
+                callback = function()
+                    GuideView.show()
+                end,
+            },
+            {
+                id = "settings",
+                icon = "appbar.settings",
+                text = "書房設定",
+                callback = function()
+                    SettingsDialog.show(function()
+                        self:refresh()
+                    end)
+                end,
+            },
+        }
+        local recent = Settings:getRecentDownloads()
+        if #recent > 0 then
+            table.insert(items, {
+                id = "recent",
+                icon = "appbar.filebrowser",
+                text = string.format("最近下載（%d 本）", #recent),
+                callback = function()
+                    HomeView.showRecentDownloads(self.on_open_book, function()
+                        self:refresh()
+                    end)
+                end,
+            })
+        end
+        table.insert(items, {
+            id = "exit",
+            icon = "close",
+            text = "關閉開卷書房",
+            callback = function()
+                UIKit.closeAllScreens(deps)
+            end,
+        })
+        return UIKit.showAnchoredMenu(deps, { items = items })
+    end
+
     function View:buildWelcomeBanner(content_w)
         if Settings:isWelcomeSeen() then
             return nil
@@ -275,7 +320,7 @@ local function buildHomeViewClass(deps)
         local pad_h = sc(10)
         local text_w = math.max(sc(140), content_w - (pad_h * 2) - btn_w - sc(10) - sc(2))
         local tip = deps.TextBoxWidget:new {
-            text = "新手上路：直接點下方書名試搜，或點右上角「說明」看 3 步驟教學！",
+            text = "新手上路：直接點下方書名試搜，或點右上角選單看 3 步驟「使用說明」！",
             face = deps.getFace(17, false),
             fgcolor = deps.Blitbuffer.COLOR_BLACK,
             width = text_w,
@@ -706,26 +751,14 @@ local function buildHomeViewClass(deps)
             show_parent = self,
             right_buttons = {
                 {
-                    text = "說明",
-                    width = sc(72),
+                    icon = "appbar.menu",
+                    fallback_text = "☰",
+                    width = sc(48),
+                    height = sc(44),
+                    icon_size = sc(28),
+                    bordersize = 0,
                     callback = function()
-                        GuideView.show()
-                    end,
-                },
-                {
-                    text = "設定",
-                    width = sc(72),
-                    callback = function()
-                        SettingsDialog.show(function()
-                            self:refresh()
-                        end)
-                    end,
-                },
-                {
-                    text = "關閉",
-                    width = sc(72),
-                    callback = function()
-                        UIKit.closeAllScreens(deps)
+                        self:openOverflowMenu()
                     end,
                 },
             },
