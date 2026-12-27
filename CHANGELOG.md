@@ -5,6 +5,11 @@
 ## [Unreleased]
 
 ### 新增
+- **雙風格內嵌 SVG 電子紙動態書封（`util/cover_svg.lua`）**：
+  - 升級離線潔淨 HTML 書封為零外部依賴 Inline `<svg viewBox="0 0 600 800">`（純灰階高對比，外層保留 `page-break-after: always` 且不污染 TOC）。
+  - **現代法典／白皮書風（`modern`）**：左側幾何書背、右上來源標籤、UTF-8 自動分行大字橫排書名與底部資訊框。
+  - **傳統線裝古籍風（`classic`）**：宣紙雙線框、右側線裝針腳、左上方題簽由右至左逐字定位直排書名（不依賴 `writing-mode`）與「開卷」印章裝飾。
+  - **白名單＋安全預設分派（`cover_style = "auto"`）**：僅文資／古蹟／博物館／典籍／方志／民俗／工藝套用 `classic`，其餘與未知／自訂資料集一律安全退回 `modern`；完整 XML 特殊字元跳脫。
 - **第 6 書源「全國法規資料庫（現行法規）」**：
   - 新增 `scripts/build_moj_law_index.py` 並整合至每週自動更新排程，從法務部官方 `Ch/Law/JSON` 與 `Ch/Order/JSON` 剔除已廢止法規，產出輕量分層索引 `data/moj_law/`：內建 `laws_core.json`（**1,029 部現行憲法與法律**，僅 84 KB，隨 zip 打包免連線瀏覽與搜尋）與 28 個主管機關 `orders_*.json` 拆檔（**7,254 筆現行法規命令**，單檔 ≤ 85 KB，按需載入）。
   - 新增 `api/moj_law.lua`：將「憲法與法律」置頂、支援繁簡雙向搜尋與 `✓ 已下載` 標記；下載時採用 `io.lines()` **逐行串流 HTML 解析**（防 OOM）並立即清理暫存檔，精準將編轉 `<h1>`、章／節轉 `<h2>` 以支援 KOReader 目錄跳轉。

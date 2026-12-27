@@ -3,6 +3,7 @@ local JSON = require("json")
 local Source = require("kaijuan.api.source")
 local Book = require("kaijuan.api.book")
 local Http = require("kaijuan.util.http")
+local CoverSvg = require("kaijuan.util.cover_svg")
 local StringUtil = require("kaijuan.util.stringutil")
 local Settings = require("kaijuan.settings.settings")
 local Cache = require("kaijuan.util.cache")
@@ -1602,14 +1603,8 @@ local DEFAULT_ARTICLE_REF_FIELDS = { "link", "URL", "url", "照片URL" }
 
 local HTML_STYLE = table.concat({
     "body{font-family:serif;line-height:1.75;margin:1em 0.9em;background:#fff;color:#000;}",
-    ".cover-page{page-break-after:always;break-after:page;border:3px double #222;background:#fff;color:#000;"
-        .. "padding:2.2em 1.4em;margin:0.4em 0;text-align:center;}",
-    ".cover-brand{font-size:0.9em;letter-spacing:0.12em;color:#222;border-bottom:1px solid #222;"
-        .. "padding-bottom:0.6em;margin-bottom:2.8em;}",
-    ".cover-title{font-size:1.75em;font-weight:bold;line-height:1.45;color:#000;margin:1.6em 0 2.4em;}",
-    ".cover-meta{font-size:0.85em;line-height:1.65;color:#222;border-top:1px solid #222;"
-        .. "padding-top:0.8em;margin-top:2.8em;}",
-    ".cover-meta div{margin:0.2em 0;}",
+    ".cover-page{page-break-after:always;break-after:page;margin:0;padding:0;text-align:center;background:#fff;}",
+    ".cover-page svg{width:100%;max-width:100%;height:auto;display:block;margin:0 auto;}",
     "h1{margin:0.3em 0 0.4em;border-bottom:2px solid #333;padding-bottom:0.25em;}",
     "h2{margin:1.3em 0 0.4em;border-bottom:1px solid #888;padding-bottom:0.2em;}",
     ".meta{color:#444;margin:0.2em 0 0.9em;line-height:1.5;}",
@@ -1773,26 +1768,37 @@ function DataGov.renderArticleHtml(book)
     if type(book.cover_meta_lines) == "table" and #book.cover_meta_lines > 0 then
         for __, line in ipairs(book.cover_meta_lines) do
             if StringUtil.assertValidString(line) then
-                table.insert(cover_meta, escapeHtml(line))
+                table.insert(cover_meta, line)
             end
         end
     else
         if StringUtil.assertValidString(dataset_title) and dataset_title ~= title then
-            table.insert(cover_meta, "資料集：" .. escapeHtml(dataset_title))
+            table.insert(cover_meta, "資料集：" .. dataset_title)
         end
         if StringUtil.assertValidString(book.id) then
-            table.insert(cover_meta, "編號：" .. escapeHtml(book.id))
+            table.insert(cover_meta, "編號：" .. book.id)
         end
         if type(book.article_meta) == "table" then
             for __, line in ipairs(book.article_meta) do
                 if type(line) == "string" and (line:find("日期") or line:find("時間") or line:find("發布")) then
-                    table.insert(cover_meta, escapeHtml(line))
+                    table.insert(cover_meta, line)
                     break
                 end
             end
         end
-        table.insert(cover_meta, "授權：" .. escapeHtml(DataGov.LICENSE_NAME) .. "（OGDL-TW-1.0）")
+        table.insert(cover_meta, "授權：" .. DataGov.LICENSE_NAME .. "（OGDL-TW-1.0）")
     end
+
+    local cover_html = CoverSvg.render({
+        cover_style = book.cover_style or "auto",
+        source_id = book.source,
+        source_key = book.source_key or book.id,
+        category = book.law_category or book.category,
+        brand = cover_label,
+        dataset_title = dataset_title,
+        title = title,
+        meta_lines = cover_meta,
+    })
 
     local out = {
         "<!DOCTYPE html>",
@@ -1803,11 +1809,7 @@ function DataGov.renderArticleHtml(book)
         "<style>" .. HTML_STYLE .. "</style>",
         "</head>",
         "<body>",
-        '<div class="cover-page">',
-        '<div class="cover-brand">' .. escapeHtml(cover_label) .. "</div>",
-        '<div class="cover-title">' .. escapeHtml(title) .. "</div>",
-        '<div class="cover-meta"><div>' .. table.concat(cover_meta, "</div><div>") .. "</div></div>",
-        "</div>",
+        cover_html,
     }
 
     if StringUtil.assertValidString(book.body_html) then

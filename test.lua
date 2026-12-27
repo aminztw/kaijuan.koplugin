@@ -172,6 +172,7 @@ local spec_files = {
     "spec/zhutil_spec.lua",
     "spec/opdsfeed_spec.lua",
     "spec/filecheck_spec.lua",
+    "spec/cover_svg_spec.lua",
     "spec/http_spec.lua",
     "spec/updater_spec.lua",
     "spec/epubtw_spec.lua",

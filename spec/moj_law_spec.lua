@@ -45,8 +45,52 @@ describe("MojLaw (law.moj.gov.tw)", function()
 
         local core_cat, cerr = MojLaw:browse("moj:core")
         assert.is_nil(cerr)
-        assert(#core_cat.folders >= 5)
-        assert.equals("moj:core:all", core_cat.folders[1].url)
+        assert.equals(10, #core_cat.folders)
+        assert.equals("moj:core:six_laws", core_cat.folders[1].url)
+        assert.matches("常用核心六法（16）", core_cat.folders[1].title)
+        assert.equals("moj:core:public", core_cat.folders[2].url)
+        assert.equals("moj:core:civil", core_cat.folders[3].url)
+        assert.equals("moj:core:criminal", core_cat.folders[4].url)
+        assert.equals("moj:core:org_laws", core_cat.folders[9].url)
+        assert.equals("moj:core:all", core_cat.folders[10].url)
+
+        -- 驗證核心法院組織法仍保留在「憲法與公法」，且大分類提供 filter_chips
+        local pub = assert(MojLaw:browse("moj:core:public"))
+        local has_court_org = false
+        for __, b in ipairs(pub.books) do
+            if b.title == "法院組織法" then
+                has_court_org = true
+                break
+            end
+        end
+        assert.is_true(has_court_org, "expected 法院組織法 to stay inside 憲法與公法")
+
+        local admin_other = assert(MojLaw:browse("moj:core:admin_other"))
+        assert.is_table(admin_other.filter_chips)
+        assert(#admin_other.filter_chips >= 5)
+
+        local org_laws = assert(MojLaw:browse("moj:core:org_laws"))
+        assert(#org_laws.books >= 200)
+
+        local six_laws, serr = MojLaw:browse("moj:core:six_laws")
+        assert.is_nil(serr)
+        assert.equals(16, #six_laws.books)
+        assert.equals("A0000001", six_laws.books[1].pcode)
+        assert.equals("中華民國憲法", six_laws.books[1].display_title)
+        assert.equals("B0000001", six_laws.books[3].pcode)
+        assert.equals("C0000001", six_laws.books[5].pcode)
+
+        local civil, civ_err = MojLaw:browse("moj:core:civil")
+        assert.is_nil(civ_err)
+        assert(#civil.books >= 20)
+        local has_civil_code = false
+        for __, b in ipairs(civil.books) do
+            if b.pcode == "B0000001" then
+                has_civil_code = true
+                break
+            end
+        end
+        assert.is_true(has_civil_code, "expected 民法 inside 民事法（實體＋程序）")
 
         local all_laws, aerr = MojLaw:browse("moj:core:all")
         assert.is_nil(aerr)
@@ -137,7 +181,7 @@ describe("MojLaw (law.moj.gov.tw)", function()
         assert.matches("著作權法", full_html)
 
         -- 確認書封區內沒有 <h1>，正文 <h1> 位於 .cover-page 之後
-        local _, cover_end = full_html:find('<div class="cover%-page">.-</div>%s*</div>')
+        local _, cover_end = full_html:find('<div class="cover%-page">.-</svg>%s*</div>')
         assert.is_not_nil(cover_end)
         local h1_pos = full_html:find("<h1>", 1, true)
         assert.is_not_nil(h1_pos)

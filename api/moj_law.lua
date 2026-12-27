@@ -246,16 +246,270 @@ local function recordsToBooks(records, is_order)
     return books
 end
 
-local CORE_SUBCATEGORIES = {
-    { id = "all", title = "全部憲法與法律" },
-    { id = "憲法", title = "憲法" },
-    { id = "司法", title = "司法" },
-    { id = "行政", title = "行政" },
-    { id = "考試", title = "考試" },
-    { id = "監察", title = "監察" },
-    { id = "立法", title = "立法" },
-    { id = "總統", title = "總統" },
+-- 常用核心六法（置頂一鍵直達）
+local CORE_SIX_LAWS_PCODES = {
+    "A0000001", -- 中華民國憲法
+    "A0000002", -- 中華民國憲法增修條文
+    "B0000001", -- 民法
+    "B0010001", -- 民事訴訟法
+    "C0000001", -- 中華民國刑法
+    "C0010001", -- 刑事訴訟法
+    "A0030055", -- 行政程序法
+    "A0030154", -- 行政訴訟法
+    "A0030020", -- 訴願法
+    "I0020004", -- 國家賠償法
+    "J0080001", -- 公司法
+    "N0030001", -- 勞動基準法
+    "I0050021", -- 個人資料保護法
+    "J0070017", -- 著作權法
+    "J0170001", -- 消費者保護法
+    "K0040012", -- 道路交通管理處罰條例
 }
+
+local function matchAnyKeyword(text, keywords)
+    for __, kw in ipairs(keywords) do
+        if text:find(kw, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- 保留於「憲法與公法」之憲政／司法核心組織法（其餘部會／署局組織法抽離至 org_laws）
+local CORE_CONST_ORG_TITLES = {
+    ["中央行政機關組織基準法"] = true,
+    ["總統府組織法"] = true,
+    ["行政院組織法"] = true,
+    ["立法院組織法"] = true,
+    ["司法院組織法"] = true,
+    ["考試院組織法"] = true,
+    ["監察院組織法"] = true,
+    ["法院組織法"] = true,
+    ["行政法院組織法"] = true,
+    ["懲戒法院組織法"] = true,
+    ["智慧財產及商業法院組織法"] = true,
+    ["少年及家事法院組織法"] = true,
+}
+
+local function isGeneralOrgLaw(rec)
+    local t = rec.title or ""
+    if CORE_CONST_ORG_TITLES[t] then
+        return false
+    end
+    return t:find("組織法", 1, true)
+        or t:find("組織條例", 1, true)
+        or t:find("組織通則", 1, true)
+        or t:find("設置條例", 1, true)
+end
+
+-- 依台灣法律人習慣的六法／法域體系分類（實體＋程序合併；一般機關組織法另行抽離）
+local function classifyLegalDomain(rec)
+    if isGeneralOrgLaw(rec) then
+        return "org_laws"
+    end
+    local p = rec.pcode or ""
+    local t = rec.title or ""
+    local c = rec.category or ""
+    local prefix = p:sub(1, 1)
+
+    if
+        prefix == "B"
+        or matchAnyKeyword(t, {
+            "民事訴訟",
+            "強制執行",
+            "非訟事件",
+            "家事事件",
+            "破產法",
+            "消費者債務清理",
+            "提存法",
+            "公證法",
+            "仲裁法",
+            "鄉鎮市調解",
+            "信託法",
+        })
+    then
+        return "civil"
+    end
+    if
+        prefix == "C"
+        or prefix == "I"
+        or matchAnyKeyword(t, {
+            "刑事訴訟",
+            "少年事件",
+            "監獄行刑",
+            "羈押法",
+            "保安處分",
+            "犯罪被害",
+            "洗錢防制",
+            "詐欺犯罪",
+            "組織犯罪",
+            "毒品危害",
+            "槍砲彈藥",
+            "貪污治罪",
+        })
+    then
+        return "criminal"
+    end
+    if
+        prefix == "P"
+        or matchAnyKeyword(t, {
+            "著作權",
+            "專利",
+            "商標",
+            "營業秘密",
+            "積體電路",
+            "個人資料保護",
+            "資通安全",
+            "電子簽章",
+            "電信",
+            "人工智慧",
+        })
+    then
+        return "ip_tech"
+    end
+    if
+        prefix == "G"
+        or prefix == "J"
+        or matchAnyKeyword(t, {
+            "公司法",
+            "票據法",
+            "海商法",
+            "保險法",
+            "證券交易",
+            "銀行法",
+            "期貨交易",
+            "公平交易",
+            "消費者保護",
+            "商業登記",
+            "企業併購",
+        })
+    then
+        return "commercial_tax"
+    end
+    if
+        prefix == "N"
+        or prefix == "L"
+        or matchAnyKeyword(t, {
+            "勞動",
+            "勞工",
+            "工會",
+            "就業",
+            "職業安全",
+            "性別平等工作",
+            "健康保險",
+            "社會救助",
+            "老人福利",
+            "身心障礙",
+            "兒童及少年福利",
+            "長期照顧",
+            "國民年金",
+        })
+    then
+        return "labor_social"
+    end
+    if
+        c == "憲法"
+        or c == "總統"
+        or c == "立法"
+        or c == "監察"
+        or c == "考試"
+        or c == "司法"
+        or c == "國民大會"
+        or prefix == "A"
+        or prefix == "S"
+        or prefix == "T"
+        or matchAnyKeyword(t, {
+            "行政程序",
+            "行政訴訟",
+            "行政罰",
+            "行政執行",
+            "訴願",
+            "國家賠償",
+            "地方制度",
+            "中央法規標準",
+            "政府採購",
+            "公職人員",
+            "公民投票",
+        })
+    then
+        return "public"
+    end
+    return "admin_other"
+end
+
+local CORE_SUBCATEGORIES = {
+    { id = "six_laws", title = "常用核心六法", summary = "憲法、民刑法、訴訟法、行政法、公司法、勞基法等一鍵直達" },
+    { id = "public", title = "憲法與公法（行政法）", summary = "憲法、憲法訴訟、行政程序／訴訟、地方制度與五院組織" },
+    { id = "civil", title = "民事法（實體＋程序）", summary = "民法、民事訴訟、強制執行、家事事件、破產、信託" },
+    { id = "criminal", title = "刑事法（實體＋程序）", summary = "刑法、刑事訴訟、少年事件、監獄行刑、洗錢防制" },
+    { id = "commercial_tax", title = "商事與財稅金融法", summary = "公司、票據、海商、保險、證交、銀行、公平交易與稅法" },
+    { id = "ip_tech", title = "智慧財產與科技法", summary = "著作權、專利、商標、營業秘密、個資、資安與電信" },
+    { id = "labor_social", title = "勞動與社會法", summary = "勞基法、勞保、就保、職安、工會、健保與社福長照" },
+    { id = "admin_other", title = "其他專業行政法", summary = "內政地政、建築營建、交通、教育文化、農業、環境、國防外交" },
+    { id = "org_laws", title = "機關組織與設置法", summary = "各部會、署局與法人機構之組織法、組織條例與設置條例" },
+    { id = "all", title = "全部憲法與法律", summary = "瀏覽全部現行憲法與法律，可點右上「過濾」秒搜" },
+}
+
+local DOMAIN_FILTER_CHIPS = {
+    commercial_tax = { "稅", "銀行", "保險", "證券", "金融", "公司", "商業" },
+    labor_social = { "勞動", "勞工", "就業", "職業", "健康", "醫療", "衛生", "福利" },
+    admin_other = { "地政", "建築", "警察", "教育", "大學", "文化", "交通", "農業", "環境", "國防" },
+}
+
+local function computeFilterChips(books, candidates)
+    if type(candidates) ~= "table" or #candidates == 0 then
+        return nil
+    end
+    local chips = {}
+    for __, label in ipairs(candidates) do
+        local count = 0
+        for __, b in ipairs(books) do
+            local title = b.display_title or b.title or ""
+            if title:find(label, 1, true) then
+                count = count + 1
+            end
+        end
+        if count > 0 then
+            table.insert(chips, { label = label, count = count })
+        end
+    end
+    return (#chips > 0) and chips or nil
+end
+
+local function findCoreSubcategory(sub_id)
+    for __, sub in ipairs(CORE_SUBCATEGORIES) do
+        if sub.id == sub_id then
+            return sub
+        end
+    end
+    return nil
+end
+
+local function filterCoreBySubcategory(items, sub_id)
+    if sub_id == "six_laws" then
+        local by_pcode = {}
+        for __, rec in ipairs(items) do
+            by_pcode[rec.pcode] = rec
+        end
+        local picked = {}
+        for __, pc in ipairs(CORE_SIX_LAWS_PCODES) do
+            if by_pcode[pc] then
+                table.insert(picked, by_pcode[pc])
+            end
+        end
+        return picked
+    end
+    if sub_id == "all" then
+        return items
+    end
+    local filtered = {}
+    for __, rec in ipairs(items) do
+        if classifyLegalDomain(rec) == sub_id then
+            table.insert(filtered, rec)
+        end
+    end
+    return filtered
+end
 
 function MojLaw:needsOnline(url)
     if not url or url == "" then
@@ -311,24 +565,32 @@ function MojLaw:browse(url)
         end
         local counts = {}
         for __, rec in ipairs(items) do
-            counts[rec.category] = (counts[rec.category] or 0) + 1
+            local dom = classifyLegalDomain(rec)
+            counts[dom] = (counts[dom] or 0) + 1
         end
+        local six_count = #filterCoreBySubcategory(items, "six_laws")
         local folders = {}
         for __, sub in ipairs(CORE_SUBCATEGORIES) do
-            local cnt = (sub.id == "all") and #items or (counts[sub.id] or 0)
+            local cnt = 0
+            if sub.id == "six_laws" then
+                cnt = six_count
+            elseif sub.id == "all" then
+                cnt = #items
+            else
+                cnt = counts[sub.id] or 0
+            end
             if cnt > 0 then
                 table.insert(folders, {
                     id = "moj_core_" .. sub.id,
                     title = string.format("%s（%d）", sub.title, cnt),
-                    summary = (sub.id == "all") and "瀏覽全部現行憲法與法律，可點右上「過濾」秒搜"
-                        or ("瀏覽「" .. sub.title .. "」類現行法律"),
+                    summary = sub.summary,
                     url = "moj:core:" .. sub.id,
                     is_folder = true,
                 })
             end
         end
         return {
-            title = "憲法與法律",
+            title = "憲法與法律（六法體系）",
             folders = folders,
             books = {},
             next_url = nil,
@@ -342,17 +604,16 @@ function MojLaw:browse(url)
         if not items then
             return nil, err
         end
-        local filtered = {}
-        for __, rec in ipairs(items) do
-            if core_cat == "all" or rec.category == core_cat then
-                table.insert(filtered, rec)
-            end
-        end
+        local sub = findCoreSubcategory(core_cat)
+        local filtered = filterCoreBySubcategory(items, core_cat)
+        local books = recordsToBooks(filtered, false)
+        local label = sub and sub.title or core_cat
         return {
-            title = "憲法與法律 · " .. ((core_cat == "all") and "全部" or core_cat),
+            title = "憲法與法律 · " .. label,
             folders = {},
-            books = recordsToBooks(filtered, false),
+            books = books,
             next_url = nil,
+            filter_chips = computeFilterChips(books, DOMAIN_FILTER_CHIPS[core_cat]),
         },
             nil
     end
@@ -635,6 +896,7 @@ function MojLaw.renderLawHtml(book, body_html, extracted)
         authors = "法務部全國法規資料庫",
         article_source_title = "中華民國現行法規",
         cover_brand = "中華民國現行法規",
+        cover_style = "modern",
         cover_meta_lines = cover_meta,
         source_line = MojLaw.SOURCE_FOOTER,
         footer_note = MojLaw.COPYRIGHT_NOTE,
