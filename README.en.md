@@ -65,7 +65,7 @@ Listed in default Browse order:
 - **Taiwan Gov Library customization**: Tap **自訂** inside the shelf to explore official publications, bookmark items with one tap (`★ 收藏`), or add a `data.gov.tw` dataset ID into **我的收藏與自訂**.
 
 > [!TIP]
-> Wikisource categories cache for 5 minutes and epub.tw searches cache for 10 minutes. The official publication index works offline and is refreshed weekly by GitHub Actions with link health checks and BOCH regional splits.
+> Bundled indexes for Taiwan Gov Library, MOJ Laws, and CBETA work offline; tap **Update Local Indexes** in the top-right overflow menu anytime to fetch the latest indexes.
 
 <a id="faq"></a>
 ## ❓ FAQ
