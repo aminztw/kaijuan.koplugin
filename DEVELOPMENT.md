@@ -91,6 +91,7 @@ kaijuan.koplugin/
 │   ├── cache.lua            # 具 TTL 與筆數上限的記憶體快取
 │   ├── filecheck.lua        # 檔頭／截斷驗證與 df -Pk 磁碟剩餘空間檢查
 │   ├── http.lua             # curl（暫存 config 檔＋PID 清理）與 KOReader HTTP 退回
+│   ├── index_store.lua      # 本地索引熱更新（三重防呆：原子驗證寫入、版本＋時間比對、損毀退回）
 │   ├── opdsfeed.lua         # OPDS Atom XML 與 OpenSearch 範本解析
 │   ├── stringutil.lua       # UTF-8 處理、URL 編碼與 HTML 標籤清理
 │   ├── updater.lua          # GitHub Releases plugin-manifest.json 版本檢查
