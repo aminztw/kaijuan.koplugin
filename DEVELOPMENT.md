@@ -64,10 +64,10 @@ kaijuan.koplugin/
 │   ├── libraries.lua        # 自訂私人書庫動態註冊與同步管理
 │   └── multisearch.lua      # 繁簡雙向展開、多書源彙整去重與錯誤隔離
 ├── data/                    # 開放資料索引與文資／法規精簡拆檔
-│   ├── datagov_index.json   # 輕量官方出版品探索索引（341 筆，隨 zip 打包）
-│   ├── cbeta_index.json     # 輕量 CBETA 精選經目索引（28 部，隨 zip 打包）
+│   ├── datagov_index.json   # 輕量官方出版品探索索引（每週自動更新，隨 zip 打包）
+│   ├── cbeta_index.json     # 輕量 CBETA 精選經目索引（隨 zip 打包）
 │   ├── moj_law/             # 全國法規資料庫分層索引（laws_core.json + manifest.json 隨 zip 打包；orders_*.json 不打包）
-│   └── boch/                # 文資局 51 個輕量分區／縣市 JSON（GitHub Raw 託管，不打包進 zip）
+│   └── boch/                # 文資局輕量分區／縣市 JSON（每週自動更新，GitHub Raw 託管，不打包進 zip）
 ├── scripts/                 # 僅供本機與 GitHub Actions 使用的索引建置腳本（不打包進 zip）
 │   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、HTTP+Content-Type 存活檢查與索引產生
 │   ├── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留

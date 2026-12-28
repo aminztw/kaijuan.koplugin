@@ -168,7 +168,14 @@ def main() -> int:
     os.makedirs(args.output_dir, exist_ok=True)
 
     # 1. 憲法與法律（核心輕量清單，隨外掛 zip 打包）
-    law_data = load_zip_json(args.law_zip) if args.law_zip else fetch_zip_json(LAW_ZIP_URL)
+    core_path = os.path.join(args.output_dir, "laws_core.json")
+    try:
+        law_data = load_zip_json(args.law_zip) if args.law_zip else fetch_zip_json(LAW_ZIP_URL)
+    except Exception as exc:
+        if os.path.exists(core_path):
+            print(f"WARN: failed to fetch {LAW_ZIP_URL} ({exc}); keeping existing {args.output_dir}/")
+            return 0
+        raise
     core_items = []
     seen_pcodes = set()
     for law in law_data.get("Laws") or []:
@@ -189,7 +196,13 @@ def main() -> int:
     order_groups_meta = []
     total_orders = 0
     if not args.skip_orders:
-        order_data = load_zip_json(args.order_zip) if args.order_zip else fetch_zip_json(ORDER_ZIP_URL)
+        try:
+            order_data = load_zip_json(args.order_zip) if args.order_zip else fetch_zip_json(ORDER_ZIP_URL)
+        except Exception as exc:
+            if os.path.exists(os.path.join(args.output_dir, "manifest.json")):
+                print(f"WARN: failed to fetch {ORDER_ZIP_URL} ({exc}); keeping existing {args.output_dir}/")
+                return 0
+            raise
         grouped: dict[str, list[dict]] = {}
         for law in order_data.get("Laws") or []:
             if not isinstance(law, dict):

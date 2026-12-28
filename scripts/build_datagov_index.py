@@ -4,6 +4,8 @@
 僅使用 Python 3 標準庫，供本機與 GitHub Actions 定期更新 data/datagov_index.json。
 """
 
+from __future__ import annotations
+
 import argparse
 import concurrent.futures
 import datetime
@@ -39,6 +41,7 @@ INCLUDE_KEYWORDS = (
     "旅遊", "漫遊", "指南", "秘笈", "百科", "辭典", "古蹟", "燈塔",
     "建築", "防災", "居家", "圖鑑", "辨識", "選集", "簡介",
     "專輯", "學報", "套書",
+    "指引", "懶人包", "問答集", "實錄", "彙編", "論衡", "慢旅", "生態旅遊",
 )
 
 EXCLUDE_KEYWORDS = (
@@ -49,9 +52,9 @@ EXCLUDE_KEYWORDS = (
     "聯絡", "電話", "地址", "單位分", "會議紀錄", "議事錄", "質詢",
     "決算書", "預算書", "收支", "執行情形", "成效", "績效", "評估表",
     "評鑑結果", "核准", "登錄名冊", "評分", "公告欄", "計畫書",
-    "議會", "施政計畫", "施政報告", "業務工作報告", "委託研究",
+    "議會", "施政計畫", "施政報告", "業務工作報告",
     "滿意度調查", "滿意度", "統計年報", "月統計", "承載量", "總體檢",
-    "委託服務案", "行政法人", "內部控制", "性別平等", "廉政", "政風",
+    "行政法人", "內部控制", "性別平等", "廉政", "政風",
     "出國報告", "考察報告", "檢討報告", "查核報告", "稽核", "自評",
     "決算審核", "補助計畫", "補助案", "經費", "財務報告", "會計報告",
     "決算報告", "預算案", "審計", "人權報告", "工作計畫", "新聞稿",
@@ -367,7 +370,47 @@ def filter_live_datasets(candidates: list, workers: int = 24, timeout: int = 8) 
     return kept, dropped_reasons
 
 
-def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False) -> list:
+def is_pdf_url(url: str) -> bool:
+    path = url.split("#", 1)[0].split("?", 1)[0].strip().lower()
+    return path.endswith(".pdf")
+
+
+def select_balanced_items(candidates: list, limit: int = 500, max_per_category: int = 100) -> list:
+    if limit <= 0 or not candidates:
+        return []
+    buckets: dict[str, list] = {}
+    order: list[str] = []
+    for item in candidates:
+        cid = item.get("c") or "policy_annual"
+        if cid not in buckets:
+            buckets[cid] = []
+            order.append(cid)
+        if max_per_category <= 0 or len(buckets[cid]) < max_per_category:
+            buckets[cid].append(item)
+
+    selected = []
+    idx = 0
+    while len(selected) < limit:
+        added_any = False
+        for cid in order:
+            bucket = buckets[cid]
+            if idx < len(bucket):
+                selected.append(bucket[idx])
+                added_any = True
+                if len(selected) >= limit:
+                    break
+        if not added_any:
+            break
+        idx += 1
+    return selected
+
+
+def build_index(
+    raw_items: list,
+    limit: int = 500,
+    keep_probe_urls: bool = False,
+    max_per_category: int = 100,
+) -> list:
     candidates = []
     seen_ids = set()
 
@@ -389,13 +432,14 @@ def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False
         if not lic_code:
             continue
 
-        fmts = [f.strip().upper() for f in str(it.get("檔案格式") or "").split(";") if f.strip()]
-        pdf_fmt_count = sum(1 for f in fmts if f == "PDF")
-        if pdf_fmt_count == 0:
-            continue
-
         urls = [u.strip() for u in str(it.get("資料下載網址") or "").split(";") if u.strip().startswith("https://")]
         if not urls:
+            continue
+
+        fmts = [f.strip().upper() for f in str(it.get("檔案格式") or "").split(";") if f.strip()]
+        pdf_fmt_count = sum(1 for f in fmts if f == "PDF")
+        pdf_url_count = sum(1 for u in urls if is_pdf_url(u))
+        if pdf_fmt_count == 0 and pdf_url_count == 0:
             continue
 
         title = clean_text(it.get("資料集名稱"))
@@ -410,7 +454,8 @@ def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False
         summary = clean_text(it.get("資料集描述"), limit=64)
         updated = normalize_date(it.get("詮釋資料更新時間") or it.get("上架日期"))
         category = classify(title, agency)
-        count = min(pdf_fmt_count, len(urls)) if len(urls) >= pdf_fmt_count else len(urls)
+        effective_pdf_count = pdf_fmt_count if pdf_fmt_count > 0 else pdf_url_count
+        count = min(effective_pdf_count, len(urls)) if len(urls) >= effective_pdf_count else len(urls)
 
         seen_ids.add(ds_id)
         entry = {
@@ -437,7 +482,9 @@ def build_index(raw_items: list, limit: int = 500, keep_probe_urls: bool = False
         ),
         reverse=True,
     )
-    return candidates if keep_probe_urls else candidates[:limit]
+    if keep_probe_urls:
+        return candidates
+    return select_balanced_items(candidates, limit=limit, max_per_category=max_per_category)
 
 
 def main() -> int:
@@ -445,6 +492,7 @@ def main() -> int:
     parser.add_argument("--input", help="Optional local export JSON file path")
     parser.add_argument("--output", default="data/datagov_index.json", help="Output JSON file path")
     parser.add_argument("--limit", type=int, default=500, help="Maximum number of indexed datasets")
+    parser.add_argument("--max-per-category", type=int, default=100, help="Maximum datasets per category")
     parser.add_argument("--check-links", action="store_true", help="Probe HTTPS links and drop dead/bad-TLS entries")
     parser.add_argument("--workers", type=int, default=24, help="Concurrent workers for --check-links")
     parser.add_argument("--timeout", type=int, default=8, help="Per-request timeout seconds for --check-links")
@@ -462,7 +510,12 @@ def main() -> int:
         return 1
 
     limit = max(1, args.limit)
-    items = build_index(raw_items, limit=limit, keep_probe_urls=args.check_links)
+    items = build_index(
+        raw_items,
+        limit=limit,
+        keep_probe_urls=args.check_links,
+        max_per_category=args.max_per_category,
+    )
     if not items:
         print("ERROR: no readable datasets matched filters", file=sys.stderr)
         return 1
@@ -478,7 +531,7 @@ def main() -> int:
             return 1
         for item in items:
             item.pop("_probe_urls", None)
-        items = items[:limit]
+        items = select_balanced_items(items, limit=limit, max_per_category=args.max_per_category)
 
     payload = {
         "schema_version": 1,
