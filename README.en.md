@@ -16,12 +16,12 @@ Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Ki
 
 | <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: | :---: |
-| **Search Home**<br />Overflow menu &amp; quick picks | **Browse Shelves**<br />Taiwan Gov Library first (7 sources) | **Search Results**<br />Source tabs &amp; heritage guides |
+| **Search Home**<br />Overflow menu &amp; quick picks | **Browse Shelves**<br />Taiwan Gov Library &amp; multi-source | **Search Results**<br />Source tabs &amp; heritage guides |
 
 <a id="features"></a>
 ## ⭐ Key Features
 
-- **Seven legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, **全國法規資料庫 (`law.moj.gov.tw`)**, **CBETA 中華電子佛典 (`DILA-edu/CBETA-txt`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
+- **Multiple legal Chinese catalogs + private OPDS**: Built-in **臺灣政府書庫 (`data.gov.tw` / `data.boch.gov.tw`)**, **全國法規資料庫 (`law.moj.gov.tw`)**, **CBETA 中華電子佛典 (`DILA-edu/CBETA-txt`)**, epub.tw, Chinese Wikisource, Project Gutenberg, and Internet Archive, plus your own **Calibre / Calibre-Web / Kavita / Komga** library.
 - **Bidirectional Traditional/Simplified search & local shelf filter**: Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results; shelves support instant offline filtering (including heritage building types such as `寺廟`, `書院`, `城郭`) plus tap-to-filter heritage type chips for monuments and historic buildings, and existing files show `✓ 已下載`.
 - **Offline-first browsing & direct Wi-Fi downloads**: Browse bundled indexes (Taiwan Gov Library, MOJ Laws, CBETA, Wikisource curated shelves) and read downloaded books even in airplane mode; Wi-Fi is only requested when downloading, updating indexes, or opening online-only catalogs. Downloads auto-sort into per-source subfolders (backward compatible with legacy root files), check free space, support tap-to-cancel progress, and work natively on **stock Kobo without `curl`**.
 - **High-contrast E-Ink card UI & one-tap exit**: Clean black-on-white layout with swipe and hardware page-turn support; home's top-right menu icon (`☰`) consolidates Guide, Settings, Recent Downloads, Check for Updates, and Close, while sub-page **Close** exits the entire plugin at once.

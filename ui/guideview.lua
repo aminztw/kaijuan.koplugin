@@ -1,7 +1,16 @@
 -- 新手使用指南：4 頁、每頁 3 張大字高對比卡片（免捲動，支援左右滑動與翻頁鍵）
 local UIKit = require("kaijuan.ui.uikit")
+local Sources = require("kaijuan.api.sources")
 
 local GuideView = {}
+
+local function countBuiltinSources()
+    local n = 0
+    for __ in pairs(Sources.builtin or {}) do
+        n = n + 1
+    end
+    return n
+end
 
 function GuideView.getPages()
     return {
@@ -29,7 +38,7 @@ function GuideView.getPages()
         {
             key = "sources",
             tab = "找書來源",
-            subtitle = "內建 7 大免費合法中文書源",
+            subtitle = string.format("內建 %d 大免費合法中文書源", countBuiltinSources()),
             cards = {
                 {
                     title = "臺灣政府書庫 & 全國法規資料庫",
