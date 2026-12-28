@@ -397,7 +397,7 @@ def is_pdf_url(url: str) -> bool:
     return path.endswith(".pdf")
 
 
-def select_balanced_items(candidates: list, limit: int = 500, max_per_category: int = 100) -> list:
+def select_balanced_items(candidates: list, limit: int = 550, max_per_category: int = 130) -> list:
     if limit <= 0 or not candidates:
         return []
     buckets: dict[str, list] = {}
@@ -429,9 +429,9 @@ def select_balanced_items(candidates: list, limit: int = 500, max_per_category: 
 
 def build_index(
     raw_items: list,
-    limit: int = 500,
+    limit: int = 550,
     keep_probe_urls: bool = False,
-    max_per_category: int = 100,
+    max_per_category: int = 130,
 ) -> list:
     candidates = []
     seen_ids = set()
@@ -523,8 +523,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build lightweight data.gov.tw readable index JSON")
     parser.add_argument("--input", help="Optional local export JSON file path")
     parser.add_argument("--output", default="data/datagov_index.json", help="Output JSON file path")
-    parser.add_argument("--limit", type=int, default=500, help="Maximum number of indexed datasets")
-    parser.add_argument("--max-per-category", type=int, default=100, help="Maximum datasets per category")
+    parser.add_argument("--limit", type=int, default=550, help="Maximum number of indexed datasets")
+    parser.add_argument("--max-per-category", type=int, default=130, help="Maximum datasets per category")
     parser.add_argument("--check-links", action="store_true", help="Probe HTTPS links and drop dead/bad-TLS entries")
     parser.add_argument("--workers", type=int, default=24, help="Concurrent workers for --check-links")
     parser.add_argument("--timeout", type=int, default=8, help="Per-request timeout seconds for --check-links")
