@@ -70,8 +70,22 @@ function SearchDialog.executeSearch(query, on_open_book, on_browse_folder, opts)
         })
     end
 
+    local offline_only_sources = {
+        datagov = true,
+        moj_law = true,
+        cbeta = true,
+    }
+    local need_online = false
+    for __, sid in ipairs(enabled) do
+        if not offline_only_sources[sid] then
+            need_online = true
+            break
+        end
+    end
+
     return UIKit.runAsyncTask(deps, {
         message = waiting_text,
+        require_online = need_online,
         work = function()
             return MultiSearch.search(trimmed)
         end,

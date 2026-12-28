@@ -67,7 +67,7 @@ describe("Wikisource", function()
 
         local root, rerr = Wikisource:browse()
         assert.is_nil(rerr)
-        assert.equals(9, #root.folders)
+        assert.equals(14, #root.folders)
         assert.equals("wikisource:classics", root.folders[1].url)
         assert.equals("必讀古典名著", root.folders[1].title)
         assert.equals("古典小說", root.folders[2].title)
@@ -75,6 +75,11 @@ describe("Wikisource", function()
         assert.equals("儒道經典", root.folders[7].title)
         assert.equals("中醫典籍", root.folders[8].title)
         assert.equals("臺灣方志", root.folders[9].title)
+        assert.equals("兵法謀略", root.folders[10].title)
+        assert.equals("筆記隨筆", root.folders[11].title)
+        assert.equals("科技與遊記", root.folders[12].title)
+        assert.equals("古典戲曲", root.folders[13].title)
+        assert.equals("公版白話文學", root.folders[14].title)
 
         local classics, cerr = Wikisource:browse("wikisource:classics")
         assert.is_nil(cerr)
@@ -166,5 +171,38 @@ describe("Wikisource", function()
         local filtered = BrowserView.filterShelfItems(gaz, "台湾通史")
         assert.equals(1, #filtered.books)
         assert.equals("臺灣通史", filtered.books[1].page_title)
+    end)
+
+    it("provides offline curated military, essays, science/travel, opera, and vernacular shelves", function()
+        local cases = {
+            { key = "military_strategy", title = "維基文庫 · 兵法謀略", must_have = "孫子兵法", min = 7 },
+            { key = "notes_essays", title = "維基文庫 · 筆記隨筆", must_have = "夢溪筆談", min = 8 },
+            { key = "science_travel", title = "維基文庫 · 科技與遊記", must_have = "天工開物", min = 7 },
+            { key = "classical_opera", title = "維基文庫 · 古典戲曲", must_have = "牡丹亭", min = 6 },
+            { key = "vernacular_lit", title = "維基文庫 · 公版白話文學", must_have = "背影", min = 10 },
+        }
+        for __, c in ipairs(cases) do
+            local url = "wikisource:" .. c.key
+            assert.is_false(Wikisource:needsOnline(url))
+            local shelf, err = Wikisource:browse(url)
+            assert.is_nil(err)
+            assert.equals(c.title, shelf.title)
+            assert(#shelf.books >= c.min)
+            local found = false
+            for __, b in ipairs(shelf.books) do
+                if b.page_title == c.must_have then
+                    found = true
+                    break
+                end
+            end
+            assert.is_true(found, "missing expected title: " .. c.must_have)
+        end
+
+        -- 驗證繁簡雙向本地過濾
+        local BrowserView = require("kaijuan.ui.browserview")
+        local mil = assert(Wikisource:browse("wikisource:military_strategy"))
+        local hit = BrowserView.filterShelfItems(mil, "孙子兵法")
+        assert.equals(1, #hit.books)
+        assert.equals("孫子兵法", hit.books[1].page_title)
     end)
 end)

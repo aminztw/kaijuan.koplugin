@@ -64,6 +64,8 @@ EXCLUDE_KEYWORDS = (
     # 排除法規條文類資料集（保留給未來全國法規資料庫書源，避免目錄重疊）
     "法規", "辦法", "要點", "條例", "規則", "施行細則", "法令", "自治條例",
     "評鑑基準", "審查注意事項",
+    # 排除觀光公告類短訊
+    "春節疏運", "封閉", "官網FAQ",
 )
 
 GENERIC_EXCLUDE_TITLES = {
@@ -75,6 +77,16 @@ BOOKLIKE_TITLE_KEYWORDS = (
     "專書", "圖鑑", "手冊", "教材", "漫遊", "導覽", "指南", "秘笈",
     "白皮書", "年報", "年鑑", "年刊", "季刊", "月刊", "專刊", "叢書",
     "電子書", "百科", "辭典", "選集", "故事",
+)
+
+BOOKLIKE_DESC_KEYWORDS = BOOKLIKE_TITLE_KEYWORDS + (
+    "出版品", "繪本", "遊記", "專論",
+)
+
+PUBLISHING_AGENCIES = (
+    "觀光署", "國家公園署", "海洋保育署", "林業及自然保育署",
+    "故宮博物院", "自然科學博物館", "臺灣博物館", "台灣博物館",
+    "臺灣文學館", "台灣文學館", "歷史博物館", "文化資產局",
 )
 
 POLICY_ANNUAL_TITLE_KEYWORDS = (
@@ -193,14 +205,24 @@ def extract_license_code(raw_lic: str) -> str:
     lic = clean_text(raw_lic)
     if not lic:
         return ""
-    if any(bad in lic for bad in ("保留", "館內", "限閱", "非商業")):
+    if any(bad in lic for bad in ("保留", "館內", "限閱")):
         return ""
     if "政府資料開放授權條款" in lic:
         return "OGDL-TW-1.0"
     upper = lic.upper()
-    if "CC " in upper or "CC-" in upper or "CC0" in upper or "創作共用" in lic:
-        m = re.search(r"(CC(?:\s+BY(?:-[A-Z]+)*\s+[\d.]+|0(?:\s+[\d.]+)?))", upper)
-        return m.group(1).strip() if m else "CC"
+    if "CC " in upper or "CC-" in upper or "CC0" in upper or "創作共用" in lic or "創用CC" in upper or "創用 CC" in upper:
+        m = re.search(r"(CC[\s-]+BY(?:-[A-Z]+)*(?:\s+[\d.]+)?|CC0(?:\s+[\d.]+)?)", upper)
+        if m:
+            code = re.sub(r"^CC-", "CC ", m.group(1)).strip()
+            return re.sub(r"\s+", " ", code)
+        if "非商業" in lic:
+            parts = ["BY", "NC"]
+            if "相同方式分享" in lic:
+                parts.append("SA")
+            elif "禁止改作" in lic:
+                parts.append("ND")
+            return "CC " + "-".join(parts)
+        return "CC"
     return ""
 
 
@@ -447,11 +469,19 @@ def build_index(
             continue
         if any(k in title for k in EXCLUDE_KEYWORDS):
             continue
-        if not any(k in title for k in INCLUDE_KEYWORDS):
-            continue
 
         agency = clean_text(it.get("提供機關")) or "政府機關"
-        summary = clean_text(it.get("資料集描述"), limit=64)
+        full_summary = clean_text(it.get("資料集描述"))
+        rescued_by = None
+        if not any(k in title for k in INCLUDE_KEYWORDS):
+            if any(k in full_summary for k in BOOKLIKE_DESC_KEYWORDS):
+                rescued_by = "desc"
+            elif any(ag in agency for ag in PUBLISHING_AGENCIES):
+                rescued_by = "agency"
+            else:
+                continue
+
+        summary = clean_text(full_summary, limit=64)
         updated = normalize_date(it.get("詮釋資料更新時間") or it.get("上架日期"))
         category = classify(title, agency)
         effective_pdf_count = pdf_fmt_count if pdf_fmt_count > 0 else pdf_url_count
@@ -469,6 +499,8 @@ def build_index(
         }
         if lic_code != "OGDL-TW-1.0":
             entry["l"] = lic_code
+        if rescued_by:
+            entry["_rescued_by"] = rescued_by
         if keep_probe_urls:
             entry["_probe_urls"] = urls
         candidates.append(entry)
@@ -532,6 +564,14 @@ def main() -> int:
         for item in items:
             item.pop("_probe_urls", None)
         items = select_balanced_items(items, limit=limit, max_per_category=args.max_per_category)
+
+    rescued_items = [it for it in items if it.get("_rescued_by")]
+    if rescued_items:
+        print(f"Rescued via two-track rules: {len(rescued_items)} datasets")
+        for it in rescued_items:
+            print(f"  RESCUE [{it['id']}] ({it['_rescued_by']}) {it['a']} | {it['t']}")
+    for it in items:
+        it.pop("_rescued_by", None)
 
     payload = {
         "schema_version": 1,

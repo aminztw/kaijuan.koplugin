@@ -4,6 +4,7 @@ local Source = require("kaijuan.api.source")
 local Book = require("kaijuan.api.book")
 local DataGov = require("kaijuan.api.datagov")
 local Http = require("kaijuan.util.http")
+local IndexStore = require("kaijuan.util.index_store")
 local StringUtil = require("kaijuan.util.stringutil")
 local ZhUtil = require("kaijuan.util.zhutil")
 
@@ -11,6 +12,7 @@ local Cbeta = Source:extend {
     ID = "cbeta",
     NAME = "CBETA 中華電子佛典",
     CAN_BROWSE = true,
+    REQUIRES_NETWORK_FOR_SAVE = true,
 }
 
 Cbeta.RAW_BASE = "https://raw.githubusercontent.com/DILA-edu/CBETA-txt/master/"
@@ -82,12 +84,11 @@ function Cbeta.loadIndex()
     if index_cache then
         return index_cache, nil
     end
-    local body = nil
-    local fh = io.open(localIndexPath(), "rb")
-    if fh then
-        body = fh:read("*a")
-        fh:close()
-    else
+    local body = IndexStore.loadBest({
+        builtin_path = localIndexPath(),
+        cache_path = IndexStore.cachePath("cbeta_index.json"),
+    })
+    if not body then
         local remote, http_err, status = Http.getBody(Cbeta.INDEX_URL, { timeout = 15 })
         if remote and (not status or status < 400) then
             body = remote
@@ -119,6 +120,15 @@ function Cbeta.loadIndex()
     end
     index_cache = items
     return items, nil
+end
+
+function Cbeta.updateLocalIndex()
+    local ok, meta, err = IndexStore.updateRemoteIndex("cbeta_index.json", Cbeta.INDEX_URL)
+    if not ok then
+        return false, nil, err
+    end
+    Cbeta.clearCache()
+    return true, meta, nil
 end
 
 function Cbeta.buildTxtUrl(work, juan)

@@ -118,6 +118,20 @@ function Settings:setDownloadDir(dir)
     return true
 end
 
+-- 是否依書源自動建立子資料夾存放下載書檔（預設開啟）
+function Settings:getGroupBySource()
+    local val = getStore():readSetting("group_by_source")
+    if val == nil then
+        return true
+    end
+    return val == true
+end
+
+function Settings:setGroupBySource(enabled)
+    getStore():saveSetting("group_by_source", enabled == true)
+    self:save()
+end
+
 function Settings:resetDownloadDir()
     getStore():saveSetting("download_dir", nil)
     self:save()

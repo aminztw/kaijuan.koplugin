@@ -387,6 +387,7 @@ local function buildSettingsViewClass(deps)
             end
         end
         local dir_short = UIKit.shortenPath(Settings:getDownloadDir(), 34)
+        local group_by_source = Settings:getGroupBySource()
         local history_count = #Settings:getSearchHistory()
 
         local card_gap = sc(9)
@@ -449,6 +450,18 @@ local function buildSettingsViewClass(deps)
                     showDownloadDirOptions(function()
                         self:changed()
                     end)
+                end,
+            }),
+            deps.VerticalSpan:new { width = card_gap },
+            buildSettingCard(deps, content_w, {
+                title = "依書源自動分類子資料夾",
+                desc = "開啟時自動存入「書庫名稱」子資料夾（相容舊版根目錄）",
+                button_text = group_by_source and "已開啟" or "已關閉",
+                button_primary = group_by_source,
+                show_parent = self,
+                callback = function()
+                    Settings:setGroupBySource(not Settings:getGroupBySource())
+                    self:changed()
                 end,
             }),
         }

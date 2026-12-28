@@ -709,11 +709,13 @@ describe("UI Redesign", function()
         assert.is_true(back_btn.preselect)
     end)
 
-    it("renders SettingsDialog and toggles bidirectional Chinese search", function()
-        local deps, __, findButton = createMockDeps()
+    it("renders SettingsDialog and toggles bidirectional Chinese search and source folders", function()
+        local deps, __, findButton, clearButtons = createMockDeps()
         UIKit._setDepsForTest(deps)
 
         local changed_called = false
+        Settings:setGroupBySource(false)
+        clearButtons()
         SettingsDialog.show(function()
             changed_called = true
         end)
@@ -723,6 +725,14 @@ describe("UI Redesign", function()
         toggle_btn.callback()
         assert.is_false(Settings:getExpandZhSearch())
         assert.is_true(changed_called)
+
+        -- 驗證「依書源自動分類子資料夾」開關可正常切換
+        clearButtons()
+        SettingsDialog.show(function() end)
+        local folder_btn = findButton("已關閉")
+        assert.is_not_nil(folder_btn)
+        folder_btn.callback()
+        assert.is_true(Settings:getGroupBySource())
     end)
 
     it("protects against accidental library deletion in LibraryDialog.showManageLibrary", function()
@@ -1324,13 +1334,14 @@ describe("UI Redesign", function()
         assert.is_true(is_rt)
         assert(anchor_geom.x > 0)
 
-        -- 依序為：使用說明、文獻庫設定、最近下載、檢查外掛更新、關閉開卷文獻庫
-        assert.equals(5, #menu.buttons)
+        -- 依序為：使用說明、文獻庫設定、最近下載、更新本地索引、檢查外掛更新、關閉開卷文獻庫
+        assert.equals(6, #menu.buttons)
         assert.equals("使用說明", menu.buttons[1][1].text)
         assert.equals("文獻庫設定", menu.buttons[2][1].text)
         assert.matches("最近下載", menu.buttons[3][1].text)
-        assert.equals("檢查外掛更新", menu.buttons[4][1].text)
-        assert.equals("關閉開卷文獻庫", menu.buttons[5][1].text)
+        assert.equals("更新本地索引", menu.buttons[4][1].text)
+        assert.equals("檢查外掛更新", menu.buttons[5][1].text)
+        assert.equals("關閉開卷文獻庫", menu.buttons[6][1].text)
 
         -- 點「檢查外掛更新」透過 Http mock 回報目前已是最新
         local Http = require("kaijuan.util.http")
@@ -1344,7 +1355,7 @@ describe("UI Redesign", function()
 
         -- 點「關閉開卷文獻庫」會關閉選單與 HomeView
         local before_exit = #state.closed
-        menu.buttons[5][1].callback()
+        menu.buttons[6][1].callback()
         assert.equals(before_exit + 2, #state.closed)
         assert.equals(menu, state.closed[before_exit + 1])
         assert.equals(home, state.closed[before_exit + 2])

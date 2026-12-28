@@ -25,6 +25,7 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded, download_opt
 
     local title = book.display_title or book.title or "書籍"
     local is_local = (book.is_local_html == true) and (type(source.saveBook) == "function")
+    local need_online = (not is_local) or (source.REQUIRES_NETWORK_FOR_SAVE == true)
     local source_info = UIKit.getSourceInfo(book.source, source)
     local dl_message
     if is_update then
@@ -39,9 +40,14 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded, download_opt
     end
 
     local download_dir = Settings:getDownloadDir()
+    local group_by_source = Settings:getGroupBySource()
+    local target_dir = Book.targetDir(book, download_dir, group_by_source)
+    if group_by_source then
+        Book.ensureDir(target_dir)
+    end
     local dest_path = (is_update and StringUtil.assertValidString(download_opts.target_path))
             and download_opts.target_path
-        or Book.path(book, download_dir)
+        or Book.path(book, download_dir, group_by_source)
     local part_path = dest_path .. ".part"
     local pid_file = dest_path .. ".pid"
     local total_bytes = book.bytes or Book.parseSize(book.file_size)
@@ -61,7 +67,7 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded, download_opt
 
     return UIKit.runAsyncTask(deps, {
         message = dl_message,
-        require_online = not is_local,
+        require_online = need_online,
         watch = (not is_local) and {
             part_path = part_path,
             total_bytes = total_bytes,
@@ -408,7 +414,7 @@ function BookDialog.show(book, on_open_book, on_downloaded)
     local deps = UIKit.loadDeps()
     local View = buildBookDetailViewClass(deps)
     local existing_path = (book and not book.is_indirect)
-            and Book.existingPath(book, Settings:getDownloadDir())
+            and Book.existingPath(book, Settings:getDownloadDir(), Settings:getGroupBySource())
         or nil
     local view = View:new {
         book = book,

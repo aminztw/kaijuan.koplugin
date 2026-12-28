@@ -302,7 +302,8 @@ function Format.friendlyError(err)
     elseif lower:find("401", 1, true) or lower:find("403", 1, true) then
         return "書庫需要登入或驗證失敗，請檢查帳號與密碼。"
     elseif lower:find("404", 1, true) then
-        return "找不到此書籍或目錄，可能已被移除或改名。"
+        return "找不到此書籍或目錄（HTTP 404），可能已被移除或改名。"
+            .. "建議點首頁右上角選單「更新本地索引」或檢查外掛更新。"
     elseif
         lower:find("certificate", 1, true)
         or lower:find("ssl", 1, true)

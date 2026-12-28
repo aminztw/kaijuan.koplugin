@@ -958,4 +958,64 @@ describe("DataGov (data.gov.tw)", function()
         assert.equals(1, #ac_res.folders)
         assert.equals("全球金融危機專輯", ac_res.folders[1].title)
     end)
+
+    it("labels CC BY-NC entries with non-commercial reading notice on folder and book detail", function()
+        local nc_index = [[
+        {
+          "schema_version": 1,
+          "generated_at": "2026-12-28T00:00:00Z",
+          "license": "OGDL-TW-1.0",
+          "total": 1,
+          "items": [
+            {
+              "id": 9955,
+              "t": "非商業公開特刊",
+              "a": "國立測試館",
+              "c": "culture_travel",
+              "n": 1,
+              "u": "2026-12-28",
+              "s": "測試簡介",
+              "l": "CC BY-NC-ND 3.0"
+            }
+          ]
+        }
+        ]]
+        local ds_json = [[
+        {
+          "success": true,
+          "result": {
+            "id": 9955,
+            "title": "非商業公開特刊",
+            "organization": "國立測試館",
+            "cost": "免費",
+            "license": "創用 CC 姓名標示-非商業性-禁止改作 3.0 臺灣 (CC BY-NC-ND 3.0)",
+            "distribution": [
+              {
+                "resourceDescription": "特刊全文",
+                "resourceFormat": "PDF",
+                "resourceDownloadUrl": "https://example.gov.tw/nc.pdf"
+              }
+            ]
+          }
+        }
+        ]]
+        DataGov.clearCache()
+        Http.setHandler(function(url)
+            if url == DataGov.INDEX_URL then
+                return nc_index, nil, 200, url
+            elseif url:find("9955", 1, true) then
+                return ds_json, nil, 200, url
+            end
+            return nil, "offline", nil, url
+        end)
+
+        local cult = assert(DataGov:browse("datagov:explore:culture_travel"))
+        assert.matches("CC BY%-NC%-ND 3%.0", cult.folders[1].summary)
+        assert.matches("限非商業", cult.folders[1].summary)
+
+        local ds = assert(DataGov:browse("datagov:index:9955"))
+        assert.equals(1, #ds.books)
+        assert.matches("授權代碼：CC BY%-NC%-ND 3%.0", ds.books[1].description)
+        assert.matches("僅供個人非商業閱讀使用", ds.books[1].description)
+    end)
 end)

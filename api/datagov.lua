@@ -3,6 +3,7 @@ local JSON = require("json")
 local Source = require("kaijuan.api.source")
 local Book = require("kaijuan.api.book")
 local Http = require("kaijuan.util.http")
+local IndexStore = require("kaijuan.util.index_store")
 local StringUtil = require("kaijuan.util.stringutil")
 local Settings = require("kaijuan.settings.settings")
 local Cache = require("kaijuan.util.cache")
@@ -1993,14 +1994,23 @@ local function localIndexPath()
 end
 
 function DataGov.loadLocalIndex()
-    local path = localIndexPath()
-    local fh = io.open(path, "rb")
-    if not fh then
+    local body = IndexStore.loadBest({
+        builtin_path = localIndexPath(),
+        cache_path = IndexStore.cachePath("datagov_index.json"),
+    })
+    if not body then
         return nil, "找不到本機政府開放資料索引檔"
     end
-    local body = fh:read("*a")
-    fh:close()
     return DataGov.parseIndexJson(body)
+end
+
+function DataGov.updateLocalIndex()
+    local ok, meta, err = IndexStore.updateRemoteIndex("datagov_index.json", DataGov.INDEX_URL)
+    if not ok then
+        return false, nil, err
+    end
+    DataGov.clearCache()
+    return true, meta, nil
 end
 
 -- 優先抓取線上最新輕量索引，若失敗或離線則優雅降級至外掛內建的本機備援索引
@@ -2187,9 +2197,13 @@ local function buildExploreFolderCards(items)
     local folders = {}
     for __, item in ipairs(items) do
         local date_part = (item.updated ~= "") and (" · " .. item.updated) or ""
-        local lic_part = (StringUtil.assertValidString(item.license) and item.license ~= "OGDL-TW-1.0")
-                and (" · " .. item.license)
-            or ""
+        local lic_part = ""
+        if StringUtil.assertValidString(item.license) and item.license ~= "OGDL-TW-1.0" then
+            lic_part = " · " .. item.license
+            if item.license:upper():find("NC", 1, true) then
+                lic_part = lic_part .. "（限非商業）"
+            end
+        end
         local summary = string.format("%s · %d 份 PDF%s%s", item.agency, item.count, date_part, lic_part)
         if item.summary ~= "" then
             summary = summary .. "\n" .. item.summary
@@ -2555,6 +2569,28 @@ function DataGov:browse(url)
         })
         if not books then
             return nil, err
+        end
+        local idx_num = tonumber(idx_id)
+        local idx_license = nil
+        local idx_items = DataGov.loadIndex()
+        if idx_num and type(idx_items) == "table" then
+            for __, it in ipairs(idx_items) do
+                if it.id == idx_num and StringUtil.assertValidString(it.license) then
+                    idx_license = it.license
+                    break
+                end
+            end
+        end
+        if idx_license and idx_license ~= "OGDL-TW-1.0" then
+            local lic_note = "授權代碼：" .. idx_license
+            if idx_license:upper():find("NC", 1, true) then
+                lic_note = lic_note .. "（僅供個人非商業閱讀使用）"
+            end
+            for __, b in ipairs(books) do
+                local base_desc = StringUtil.assertValidString(b.description) and (b.description .. "\n") or ""
+                b.description = base_desc .. lic_note
+                b.license = idx_license
+            end
         end
         local ds_title = (meta and meta.title) or ("資料集 " .. idx_id)
         local agency = (meta and meta.agency) or "政府資料開放平臺機關"

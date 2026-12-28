@@ -4,6 +4,7 @@ local Source = require("kaijuan.api.source")
 local Book = require("kaijuan.api.book")
 local DataGov = require("kaijuan.api.datagov")
 local Http = require("kaijuan.util.http")
+local IndexStore = require("kaijuan.util.index_store")
 local StringUtil = require("kaijuan.util.stringutil")
 local ZhUtil = require("kaijuan.util.zhutil")
 local Cache = require("kaijuan.util.cache")
@@ -12,6 +13,7 @@ local MojLaw = Source:extend {
     ID = "moj_law",
     NAME = "全國法規資料庫",
     CAN_BROWSE = true,
+    REQUIRES_NETWORK_FOR_SAVE = true,
 }
 
 MojLaw.LAW_ALL_BASE = "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode="
@@ -157,7 +159,18 @@ function MojLaw.loadCoreLaws()
     if core_cache then
         return core_cache, nil
     end
-    local body = readLocalFile("laws_core.json")
+    local manifest_src = nil
+    local __, msrc = IndexStore.loadBest({
+        builtin_path = localBaseDir() .. "/manifest.json",
+        cache_path = IndexStore.cachePath("moj_law/manifest.json"),
+    })
+    manifest_src = msrc
+    local body = IndexStore.loadBest({
+        builtin_path = localBaseDir() .. "/laws_core.json",
+        cache_path = IndexStore.cachePath("moj_law/laws_core.json"),
+        is_array = true,
+        allow_cache_when_array = (manifest_src == "cache"),
+    })
     if not body then
         local remote, err, status = Http.getBody(MojLaw.RAW_BASE .. "laws_core.json", { timeout = FETCH_TIMEOUT })
         if not remote or (status and status >= 400) then
@@ -177,7 +190,10 @@ function MojLaw.loadManifest()
     if manifest_cache then
         return manifest_cache, nil
     end
-    local body = readLocalFile("manifest.json")
+    local body = IndexStore.loadBest({
+        builtin_path = localBaseDir() .. "/manifest.json",
+        cache_path = IndexStore.cachePath("moj_law/manifest.json"),
+    })
     if not body then
         local remote, err, status = Http.getBody(MojLaw.RAW_BASE .. "manifest.json", { timeout = FETCH_TIMEOUT })
         if not remote or (status and status >= 400) then
@@ -191,6 +207,31 @@ function MojLaw.loadManifest()
     end
     manifest_cache = decoded
     return decoded, nil
+end
+
+function MojLaw.updateLocalIndex()
+    local ok_m, meta_m, err_m = IndexStore.updateRemoteIndex(
+        "moj_law/manifest.json",
+        MojLaw.RAW_BASE .. "manifest.json"
+    )
+    if not ok_m then
+        return false, nil, err_m
+    end
+    local ok_c, meta_c, err_c = IndexStore.updateRemoteIndex(
+        "moj_law/laws_core.json",
+        MojLaw.RAW_BASE .. "laws_core.json",
+        { is_array = true }
+    )
+    if not ok_c then
+        return false, nil, err_c
+    end
+    MojLaw.clearCache()
+    return true, {
+        count = meta_c.count,
+        generated_at = meta_m.generated_at,
+        schema_version = meta_m.schema_version,
+    },
+        nil
 end
 
 function MojLaw.loadOrderGroup(filename)

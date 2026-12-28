@@ -83,6 +83,31 @@ Wikisource.BROWSE_CATEGORIES = {
         title = "臺灣方志",
         summary = "臺灣通史、臺灣府志、淡水廳志、彰化縣志等歷史方志",
     },
+    {
+        key = "military_strategy",
+        title = "兵法謀略",
+        summary = "孫子兵法、三十六計、鬼谷子、六韜、三略、吳子等",
+    },
+    {
+        key = "notes_essays",
+        title = "筆記隨筆",
+        summary = "世說新語、夢溪筆談、浮生六記、菜根譚、幽夢影等",
+    },
+    {
+        key = "science_travel",
+        title = "科技與遊記",
+        summary = "天工開物、齊民要術、徐霞客遊記、水經注、茶經等",
+    },
+    {
+        key = "classical_opera",
+        title = "古典戲曲",
+        summary = "西廂記、牡丹亭、桃花扇、長生殿、竇娥冤、琵琶記",
+    },
+    {
+        key = "vernacular_lit",
+        title = "公版白話文學",
+        summary = "賴和、呂赫若、魯迅、徐志摩、郁達夫、朱自清等公版名篇",
+    },
 }
 
 Wikisource.CLASSICS = {
@@ -148,11 +173,70 @@ Wikisource.TAIWAN_GAZETTEERS = {
     { title = "噶瑪蘭廳志", authors = "陳淑均 纂", description = "詳記清代宜蘭（噶瑪蘭）開墾、地理與族群史料。" },
 }
 
+Wikisource.MILITARY_STRATEGY = {
+    { title = "孫子兵法", authors = "孫武", description = "中國現存最早之古代兵學經典，論述謀攻、形勢與用間之道。" },
+    { title = "三十六計", authors = "佚名", description = "彙整歷代戰例而成之兵法謀略集，共六套三十六計。" },
+    { title = "鬼谷子", authors = "鬼谷子", description = "戰國縱橫家代表典籍，闡述揣摩、遊說與權變之術。" },
+    { title = "六韜", authors = "託名呂尚", description = "先秦兵書，分文、武、龍、虎、豹、犬六韜。" },
+    { title = "三略", authors = "託名黃石公", description = "武經七書之一，融合道家柔弱勝剛強與治軍謀略。" },
+    { title = "吳子", authors = "吳起", description = "戰國兵家名著，重視政治修明、治軍紀律與將帥修養。" },
+    { title = "百戰奇略", authors = "劉基 等", description = "明代兵學總集，分類論述百種作戰原則與歷史戰例。" },
+}
+
+Wikisource.NOTES_ESSAYS = {
+    { title = "世說新語", authors = "劉義慶", description = "南朝志人小說集，生動記錄魏晉名士的言行風采。" },
+    { title = "夢溪筆談", authors = "沈括", description = "北宋科學與人文筆記巨著，涵蓋天文、物理、醫藥與典章。" },
+    { title = "浮生六記", authors = "沈復", description = "清代自傳體散文名著，記述作者與芸娘的日常情趣。" },
+    { title = "菜根譚", authors = "洪應明", description = "明代格言隨筆集，融匯儒釋道修身處世智慧。" },
+    { title = "幽夢影", authors = "張潮", description = "清代小品文集，以詩意警句談論生活美學與性情。" },
+    { title = "圍爐夜話", authors = "王永彬", description = "清代修身勸善隨筆集，與《菜根譚》並稱。" },
+    { title = "陶庵夢憶", authors = "張岱", description = "明末清初散文名著，追憶晚明江南風物與人生繁華。" },
+    { title = "閱微草堂筆記", authors = "紀昀", description = "清代文言志怪筆記集，議論精闢、文風簡練。" },
+}
+
+Wikisource.SCIENCE_TRAVEL = {
+    { title = "天工開物", authors = "宋應星", description = "明代農業與手工業百科全書，記錄古代工藝技術。" },
+    { title = "齊民要術", authors = "賈思勰", description = "北魏農學巨著，現存最早完整系統的古代農書。" },
+    { title = "徐霞客遊記", authors = "徐宏祖", description = "明代地理探險遊記，詳實紀錄中國山川地貌與溶洞。" },
+    { title = "水經注", authors = "酈道元", description = "北魏歷史地理名著，兼具科學考據與寫景文學價值。" },
+    { title = "茶經", authors = "陸羽", description = "世界現存最早之茶學專著，詳述製茶、煮茶與品飲。" },
+    { title = "隨園食單", authors = "袁枚", description = "清代美食與烹飪名著，詳載食材挑選與火候心法。" },
+    { title = "考工記", authors = "佚名", description = "先秦手工業與設計規範典籍，記載車輿器物營造制度。" },
+}
+
+Wikisource.CLASSICAL_OPERA = {
+    { title = "西廂記", authors = "王實甫", description = "元代雜劇巔峰之作，描寫張生與崔鶯鶯的愛情故事。" },
+    { title = "牡丹亭", authors = "湯顯祖", description = "明代傳奇代表作，以杜麗娘與柳夢梅展現「至情」主題。" },
+    { title = "桃花扇", authors = "孔尚任", description = "清代歷史傳奇，藉侯方域與李香君悲歡寫南明興亡。" },
+    { title = "長生殿", authors = "洪昇", description = "清代傳奇名作，鋪陳唐明皇與楊貴妃的愛情與安史之亂。" },
+    { title = "竇娥冤", authors = "關漢卿", description = "元雜劇悲劇代表作，揭露古代司法冤抑與民間反抗。" },
+    { title = "琵琶記", authors = "高明", description = "元末明初南戲名著，刻畫蔡伯喈與趙五娘的悲歡離合。" },
+}
+
+Wikisource.VERNACULAR_LIT = {
+    { title = "一桿「稱仔」", authors = "賴和", description = "臺灣新文學經典小說，控訴日治時期殖民統治與不公。" },
+    { title = "惹事", authors = "賴和", description = "賴和代表短篇小說，描寫地方知識份子與弱勢處境。" },
+    { title = "牛車", authors = "呂赫若", description = "臺灣日治時期寫實主義代表作，刻畫農村底層命運。" },
+    { title = "阿Q正傳", authors = "魯迅", description = "中國現代文學經典中篇小說，剖析國民性與時代困境。" },
+    { title = "狂人日記", authors = "魯迅", description = "中國現代第一篇白話短篇小說，收錄於《吶喊》。" },
+    { title = "吶喊", authors = "魯迅", description = "魯迅首部短篇小說集，收錄多篇五四時期代表作。" },
+    { title = "再別康橋", authors = "徐志摩", description = "現代新詩名篇，以輕盈節奏抒寫離愁與眷戀。" },
+    { title = "沉淪", authors = "郁達夫", description = "五四時期自敘傳體小說，刻畫留學生的孤獨與壓抑。" },
+    { title = "故都的秋", authors = "郁達夫", description = "現代散文名篇，細膩描繪北平秋色的清靜與悲涼。" },
+    { title = "背影", authors = "朱自清", description = "華文散文經典，透過車站背影刻畫深沉父愛。" },
+    { title = "荷塘月色", authors = "朱自清", description = "現代抒情散文名篇，描寫清幽靜謐的夏夜荷塘。" },
+}
+
 Wikisource.CURATED_LISTS = {
     classics = Wikisource.CLASSICS,
     confucian_daoist = Wikisource.CONFUCIAN_DAOIST,
     tcm_classics = Wikisource.TCM_CLASSICS,
     taiwan_gazetteers = Wikisource.TAIWAN_GAZETTEERS,
+    military_strategy = Wikisource.MILITARY_STRATEGY,
+    notes_essays = Wikisource.NOTES_ESSAYS,
+    science_travel = Wikisource.SCIENCE_TRAVEL,
+    classical_opera = Wikisource.CLASSICAL_OPERA,
+    vernacular_lit = Wikisource.VERNACULAR_LIT,
 }
 
 local function preferredFormat()
