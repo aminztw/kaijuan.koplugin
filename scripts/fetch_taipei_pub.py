@@ -258,14 +258,16 @@ def classify_candidate(title: str, org_text: str) -> Optional[str]:
 
 
 def extract_disambiguator(entry: Dict) -> str:
-    """Extract an issue number or date qualifier for same-title periodicals."""
+    """Extract an issue number or true publication date for same-title periodicals."""
     pdfs = entry.get("_pdfs") or []
     probe_texts = []
-    if pdfs:
-        first = pdfs[0]
-        probe_texts.append(str(first.get("_file_name") or ""))
-        probe_texts.append(str(first.get("label") or ""))
-    probe_texts.append(str(entry.get("_raw_summary") or ""))
+    for p in pdfs[:5]:
+        probe_texts.append(str(p.get("_file_name") or ""))
+        probe_texts.append(str(p.get("label") or ""))
+    # Only probe summary if it isn't the generic "自第130期起改名..." boilerplate
+    raw_summary = str(entry.get("_raw_summary") or "")
+    if raw_summary and "自第130期起" not in raw_summary:
+        probe_texts.append(raw_summary)
 
     for text in probe_texts:
         if not text:
@@ -273,13 +275,16 @@ def extract_disambiguator(entry: Dict) -> str:
         m = re.search(r"(第\s*\d+\s*期)", text)
         if m:
             return re.sub(r"\s+", "", m.group(1))
+        m = re.search(r"(\d{2,4}\s*期)", text)
+        if m:
+            return "第" + re.sub(r"\s+", "", m.group(1))
         m = re.search(r"\b(No\.?\s*\d+)\b", text, re.IGNORECASE)
         if m:
             return re.sub(r"\s+", "", m.group(1))
         m = re.search(r"(1\d{2}\s*年\s*\d{1,2}\s*月)", text)
         if m:
             return re.sub(r"\s+", "", m.group(1))
-        m = re.search(r"((?:19|20)\d{2})[-_年]?((?:0[1-9]|1[0-2]))(?:\D|$)", text)
+        m = re.search(r"((?:19|20)\d{2})[-_年]((?:0[1-9]|1[0-2]))(?:\D|$)", text)
         if m:
             return f"{m.group(1)}-{m.group(2)}"
 
@@ -318,9 +323,15 @@ def normalize_date(raw: object) -> str:
     m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
     if m:
         return m.group(1)
+    m = re.match(r"^(\d{4})[-/](\d{1,2})$", s)
+    if m:
+        return f"{m.group(1)}-{int(m.group(2)):02d}"
     m = re.match(r"^(\d{4})(\d{2})(\d{2})", s)
     if m:
         return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    m = re.match(r"^(\d{4})(\d{2})$", s)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}"
     return ""
 
 
@@ -584,7 +595,7 @@ def main() -> int:
                 detailed_raw.append(res)
     print(f"Details fetched with valid open-license PDFs: {len(detailed_raw)}", flush=True)
 
-    # Disambiguate same-title periodicals (e.g. 臺北畫刊, 臺北星空, 動物園雜誌)
+    # Disambiguate same-title periodicals (e.g. 臺北畫刊, 臺北星空, 動物園雜誌, 捷運技術)
     title_freq: Dict[str, int] = {}
     for e in detailed_raw:
         norm = normalize_title_for_dedup(e["t"])
@@ -597,6 +608,20 @@ def main() -> int:
             new_title = apply_title_disambiguator(e["t"], qual, 60)
             if new_title != e["t"]:
                 e["t"] = new_title
+                disambiguated_count += 1
+
+    # Second pass: if any titles STILL collide (e.g. same month or missing issue #),
+    # append publication_date (YYYY-MM) or distinct short summary/volume hint.
+    after_freq: Dict[str, int] = {}
+    for e in detailed_raw:
+        norm = normalize_title_for_dedup(e["t"])
+        after_freq[norm] = after_freq.get(norm, 0) + 1
+    for e in detailed_raw:
+        norm = normalize_title_for_dedup(e["t"])
+        if after_freq.get(norm, 0) > 1:
+            pub_ym = str(e.get("u") or "")[:7]
+            if pub_ym and pub_ym not in e["t"]:
+                e["t"] = apply_title_disambiguator(e["t"], pub_ym, 60)
                 disambiguated_count += 1
     print(f"Disambiguated {disambiguated_count} same-title periodical entries.", flush=True)
 
