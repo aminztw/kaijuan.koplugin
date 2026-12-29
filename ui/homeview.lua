@@ -278,6 +278,7 @@ local function buildHomeViewClass(deps)
                 local DataGov = require("kaijuan.api.datagov")
                 local MojLaw = require("kaijuan.api.moj_law")
                 local Moex = require("kaijuan.api.moex")
+                local OpenMuseum = require("kaijuan.api.openmuseum")
                 local Cbeta = require("kaijuan.api.cbeta")
                 local lines = {}
                 local ok_cnt = 0
@@ -286,6 +287,7 @@ local function buildHomeViewClass(deps)
                     { name = "臺北市出版品書庫", fn = DataGov.updateTaipeiPubIndex },
                     { name = "全國法規資料庫", fn = MojLaw.updateLocalIndex },
                     { name = "考選部歷屆試題", fn = Moex.updateLocalIndex },
+                    { name = "開放博物館", fn = OpenMuseum.updateLocalIndex },
                     { name = "CBETA 佛典", fn = Cbeta.updateLocalIndex },
                 }) do
                     local ok, meta, err = job.fn()

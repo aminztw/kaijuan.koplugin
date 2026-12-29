@@ -1,0 +1,48 @@
+name: Update Open Museum Index
+
+on:
+  schedule:
+    # Weekly Sunday UTC 19:00 (Monday 03:00 Asia/Taipei)
+    - cron: '0 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Optional max exhibitions to inspect (0 = all)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  update-openmuseum:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch Open Museum index
+        run: |
+          if [ -n "${{ github.event.inputs.limit }}" ] && [ "${{ github.event.inputs.limit }}" != "0" ]; then
+            python3 scripts/fetch_openmuseum.py --limit "${{ github.event.inputs.limit }}" --workers 4 --delay 0.1
+          else
+            python3 scripts/fetch_openmuseum.py --workers 4 --delay 0.1
+          fi
+
+      - name: Commit and push if changed
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/openmuseum_index.json
+          if git diff --staged --quiet; then
+            echo "No changes in data/openmuseum_index.json, skipping commit."
+          else
+            git commit -m "chore(data): update Open Museum index"
+            git push
+          fi

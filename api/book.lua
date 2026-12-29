@@ -10,6 +10,7 @@ Book.SOURCE_FOLDERS = {
     datagov = "臺灣政府書庫",
     moj_law = "全國法規資料庫",
     moex = "考選部歷屆試題",
+    openmuseum = "開放博物館",
     cbeta = "CBETA佛典",
     epubtw = "寶島書庫",
     wikisource = "維基文庫",
