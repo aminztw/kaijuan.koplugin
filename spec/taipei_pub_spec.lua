@@ -3,7 +3,7 @@ local helper = require("spec.helper")
 local SAMPLE_MANIFEST_V1 = [[
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T10:00:00Z",
+  "generated_at": "2099-01-01T00:00:00Z",
   "source": "data.taipei",
   "license": "OGDL-TW-1.0",
   "pdf_base": "https://data.taipei/api/dataset/",
@@ -20,7 +20,7 @@ local SAMPLE_MANIFEST_V1 = [[
 local SAMPLE_MANIFEST_V2 = [[
 {
   "schema_version": 1,
-  "generated_at": "2026-12-30T10:00:00Z",
+  "generated_at": "2099-01-02T00:00:00Z",
   "source": "data.taipei",
   "license": "OGDL-TW-1.0",
   "pdf_base": "https://data.taipei/api/dataset/",
