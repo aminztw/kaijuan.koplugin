@@ -131,4 +131,52 @@ describe("IndexStore & Book Source Folders", function()
         -- HTTP 404 友好提示包含更新本地索引建議
         assert.matches("更新本地索引", Format.friendlyError("HTTP 404"))
     end)
+
+    it("loads versioned split JSON with u-hash validation, caching, and invalidation", function()
+        local Cache = require("kaijuan.util.cache")
+        local mem = Cache.new(60, 4)
+        local fetches = 0
+        Http.setHandler(function(url)
+            fetches = fetches + 1
+            if fetches == 1 then
+                return '{"u":"hash0001","items":[1,2]}', nil, 200, url
+            end
+            return '{"u":"hash0002","items":[1,2,3]}', nil, 200, url
+        end)
+
+        local opts1 = {
+            mem_cache = mem,
+            mem_key = "split_a",
+            cache_rel = "splits/a.json",
+            url = "https://example.org/splits/a.json",
+            expected_u = "hash0001",
+        }
+        -- 1. 首次未快取 -> 遠端下載並寫入本機快取
+        assert.is_nil(IndexStore.readVersionedLocal(opts1))
+        local doc1, err1 = IndexStore.loadVersionedJson(opts1)
+        assert.is_nil(err1)
+        assert.equals(1, fetches)
+        assert.equals(2, #doc1.items)
+
+        -- 2. 清除記憶體快取後仍可由磁碟快取離線讀取（u 相符）
+        mem:clear()
+        local doc1_disk, err1_disk = IndexStore.loadVersionedJson(opts1)
+        assert.is_nil(err1_disk)
+        assert.equals(1, fetches)
+        assert.equals("hash0001", doc1_disk.u)
+
+        -- 3. expected_u 變更 -> 視為過期並重新抓取更新
+        local opts2 = {
+            mem_cache = mem,
+            mem_key = "split_a",
+            cache_rel = "splits/a.json",
+            url = "https://example.org/splits/a.json",
+            expected_u = "hash0002",
+        }
+        assert.is_nil(IndexStore.readVersionedLocal(opts2))
+        local doc2, err2 = IndexStore.loadVersionedJson(opts2)
+        assert.is_nil(err2)
+        assert.equals(2, fetches)
+        assert.equals(3, #doc2.items)
+    end)
 end)

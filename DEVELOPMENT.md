@@ -54,6 +54,7 @@ kaijuan.koplugin/
 │   ├── sources.lua          # 書源註冊表（內建 7 書源，臺灣政府書庫置頂＋動態 OPDS 書庫）
 │   ├── book.lua             # 書籍資料、檔案大小解析、安全路徑與已下載偵測
 │   ├── datagov.lua          # 臺灣政府書庫（data.gov.tw、文資拆檔、純 CSS 書封 HTML 產生與探索索引搜尋）
+│   ├── taipei_pub.lua       # 臺北市出版品書庫（data.taipei 遠端按需分檔、u 值快取與多冊明細）
 │   ├── moj_law.lua          # 全國法規資料庫（現行法規六法體系分類、io.lines 串流解析防 OOM）
 │   ├── moex.lua             # 考選部歷屆試題（分檔 JSON、u 值快取比對、共同科目置頂與多附件 PDF）
 │   ├── cbeta.lua            # CBETA 中華電子佛典（DILA-edu/CBETA-txt、免 API Key、逐行串流排版）
@@ -96,7 +97,7 @@ kaijuan.koplugin/
 │   ├── cache.lua            # 具 TTL 與筆數上限的記憶體快取
 │   ├── filecheck.lua        # 檔頭／截斷驗證與 df -Pk 磁碟剩餘空間檢查
 │   ├── http.lua             # curl（暫存 config 檔＋PID 清理）與 KOReader HTTP 退回
-│   ├── index_store.lua      # 本地索引熱更新（三重防呆：原子驗證寫入、版本＋時間比對、損毀退回）
+│   ├── index_store.lua      # 本地索引熱更新與通用 u 值分檔快取（loadBest / loadVersionedJson）
 │   ├── opdsfeed.lua         # OPDS Atom XML 與 OpenSearch 範本解析
 │   ├── stringutil.lua       # UTF-8 處理、URL 編碼與 HTML 標籤清理
 │   ├── updater.lua          # GitHub Releases plugin-manifest.json 版本檢查

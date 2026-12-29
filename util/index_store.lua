@@ -14,6 +14,27 @@ local function stripBom(body)
     return (body:gsub("^\239\187\191", ""))
 end
 
+IndexStore.stripBom = stripBom
+
+function IndexStore.resolvePluginPath(relpath)
+    local root = nil
+    local ok, Loader = pcall(require, "kaijuan_loader")
+    if ok and type(Loader) == "table" and type(Loader.getRoot) == "function" then
+        local r = Loader.getRoot()
+        if type(r) == "string" and r ~= "" then
+            root = r
+        end
+    end
+    if not root then
+        local src = debug.getinfo(1, "S").source
+        if type(src) == "string" and src:sub(1, 1) == "@" then
+            root = src:sub(2):match("^(.*)[/\\]util[/\\][^/\\]+$")
+        end
+    end
+    local clean_rel = tostring(relpath or ""):gsub("^/+", "")
+    return (root or ".") .. "/" .. clean_rel
+end
+
 local function shellQuote(str)
     return "'" .. tostring(str):gsub("'", "'\\''") .. "'"
 end
@@ -75,6 +96,8 @@ local function readFile(path)
     fh:close()
     return body
 end
+
+IndexStore.readFile = readFile
 
 -- 解析索引 JSON 並提取驗證後之 metadata
 function IndexStore.validateJson(body, opts)
@@ -255,6 +278,98 @@ function IndexStore.writeCachedText(rel_name, body)
         return false, "無法更新快取檔：" .. tostring(mv_err)
     end
     return true, nil
+end
+
+local function defaultParseJson(body)
+    local ok, decoded = pcall(JSON.decode, stripBom(body))
+    if not ok or type(decoded) ~= "table" then
+        return nil, "無法解析索引 JSON"
+    end
+    return decoded, nil
+end
+
+local function hashMatches(parsed, expected_u)
+    if not StringUtil.assertValidString(expected_u) then
+        return true
+    end
+    return type(parsed) == "table" and parsed.u == expected_u
+end
+
+-- 從本機快取（優先）或隨附路徑讀取分檔 JSON，若有指定 expected_u 則嚴格比對雜湊一致才回傳
+function IndexStore.readVersionedLocal(opts)
+    opts = opts or {}
+    local parse = opts.parse or defaultParseJson
+    local expected_u = opts.expected_u
+
+    if StringUtil.assertValidString(opts.cache_rel) then
+        local cache_body = IndexStore.readCachedText(opts.cache_rel)
+        if cache_body then
+            local parsed = parse(cache_body)
+            if parsed and hashMatches(parsed, expected_u) then
+                return parsed
+            end
+        end
+    end
+
+    if StringUtil.assertValidString(opts.builtin_path) then
+        local builtin_body = readFile(opts.builtin_path)
+        if builtin_body then
+            local parsed = parse(builtin_body)
+            if parsed and hashMatches(parsed, expected_u) then
+                return parsed
+            end
+        end
+    end
+
+    return nil
+end
+
+-- 通用遠端分檔按需載入：記憶體快取 → 本機/快取（比對 u 雜湊）→ 遠端下載並原子寫入本機快取
+function IndexStore.loadVersionedJson(opts)
+    opts = opts or {}
+    local parse = opts.parse or defaultParseJson
+    local expected_u = opts.expected_u
+    local mem_cache = opts.mem_cache
+    local mem_key = opts.mem_key
+
+    if mem_cache and mem_key ~= nil then
+        local mem = mem_cache:get(mem_key)
+        if mem and hashMatches(mem, expected_u) then
+            return mem, nil
+        end
+    end
+
+    local local_doc = IndexStore.readVersionedLocal(opts)
+    if local_doc then
+        if mem_cache and mem_key ~= nil then
+            mem_cache:set(mem_key, local_doc)
+        end
+        return local_doc, nil
+    end
+
+    if not StringUtil.assertValidString(opts.url) then
+        return nil, opts.missing_error or "無法載入索引分檔"
+    end
+
+    local body, http_err, status = Http.getBody(opts.url, { timeout = opts.timeout or 25 })
+    if not body or (status and status >= 400) then
+        local prefix = opts.error_prefix or "無法下載索引分檔"
+        return nil, http_err or string.format("%s（HTTP %s）", prefix, tostring(status))
+    end
+
+    local parsed, parse_err = parse(body)
+    if not parsed then
+        return nil, parse_err or "無法解析索引 JSON"
+    end
+
+    if opts.write_cache ~= false and StringUtil.assertValidString(opts.cache_rel) then
+        IndexStore.writeCachedText(opts.cache_rel, body)
+    end
+    if mem_cache and mem_key ~= nil then
+        mem_cache:set(mem_key, parsed)
+    end
+    collectgarbage("step")
+    return parsed, nil
 end
 
 return IndexStore

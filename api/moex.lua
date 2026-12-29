@@ -49,39 +49,8 @@ local DETAIL_CACHE_TTL = 600
 local index_cache = nil
 local detail_mem_cache = Cache.new(DETAIL_CACHE_TTL, 4)
 
-local function stripBom(body)
-    if type(body) ~= "string" then
-        return ""
-    end
-    return (body:gsub("^\239\187\191", ""))
-end
-
 local function localBaseDir()
-    local root = nil
-    local ok, Loader = pcall(require, "kaijuan_loader")
-    if ok and type(Loader) == "table" and type(Loader.getRoot) == "function" then
-        local r = Loader.getRoot()
-        if type(r) == "string" and r ~= "" then
-            root = r
-        end
-    end
-    if not root then
-        local src = debug.getinfo(1, "S").source
-        if type(src) == "string" and src:sub(1, 1) == "@" then
-            root = src:sub(2):match("^(.*)[/\\]api[/\\][^/\\]+$")
-        end
-    end
-    return (root or ".") .. "/" .. Moex.LOCAL_DIR_RELPATH
-end
-
-local function readLocalFile(filename)
-    local fh = io.open(localBaseDir() .. "/" .. filename, "rb")
-    if not fh then
-        return nil
-    end
-    local body = fh:read("*a")
-    fh:close()
-    return body
+    return IndexStore.resolvePluginPath(Moex.LOCAL_DIR_RELPATH)
 end
 
 function Moex.clearCache()
@@ -160,7 +129,7 @@ function Moex.loadIndex()
         end
         body = remote
     end
-    local ok, decoded = pcall(JSON.decode, stripBom(body))
+    local ok, decoded = pcall(JSON.decode, IndexStore.stripBom(body))
     if not ok or type(decoded) ~= "table" or type(decoded.exams) ~= "table" then
         return nil, "無法解析考選部總目錄 JSON"
     end
@@ -190,21 +159,31 @@ local function findExamEntry(idx_data, filename)
     return nil
 end
 
+local function detailLoadOpts(exam_entry)
+    return {
+        mem_cache = detail_mem_cache,
+        mem_key = exam_entry.f,
+        cache_rel = "moex/" .. exam_entry.f,
+        builtin_path = localBaseDir() .. "/" .. exam_entry.f,
+        url = Moex.RAW_BASE .. exam_entry.f,
+        expected_u = exam_entry.u,
+        timeout = FETCH_TIMEOUT,
+        error_prefix = "無法下載考試明細",
+        parse = function(body)
+            local ok, decoded = pcall(JSON.decode, IndexStore.stripBom(body))
+            if not ok or type(decoded) ~= "table" then
+                return nil, "無法解析考選部考試明細 JSON"
+            end
+            return decoded, nil
+        end,
+    }
+end
+
 local function readMatchingLocalDetail(exam_entry)
     if not (exam_entry and isValidDetailFilename(exam_entry.f)) then
         return nil
     end
-    local expected_u = exam_entry.u
-    local rel = "moex/" .. exam_entry.f
-    for __, raw in ipairs({ IndexStore.readCachedText(rel), readLocalFile(exam_entry.f) }) do
-        if raw then
-            local ok, decoded = pcall(JSON.decode, stripBom(raw))
-            if ok and type(decoded) == "table" and (not expected_u or decoded.u == expected_u) then
-                return decoded
-            end
-        end
-    end
-    return nil
+    return IndexStore.readVersionedLocal(detailLoadOpts(exam_entry))
 end
 
 -- 按需載入並比對 u 值：一致則直接離線讀取，缺失或不一致則連網下載並原子覆蓋本地快取
@@ -212,31 +191,7 @@ function Moex.loadExamDetail(exam_entry)
     if type(exam_entry) ~= "table" or not isValidDetailFilename(exam_entry.f) then
         return nil, "無效的考選部明細檔名"
     end
-
-    local mem = detail_mem_cache:get(exam_entry.f)
-    if mem and (not exam_entry.u or mem.u == exam_entry.u) then
-        return mem, nil
-    end
-
-    local local_doc = readMatchingLocalDetail(exam_entry)
-    if local_doc then
-        detail_mem_cache:set(exam_entry.f, local_doc)
-        return local_doc, nil
-    end
-
-    local url = Moex.RAW_BASE .. exam_entry.f
-    local remote, err, status = Http.getBody(url, { timeout = FETCH_TIMEOUT })
-    if not remote or (status and status >= 400) then
-        return nil, err or string.format("無法下載考試明細（HTTP %s）", tostring(status))
-    end
-    local ok, decoded = pcall(JSON.decode, stripBom(remote))
-    if not ok or type(decoded) ~= "table" then
-        return nil, "無法解析考選部考試明細 JSON"
-    end
-    IndexStore.writeCachedText("moex/" .. exam_entry.f, remote)
-    detail_mem_cache:set(exam_entry.f, decoded)
-    collectgarbage("step")
-    return decoded, nil
+    return IndexStore.loadVersionedJson(detailLoadOpts(exam_entry))
 end
 
 local function makeSubjectBook(exam_entry, group_name, subj, pdf_base)

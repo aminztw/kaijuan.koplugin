@@ -301,6 +301,30 @@ describe("Taipei Open Data split publications (data.taipei)", function()
         assert.is_true(#books_simp >= 1)
         assert.equals("tp_wx237", books_simp[1].id)
         assert.is_table(folders_simp)
+        -- 已快取分類卡片不應附帶「尚未快取」提示
+        local wx_folder = nil
+        for __, fld in ipairs(folders_simp) do
+            if fld.url == "datagov:taipei_pub:taipei_wenxian" then
+                wx_folder = fld
+                break
+            end
+        end
+        assert.is_not_nil(wx_folder)
+        assert.is_nil(wx_folder.summary:find("尚未快取", 1, true))
+
+        -- 尚未快取之分類（科普自然）搜尋命中 manifest 卡片時，摘要應顯示「尚未快取」提示
+        local __, err_sci, __, folders_sci = DataGov:search("科普自然", 1)
+        assert.is_nil(err_sci)
+        assert.equals(0, net_calls)
+        local sci_folder = nil
+        for __, fld in ipairs(folders_sci or {}) do
+            if fld.url == "datagov:taipei_pub:taipei_science" then
+                sci_folder = fld
+                break
+            end
+        end
+        assert.is_not_nil(sci_folder)
+        assert.matches("尚未快取", sci_folder.summary)
 
         local books_228, err2 = DataGov:search("二二八人物志", 1)
         assert.is_nil(err2)
