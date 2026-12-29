@@ -480,4 +480,112 @@ describe("Taipei Open Data split publications (data.taipei)", function()
         assert.is_true(ok)
         assert.equals(4, meta.count)
     end)
+
+    it("folds large real Taipei categories into series subgroups and provides era quick-filter chips", function()
+        local manifest = assert(DataGov.loadLocalTaipeiPubManifest())
+        local counts_by_id = {}
+        for __, c in ipairs(manifest.categories) do
+            counts_by_id[c.id] = c.n
+        end
+
+        for __, cat_id in ipairs({ "taipei_city", "taipei_science", "taipei_culture" }) do
+            local view, err = DataGov:browse("datagov:taipei_pub:" .. cat_id)
+            assert.is_nil(err)
+            assert.equals(0, #view.books)
+            assert.is_true(#view.folders >= 4 and #view.folders <= 9)
+
+            local sum = 0
+            local has_all = false
+            for __, fld in ipairs(view.folders) do
+                if fld.url == "datagov:taipei_pub:sub:" .. cat_id .. ":all" then
+                    has_all = true
+                else
+                    local sub_view, sub_err = DataGov:browse(fld.url)
+                    assert.is_nil(sub_err)
+                    sum = sum + #sub_view.books + #sub_view.folders
+                end
+            end
+            assert.is_true(has_all)
+            assert.equals(counts_by_id[cat_id], sum)
+        end
+
+        local function collectTitles(view)
+            local titles = {}
+            for __, b in ipairs(view.books or {}) do
+                table.insert(titles, b.display_title or b.title or "")
+            end
+            for __, f in ipairs(view.folders or {}) do
+                table.insert(titles, f.title or "")
+            end
+            return titles
+        end
+        local function hasTitleMatch(titles, needle)
+            for __, t in ipairs(titles) do
+                if t:find(needle, 1, true) then
+                    return true
+                end
+            end
+            return false
+        end
+
+        -- 客家文化出版品須包含《後生文學獎》（客委會 34 筆完整聚在一起）
+        local hakka = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_culture:hakka"))
+        local hakka_titles = collectTitles(hakka)
+        assert.is_true(#hakka_titles >= 30)
+        assert.is_true(hasTitleMatch(hakka_titles, "後生文學獎"))
+
+        -- 文獻館與地方史須包含《續修臺北市志》、《植物園遺址》與《大安區志》
+        local wx_guan = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_culture:wenxian_guan"))
+        local wx_guan_titles = collectTitles(wx_guan)
+        assert.is_true(hasTitleMatch(wx_guan_titles, "續修臺北市志"))
+        assert.is_true(hasTitleMatch(wx_guan_titles, "植物園遺址"))
+        assert.is_true(hasTitleMatch(wx_guan_titles, "大安區志"))
+
+        -- 文學／藝術／音樂三大子群皆非空
+        for __, sub_id in ipairs({ "tfam", "tco_music", "lit_culture" }) do
+            local sub_view = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_culture:" .. sub_id))
+            assert.is_true((#sub_view.books + #sub_view.folders) > 0)
+        end
+
+        -- 城市生活：體育與產經勞動非空，且兜底桶大幅瘦身
+        local sports = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_city:sports"))
+        assert.is_true(hasTitleMatch(collectTitles(sports), "臺北體育"))
+        local econ_labor = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_city:econ_labor"))
+        assert.is_true((#econ_labor.books + #econ_labor.folders) > 0)
+        local city_books = assert(DataGov:browse("datagov:taipei_pub:sub:taipei_city:city_books"))
+        assert.is_true((#city_books.books + #city_books.folders) < 80)
+
+        -- 已排除的統計表、行政公文與外文年報不應出現在各分類清單中
+        for __, cat_id in ipairs({ "taipei_wenxian", "taipei_culture", "taipei_science", "taipei_city" }) do
+            local all_url = (cat_id == "taipei_wenxian") and ("datagov:taipei_pub:" .. cat_id)
+                or ("datagov:taipei_pub:sub:" .. cat_id .. ":all")
+            local all_view = assert(DataGov:browse(all_url))
+            local all_titles = collectTitles(all_view)
+            assert.is_false(hasTitleMatch(all_titles, "犯罪統計"))
+            assert.is_false(hasTitleMatch(all_titles, "申請案件處理時限表"))
+            assert.is_false(hasTitleMatch(all_titles, "Annual Report"))
+        end
+
+        -- 城市生活 -> 《臺北畫刊》歷期 + 年代快篩
+        local huakan, h_err = DataGov:browse("datagov:taipei_pub:sub:taipei_city:huakan")
+        assert.is_nil(h_err)
+        assert.is_true((#huakan.books + #huakan.folders) >= 100)
+        assert.is_table(huakan.filter_chips)
+        assert.equals("全部", huakan.filter_chips[1].label)
+        assert.is_false(DataGov:needsOnline("datagov:taipei_pub:sub:taipei_city:huakan"))
+        assert.is_false(DataGov:needsOnline(huakan.filter_chips[2].url))
+        local huakan_era = assert(DataGov:browse(huakan.filter_chips[2].url))
+        assert.equals(huakan.filter_chips[2].count, #huakan_era.books + #huakan_era.folders)
+
+        -- 《臺北文獻》維持直接顯示最新期數 + 年代快篩
+        local wx, wx_err = DataGov:browse("datagov:taipei_pub:taipei_wenxian")
+        assert.is_nil(wx_err)
+        assert.is_true(#wx.books >= 80)
+        assert.is_table(wx.filter_chips)
+        assert.equals("全部", wx.filter_chips[1].label)
+        assert.is_false(DataGov:needsOnline("datagov:taipei_pub:era:taipei_wenxian:y2024p"))
+        local wx_recent = assert(DataGov:browse("datagov:taipei_pub:era:taipei_wenxian:y2024p"))
+        assert.is_true((#wx_recent.books + #wx_recent.folders) > 0)
+        assert.is_true((#wx_recent.books + #wx_recent.folders) < (#wx.books + #wx.folders))
+    end)
 end)

@@ -526,4 +526,36 @@ describe("Http KOReader fallback (Kobo)", function()
         assert.equals(dl_dest, dl_ok)
         assert.equals(new_pdf, readFile(dl_dest))
     end)
+
+    it("sets TLS options on HTTPS LuaSec requests and catches unexpected request exceptions", function()
+        local seen_req = nil
+        package.preload["ssl.https"] = function()
+            return {
+                request = function(req)
+                    seen_req = req
+                    req.sink("ok")
+                    req.sink(nil)
+                    return 1, 200, {}
+                end,
+            }
+        end
+        package.loaded["ssl.https"] = nil
+        local body, err = Http.getBody("https://example.org/tls-check")
+        assert.is_nil(err)
+        assert.equals("ok", body)
+        assert.equals("any", seen_req.protocol)
+        assert.equals("all", seen_req.options)
+
+        package.preload["ssl.https"] = function()
+            return {
+                request = function()
+                    error("unexpected ssl crash")
+                end,
+            }
+        end
+        package.loaded["ssl.https"] = nil
+        local bad_body, bad_err = Http.getBody("https://example.org/tls-crash")
+        assert.is_nil(bad_body)
+        assert.matches("unexpected ssl crash", bad_err)
+    end)
 end)

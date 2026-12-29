@@ -71,6 +71,27 @@ EXCLUDE_KEYWORDS = (
     "韓文版",
     "discover taipei",
     "taipei yearbook",
+    "犯罪統計",
+    "統計摘要",
+    "地政統計",
+    "教育統計",
+    "區務統計",
+    "statistical abstract",
+    "annual report",
+    "biennial",
+    "international monograph",
+    "post pandemic industrial",
+    "a playground for animals",
+    "の変遷",
+    "confucius, the sage adaptable",
+    "時限表",
+    "研考工作手冊",
+    "法令彙編",
+    "行政法令",
+    "員工自行研究報告",
+    "委託專業服務",
+    "宣導簡報",
+    "會務管理手冊",
 )
 
 EXCLUDE_TITLE_RE = re.compile(r"^《\s*TAIPEI\s*》", re.IGNORECASE)
@@ -134,6 +155,7 @@ CULTURE_TITLE_KEYWORDS = (
     "音樂",
     "臺北市志",
     "臺北志",
+    "區志",
 )
 
 
@@ -223,6 +245,11 @@ def classify_candidate(title: str, org_text: str) -> Optional[str]:
         return None
     if any(ex in lower_title for ex in EXCLUDE_KEYWORDS):
         return None
+    if (
+        any(ag in org_text for ag in ("文獻館", "二二八"))
+        or any(kw in title for kw in ("臺北市志", "臺北志", "區志"))
+    ):
+        return "taipei_culture"
     if any(ag in org_text for ag in SCIENCE_AGENCY_KEYWORDS) or any(kw in title for kw in SCIENCE_TITLE_KEYWORDS):
         return "taipei_science"
     if any(ag in org_text for ag in CULTURE_AGENCY_KEYWORDS) or any(kw in title for kw in CULTURE_TITLE_KEYWORDS):

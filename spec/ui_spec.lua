@@ -1457,4 +1457,176 @@ describe("UI Redesign", function()
         f2:close()
         assert.matches("更新完成", state.shown[#state.shown].text)
     end)
+
+    it("preserves nil,err and catches exceptions in UIKit.runAsyncTask Trapper path", function()
+        local deps = createMockDeps()
+        deps.Trapper = {
+            wrap = function(__, fn)
+                fn()
+            end,
+            dismissableRunInSubprocess = function(__, work)
+                return true, work()
+            end,
+        }
+
+        local got_completed, got_val, got_err
+        UIKit.runAsyncTask(deps, {
+            message = "測試下載",
+            require_online = false,
+            work = function()
+                return nil, "具體失敗原因"
+            end,
+            on_done = function(completed, val, err)
+                got_completed, got_val, got_err = completed, val, err
+            end,
+        })
+        assert.is_true(got_completed)
+        assert.is_nil(got_val)
+        assert.equals("具體失敗原因", got_err)
+
+        local ex_completed, ex_val, ex_err
+        UIKit.runAsyncTask(deps, {
+            message = "測試例外",
+            require_online = false,
+            work = function()
+                error("boom tmpname")
+            end,
+            on_done = function(completed, val, err)
+                ex_completed, ex_val, ex_err = completed, val, err
+            end,
+        })
+        assert.is_true(ex_completed)
+        assert.is_nil(ex_val)
+        assert.matches("boom tmpname", ex_err)
+    end)
+
+    it("shows Android permission guidance when download dir is not writable", function()
+        local deps, state = createMockDeps()
+        UIKit._setDepsForTest(deps)
+        local blocker = helper.TMP_ROOT .. "/not_a_dir"
+        helper.writeFile(blocker, "file blocking mkdir")
+        Settings:setDownloadDir(blocker)
+        Settings:setGroupBySource(true)
+
+        local ok_res, err = BookDialog.downloadBook({
+            id = "perm1",
+            source = "gutenberg",
+            title = "紅樓夢",
+            file_type = "epub",
+        }, nil, nil)
+        assert.is_nil(ok_res)
+        assert.matches("無法寫入下載資料夾", err)
+        assert.matches("所有檔案存取權限", state.shown[#state.shown].text)
+
+        assert.matches("所有檔案存取權限", UIKit.friendlyError("Permission denied"))
+        assert.matches("所有檔案存取權限", UIKit.friendlyError("EACCES"))
+    end)
+
+    it("keeps B&W buttons untouched and enables Kaleido-3 palette only on color screens", function()
+        local ok_ffi, ffi = pcall(require, "ffi")
+        local cdata_colors = {}
+        if ok_ffi then
+            pcall(ffi.cdef, "typedef struct { uint32_t v; } kj_test_rgb32;")
+            pcall(ffi.metatype, "kj_test_rgb32", {
+                __eq = function(a, b)
+                    -- Mirror KOReader Blitbuffer ColorRGB32_mt.__eq crash on nil
+                    local bv = b.v
+                    return a.v == bv
+                end,
+            })
+        end
+        local function makeColor(hex)
+            if ok_ffi then
+                if not cdata_colors[hex] then
+                    local num = tonumber((hex:gsub("^#", "")), 16) or 0
+                    cdata_colors[hex] = ffi.new("kj_test_rgb32", num)
+                end
+                return cdata_colors[hex]
+            end
+            return "COLOR:" .. tostring(hex)
+        end
+
+        local function makeThemeDeps(is_color)
+            local d = createMockDeps()
+            d.Blitbuffer.colorFromString = function(hex)
+                return makeColor(hex)
+            end
+            d.Device.screen.isColorEnabled = function()
+                return is_color
+            end
+            local orig_btn_new = d.Button.new
+            d.Button.new = function(self_cls, o)
+                local b = orig_btn_new(self_cls, o)
+                b.frame = { color = o.background or o.border_color }
+                return b
+            end
+            return d
+        end
+
+        -- 黑白閱讀器：完全維持原樣（preselect = true、background = nil、無色條）
+        Settings:setColorUI("auto")
+        local bw_deps = makeThemeDeps(false)
+        local bw_theme = UIKit.getTheme(bw_deps)
+        assert.is_false(bw_theme.is_color)
+        assert.is_nil(UIKit.getSourceColor(bw_deps, "datagov"))
+        local bw_btn = UIKit.createButton(bw_deps, { text = "下載", primary = true, width = 120, height = 40 })
+        assert.is_true(bw_btn.preselect)
+        assert.is_nil(bw_btn.background)
+
+        -- 彩色閱讀器：文字維持純黑、取消反白改用淺底色塊＋彩色邊框（且不觸發 ColorRGB32 ~= nil 當機）
+        local c_deps = makeThemeDeps(true)
+        local c_theme = UIKit.getTheme(c_deps)
+        assert.is_true(c_theme.is_color)
+        assert.equals(c_deps.Blitbuffer.COLOR_BLACK, c_theme.text)
+        assert.equals(makeColor("#1A5FA8"), c_theme.brand)
+        assert.equals(makeColor("#1A5FA8"), UIKit.getSourceColor(c_deps, "datagov"))
+        assert.equals(makeColor("#4A6572"), UIKit.getSourceColor(c_deps, "unknown_src"))
+
+        local c_primary = UIKit.createButton(c_deps, { text = "下載", primary = true, width = 120, height = 40 })
+        assert.is_false(c_primary.preselect)
+        assert.equals(c_theme.primary_bg, c_primary.background)
+        assert.equals(c_theme.primary, c_primary.frame.color)
+
+        local c_accent = UIKit.createButton(c_deps, { text = "更正答案", tone = "accent", width = 120, height = 40 })
+        assert.equals(c_theme.accent_bg, c_accent.background)
+        assert.equals(c_theme.accent, c_accent.frame.color)
+
+        local c_success = UIKit.createButton(c_deps, { text = "立即閱讀", tone = "success", width = 120, height = 40 })
+        assert.equals(c_theme.success_bg, c_success.background)
+        assert.equals(c_theme.success, c_success.frame.color)
+
+        local badge_c = UIKit.createStatusBadge(c_deps, "✓ 已下載", "success")
+        assert.equals(0, badge_c.bordersize)
+        assert.equals(c_theme.success_bg, badge_c.background)
+        local badge_bw = UIKit.createStatusBadge(bw_deps, "✓ 已下載", "success")
+        assert.equals(1, badge_bw.bordersize)
+        assert.equals(bw_deps.Blitbuffer.COLOR_WHITE, badge_bw.background)
+
+        local seg_c = UIKit.createSegmentedBar(c_deps, {
+            items = {
+                { key = "a", label = "找書" },
+                { key = "b", label = "逛書架" },
+            },
+            active_key = "a",
+            content_w = 400,
+        })
+        assert.equals(c_theme.primary_bg, seg_c[1][1].background)
+        assert.equals("✓ 找書", seg_c[1][1].text)
+        local seg_bw = UIKit.createSegmentedBar(bw_deps, {
+            items = {
+                { key = "a", label = "找書" },
+                { key = "b", label = "逛書架" },
+            },
+            active_key = "b",
+            content_w = 400,
+        })
+        assert.equals(bw_deps.Blitbuffer.COLOR_LIGHT_GRAY, seg_bw[1][3].background)
+        assert.equals("✓ 逛書架", seg_bw[1][3].text)
+
+        -- 使用者可手動強制純黑白
+        Settings:setColorUI("bw")
+        assert.is_false(UIKit.getTheme(c_deps).is_color)
+        assert.is_nil(UIKit.getSourceColor(c_deps, "datagov"))
+        Settings:setColorUI("auto")
+    end)
 end)

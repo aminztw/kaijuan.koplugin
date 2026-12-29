@@ -379,4 +379,21 @@ function Settings:removeDataGovDataset(id)
     self:save()
 end
 
+-- 介面色彩模式："auto"（彩色閱讀器啟用柔和彩墨，黑白機維持高對比黑白）| "bw"（強制純黑白）
+function Settings:getColorUI()
+    local mode = getStore():readSetting("color_ui")
+    if mode == "bw" then
+        return "bw"
+    end
+    return "auto"
+end
+
+function Settings:setColorUI(mode)
+    if mode ~= "bw" then
+        mode = "auto"
+    end
+    getStore():saveSetting("color_ui", mode)
+    self:save()
+end
+
 return Settings

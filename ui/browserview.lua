@@ -263,12 +263,16 @@ local function buildFolderCard(deps, width, folder, show_parent, on_open)
     local desc_text = StringUtil.assertValidString(folder.summary)
             and StringUtil.trim(StringUtil.collapseWhitespace(folder.summary))
         or "分類目錄 · 點此瀏覽內容"
+    local sid = folder.source_id
+        or (type(show_parent) == "table" and show_parent.source and show_parent.source.ID)
+        or nil
     return UIKit.createActionCard(deps, {
         width = width,
         pad_v = sc(6),
         btn_height = sc(40),
         btn_text = "開啟",
         btn_primary = false,
+        accent_color = sid and UIKit.getSourceColor(deps, sid) or nil,
         show_parent = show_parent,
         on_button = on_open,
         on_tap = on_open,
@@ -303,8 +307,14 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
     local existing_path = (not book.is_indirect)
             and Book.existingPath(book, Settings:getDownloadDir(), Settings:getGroupBySource())
         or nil
+    local meta_widget
     if existing_path then
-        meta = "✓ 已下載 · " .. meta
+        local badge = UIKit.createStatusBadge(deps, "✓ 已下載", "success")
+        local bsz = badge and badge.getSize and badge:getSize()
+        local bw = (bsz and tonumber(bsz.w)) or sc(64)
+        local badge_gap = sc(6)
+        local meta_max_w = math.max(sc(40), 1000)
+        meta_widget = { badge = badge, gap = badge_gap, bw = bw, meta = meta, max_w = meta_max_w }
     end
 
     local is_indirect = book.is_indirect == true
@@ -331,10 +341,35 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
         btn_height = sc(40),
         btn_text = btn_text,
         btn_primary = btn_primary,
+        btn_tone = existing_path and "success" or nil,
+        accent_color = UIKit.getSourceColor(deps, book.source),
         show_parent = show_parent,
         on_button = btn_cb,
         on_tap = on_open_detail,
         build_left = function(left_w)
+            local meta_row
+            if meta_widget then
+                meta_row = deps.HorizontalGroup:new {
+                    align = "center",
+                    meta_widget.badge,
+                    deps.HorizontalSpan:new { width = meta_widget.gap },
+                    deps.TextWidget:new {
+                        text = meta_widget.meta,
+                        face = deps.getFace(15, true),
+                        bold = true,
+                        fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                        max_width = math.max(sc(40), left_w - meta_widget.bw - meta_widget.gap),
+                    },
+                }
+            else
+                meta_row = deps.TextWidget:new {
+                    text = meta,
+                    face = deps.getFace(15, true),
+                    bold = true,
+                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
+                    max_width = left_w,
+                }
+            end
             return deps.VerticalGroup:new {
                 align = "left",
                 deps.TextWidget:new {
@@ -352,13 +387,7 @@ local function buildBookCard(deps, width, book, show_parent, on_open_detail, on_
                     max_width = left_w,
                 },
                 deps.VerticalSpan:new { width = sc(1) },
-                deps.TextWidget:new {
-                    text = meta,
-                    face = deps.getFace(15, true),
-                    bold = true,
-                    fgcolor = deps.Blitbuffer.COLOR_BLACK,
-                    max_width = left_w,
-                },
+                meta_row,
             }
         end,
     })
@@ -579,6 +608,7 @@ local function buildResultsViewClass(deps)
                 text_font_size = 16,
                 min_font_size = 14,
                 bold = false,
+                tone = "accent",
                 bordersize = sc(1),
                 border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
                 show_parent = self,
@@ -1392,6 +1422,7 @@ local function buildShelfViewClass(deps)
                 text_font_size = 16,
                 min_font_size = 14,
                 bold = false,
+                tone = "primary",
                 bordersize = sc(1),
                 border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
                 show_parent = self,
@@ -1415,6 +1446,7 @@ local function buildShelfViewClass(deps)
                 text_font_size = 15,
                 min_font_size = 13,
                 bold = false,
+                tone = "chip",
                 bordersize = sc(1),
                 border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
                 show_parent = self,

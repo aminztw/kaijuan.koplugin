@@ -474,6 +474,343 @@ local function buildEntry(item, cat_id)
     }
 end
 
+local function containsAny(text, keywords)
+    if type(text) ~= "string" or text == "" then
+        return false
+    end
+    for __, kw in ipairs(keywords) do
+        if text:find(kw, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local SUBGROUP_FOLD_THRESHOLD = 20
+
+local SUBGROUPS_BY_CAT = {
+    taipei_city = {
+        {
+            id = "huakan",
+            title = "《臺北畫刊》歷期",
+            summary = "臺北市觀光傳播局發行之城市生活畫刊",
+            match = function(it)
+                return containsAny(it.title, { "臺北畫刊", "台北畫刊" })
+            end,
+        },
+        {
+            id = "metro_tech",
+            title = "《捷運技術》與捷運工程專書",
+            summary = "臺北捷運工程規劃、施工、環評與技術專刊",
+            match = function(it)
+                return containsAny(it.title, { "捷運" })
+                    or containsAny(it.agency, { "捷運" })
+            end,
+        },
+        {
+            id = "edu_center",
+            title = "《教師天地》與教育專刊",
+            summary = "教育研究發展中心與教育局教學專刊",
+            match = function(it)
+                return containsAny(it.title, { "教師天地", "南海傳真" })
+                    or containsAny(it.agency, { "教研中心", "教育局", "幼兒園" })
+            end,
+        },
+        {
+            id = "econ_labor",
+            title = "產業經濟與勞動故事",
+            summary = "《臺北產經期刊》、創業白皮書、工會故事、手語教材與《樂活樂學》",
+            match = function(it)
+                return containsAny(it.agency, {
+                    "產業局",
+                    "商業處",
+                    "勞動局",
+                    "重建處",
+                    "職能學院",
+                    "就服處",
+                    "公訓處",
+                })
+                    or containsAny(it.title, { "產經", "勞動", "創業", "工會", "手語", "樂活樂學" })
+            end,
+        },
+        {
+            id = "xinjing",
+            title = "《心鏡宗教季刊》",
+            summary = "臺北市政府民政局發行之宗教文化季刊",
+            match = function(it)
+                return containsAny(it.title, { "心鏡宗教季刊" })
+            end,
+        },
+        {
+            id = "sports",
+            title = "《臺北體育》期刊",
+            summary = "臺北市政府體育局發行之運動體育專刊",
+            match = function(it)
+                return containsAny(it.title, { "臺北體育" })
+                    or containsAny(it.agency, { "體育局" })
+            end,
+        },
+        {
+            id = "city_books",
+            title = "城市風貌與市政專書",
+            summary = "《臺北蓋水》《臺北新畫堤》、法務專論、年鑑與市政專書",
+            is_fallback = true,
+        },
+    },
+    taipei_science = {
+        {
+            id = "star",
+            title = "《臺北星空》天文期刊",
+            summary = "臺北市立天文科學教育館發行之天文科普期刊",
+            match = function(it)
+                return containsAny(it.title, { "臺北星空", "台北星空" })
+                    or containsAny(it.agency, { "天文館" })
+            end,
+        },
+        {
+            id = "zoo",
+            title = "《動物園雜誌》與動物園專書",
+            summary = "臺北市立動物園保育期刊與動物生態專書",
+            match = function(it)
+                return containsAny(it.title, { "動物園" })
+                    or containsAny(it.agency, { "動物園" })
+            end,
+        },
+        {
+            id = "health_disaster",
+            title = "健康醫療與防災手冊",
+            summary = "衛生局健康季刊、衛教易讀手冊與消防防災指南",
+            match = function(it)
+                return containsAny(it.agency, { "衛生局", "消防局" })
+                    or containsAny(it.title, { "健康", "醫療", "防災", "火災", "地震", "颱風" })
+            end,
+        },
+        {
+            id = "science_other",
+            title = "其他自然與科普專書",
+            summary = "環境生態與其他自然科學主題出版品",
+            is_fallback = true,
+        },
+    },
+    taipei_culture = {
+        {
+            id = "wenxian_guan",
+            title = "臺北市立文獻館、地方史與遺址",
+            summary = "《臺北市志》、區志、二二八史料、口述歷史與考古遺址",
+            match = function(it)
+                return containsAny(it.agency, { "文獻館", "二二八" })
+                    or containsAny(it.title, { "臺北市志", "區志", "地方志", "二二八", "口述歷史", "古蹟", "遺址" })
+            end,
+        },
+        {
+            id = "hakka",
+            title = "客家文化出版品",
+            summary = "客委會文學獎作品集與客家生活文化專書",
+            match = function(it)
+                return containsAny(it.agency, { "客委會" })
+                    or containsAny(it.title, { "客家", "後生" })
+            end,
+        },
+        {
+            id = "library",
+            title = "臺北市立圖書館出版品",
+            summary = "圖書館館訊、好書指南與終身學習網通訊",
+            match = function(it)
+                return containsAny(it.agency, { "圖書館" })
+                    or containsAny(it.title, { "圖書館", "終身學習", "好書指南" })
+            end,
+        },
+        {
+            id = "tfam",
+            title = "北美館與當代藝術",
+            summary = "《現代美術學報》、北美館典藏目錄與當代藝術展覽專書",
+            match = function(it)
+                return containsAny(it.agency, { "北美館", "美術館" })
+                    or containsAny(it.title, { "美術" })
+            end,
+        },
+        {
+            id = "tco_music",
+            title = "北市國樂與音樂",
+            summary = "《國樂．新絲路》期刊與國樂創作專書",
+            match = function(it)
+                return containsAny(it.agency, { "北市國" })
+                    or containsAny(it.title, { "國樂", "戲曲", "音樂" })
+            end,
+        },
+        {
+            id = "lit_culture",
+            title = "臺北文學、詩歌與文化",
+            summary = "臺北文學獎、詩歌節、眷村觀察學與文化局出版品",
+            match = function(it)
+                return containsAny(it.agency, { "文化局", "中山堂" })
+                    or containsAny(it.title, { "文學", "詩歌", "眷村", "電影", "藝術", "藝文" })
+            end,
+        },
+        {
+            id = "culture_other",
+            title = "其他文史專書",
+            summary = "其他跨機關文史與文化出版品",
+            is_fallback = true,
+        },
+    },
+}
+
+local ERA_BUCKETS = {
+    {
+        id = "y2024p",
+        label = "2024–2026",
+        match = function(y)
+            return y ~= nil and y >= 2024
+        end,
+    },
+    {
+        id = "y2021_2023",
+        label = "2021–2023",
+        match = function(y)
+            return y ~= nil and y >= 2021 and y <= 2023
+        end,
+    },
+    {
+        id = "y2016_2020",
+        label = "2016–2020",
+        match = function(y)
+            return y ~= nil and y >= 2016 and y <= 2020
+        end,
+    },
+    {
+        id = "y_old",
+        label = "2015 以前",
+        match = function(y)
+            return y == nil or y <= 2015
+        end,
+    },
+}
+
+local function findSubgroup(cat_id, sub_id)
+    local defs = SUBGROUPS_BY_CAT[cat_id]
+    if not defs then
+        return nil
+    end
+    for __, sg in ipairs(defs) do
+        if sg.id == sub_id then
+            return sg
+        end
+    end
+    return nil
+end
+
+local function findEraBucket(era_id)
+    for __, era in ipairs(ERA_BUCKETS) do
+        if era.id == era_id then
+            return era
+        end
+    end
+    return nil
+end
+
+local function partitionBySubgroups(items, defs)
+    local buckets = {}
+    local fallback_id = nil
+    for __, sg in ipairs(defs or {}) do
+        buckets[sg.id] = {}
+        if sg.is_fallback then
+            fallback_id = sg.id
+        end
+    end
+    for __, it in ipairs(items or {}) do
+        local placed = false
+        for __, sg in ipairs(defs or {}) do
+            if not sg.is_fallback and type(sg.match) == "function" and sg.match(it) then
+                table.insert(buckets[sg.id], it)
+                placed = true
+                break
+            end
+        end
+        if not placed and fallback_id then
+            table.insert(buckets[fallback_id], it)
+        end
+    end
+    return buckets
+end
+
+local function filterItemsByEra(items, era_id)
+    local era = findEraBucket(era_id)
+    if not era then
+        return items
+    end
+    local out = {}
+    for __, it in ipairs(items or {}) do
+        local y = tonumber(extractYear(it.updated))
+        if era.match(y) then
+            table.insert(out, it)
+        end
+    end
+    return out
+end
+
+local function buildEraFilterChips(items, all_url, era_url_prefix)
+    if type(items) ~= "table" or #items < 15 then
+        return nil
+    end
+    local counts = {}
+    for __, era in ipairs(ERA_BUCKETS) do
+        counts[era.id] = 0
+    end
+    for __, it in ipairs(items) do
+        local y = tonumber(extractYear(it.updated))
+        for __, era in ipairs(ERA_BUCKETS) do
+            if era.match(y) then
+                counts[era.id] = counts[era.id] + 1
+                break
+            end
+        end
+    end
+    local non_empty = 0
+    for __, era in ipairs(ERA_BUCKETS) do
+        if counts[era.id] > 0 then
+            non_empty = non_empty + 1
+        end
+    end
+    if non_empty < 2 then
+        return nil
+    end
+    local chips = {
+        { label = "全部", count = #items, url = all_url },
+    }
+    for __, era in ipairs(ERA_BUCKETS) do
+        if counts[era.id] > 0 then
+            table.insert(chips, {
+                label = era.label,
+                count = counts[era.id],
+                url = era_url_prefix .. era.id,
+            })
+        end
+    end
+    return chips
+end
+
+local function buildEntriesPage(title, items, cat_id, filter_chips)
+    local folders = {}
+    local books = {}
+    for __, item in ipairs(items or {}) do
+        local built = buildEntry(item, cat_id)
+        if built.kind == "folder" then
+            table.insert(folders, built.folder)
+        else
+            table.insert(books, built.book)
+        end
+    end
+    return {
+        title = title,
+        folders = folders,
+        books = books,
+        next_url = nil,
+        filter_chips = filter_chips,
+    },
+        nil
+end
+
 function TaipeiPub.needsOnline(url)
     if url == "datagov:taipei_pub" then
         return false
@@ -500,7 +837,9 @@ function TaipeiPub.needsOnline(url)
         end
         return true
     end
-    local cat_id = url:match("^datagov:taipei_pub:([%w_%-]+)$")
+    local cat_id = url:match("^datagov:taipei_pub:sub:([%w_%-]+):[%w_%-]+")
+        or url:match("^datagov:taipei_pub:era:([%w_%-]+):[%w_%-]+$")
+        or url:match("^datagov:taipei_pub:([%w_%-]+)$")
     if cat_id then
         local manifest = TaipeiPub.loadLocalManifest() or manifest_cache:get("manifest")
         local cat_entry = findManifestCategory(manifest, cat_id)
@@ -588,6 +927,85 @@ function TaipeiPub.browse(url)
             nil
     end
 
+    -- 子分類＋年代篩選：datagov:taipei_pub:sub:<cat_id>:<sub_id>[:<era_id>]
+    local sub_cat_id, sub_id, sub_era_id =
+        url:match("^datagov:taipei_pub:sub:([%w_%-]+):([%w_%-]+):([%w_%-]+)$")
+    if not sub_cat_id then
+        sub_cat_id, sub_id = url:match("^datagov:taipei_pub:sub:([%w_%-]+):([%w_%-]+)$")
+    end
+    if sub_cat_id and sub_id then
+        local manifest, m_err = TaipeiPub.loadManifest()
+        if not manifest then
+            return nil, m_err
+        end
+        local cat_entry = findManifestCategory(manifest, sub_cat_id)
+        if not cat_entry then
+            return nil, "找不到指定的臺北市出版品分類"
+        end
+        local cat_doc, c_err = TaipeiPub.loadCategory(cat_entry, manifest.pdf_base)
+        if not cat_doc then
+            return nil, c_err
+        end
+        local all_items = cat_doc.items or {}
+        local base_items = all_items
+        local page_title = "全部" .. cat_entry.name
+        if sub_id ~= "all" then
+            local defs = SUBGROUPS_BY_CAT[cat_entry.id]
+            local sg = findSubgroup(cat_entry.id, sub_id)
+            if not defs or not sg then
+                return nil, "找不到指定的臺北市出版品子分類"
+            end
+            base_items = partitionBySubgroups(all_items, defs)[sub_id] or {}
+            page_title = sg.title
+        end
+        local base_url = string.format("datagov:taipei_pub:sub:%s:%s", cat_entry.id, sub_id)
+        local chips = buildEraFilterChips(base_items, base_url, base_url .. ":")
+        local shown_items = base_items
+        if sub_era_id then
+            local era = findEraBucket(sub_era_id)
+            if not era then
+                return nil, "找不到指定的年代篩選"
+            end
+            shown_items = filterItemsByEra(base_items, sub_era_id)
+            page_title = page_title .. " · " .. era.label
+        end
+        return buildEntriesPage(page_title, shown_items, cat_entry.id, chips)
+    end
+
+    -- 分類年代篩選（主要用於《臺北文獻》直開清單）：datagov:taipei_pub:era:<cat_id>:<era_id>
+    local era_cat_id, era_id = url:match("^datagov:taipei_pub:era:([%w_%-]+):([%w_%-]+)$")
+    if era_cat_id and era_id then
+        local manifest, m_err = TaipeiPub.loadManifest()
+        if not manifest then
+            return nil, m_err
+        end
+        local cat_entry = findManifestCategory(manifest, era_cat_id)
+        if not cat_entry then
+            return nil, "找不到指定的臺北市出版品分類"
+        end
+        local era = findEraBucket(era_id)
+        if not era then
+            return nil, "找不到指定的年代篩選"
+        end
+        local cat_doc, c_err = TaipeiPub.loadCategory(cat_entry, manifest.pdf_base)
+        if not cat_doc then
+            return nil, c_err
+        end
+        local all_items = cat_doc.items or {}
+        local chips = buildEraFilterChips(
+            all_items,
+            "datagov:taipei_pub:" .. cat_entry.id,
+            "datagov:taipei_pub:era:" .. cat_entry.id .. ":"
+        )
+        local shown_items = filterItemsByEra(all_items, era_id)
+        return buildEntriesPage(
+            "臺北市出版品 · " .. cat_entry.name .. " · " .. era.label,
+            shown_items,
+            cat_entry.id,
+            chips
+        )
+    end
+
     local cat_id = url:match("^datagov:taipei_pub:([%w_%-]+)$")
     if cat_id then
         local manifest, m_err = TaipeiPub.loadManifest()
@@ -602,32 +1020,55 @@ function TaipeiPub.browse(url)
         if not cat_doc then
             return nil, c_err
         end
-        local folders = {}
-        local books = {}
-        for __, item in ipairs(cat_doc.items or {}) do
-            local built = buildEntry(item, cat_entry.id)
-            if built.kind == "folder" then
-                table.insert(folders, built.folder)
-            else
-                table.insert(books, built.book)
+        local items = cat_doc.items or {}
+        local defs = SUBGROUPS_BY_CAT[cat_entry.id]
+        if defs and #items >= SUBGROUP_FOLD_THRESHOLD then
+            local buckets = partitionBySubgroups(items, defs)
+            local folders = {}
+            for __, sg in ipairs(defs) do
+                local cnt = #(buckets[sg.id] or {})
+                if cnt > 0 then
+                    table.insert(folders, {
+                        id = string.format("dg_tp_sub_%s_%s", cat_entry.id, sg.id),
+                        title = formatCountTitle(sg.title, cnt),
+                        summary = sg.summary or "",
+                        url = string.format("datagov:taipei_pub:sub:%s:%s", cat_entry.id, sg.id),
+                        is_folder = true,
+                    })
+                end
+            end
+            table.insert(folders, {
+                id = "dg_tp_sub_" .. cat_entry.id .. "_all",
+                title = string.format("全部%s（共 %d 筆）", cat_entry.name, #items),
+                summary = "檢視此分類全部出版品，可點右上「過濾」即時搜尋",
+                url = "datagov:taipei_pub:sub:" .. cat_entry.id .. ":all",
+                is_folder = true,
+            })
+            return {
+                title = "臺北市出版品 · " .. cat_entry.name,
+                folders = folders,
+                books = {},
+                next_url = nil,
+            },
+                nil
+        end
+
+        local chips = buildEraFilterChips(
+            items,
+            "datagov:taipei_pub:" .. cat_entry.id,
+            "datagov:taipei_pub:era:" .. cat_entry.id .. ":"
+        )
+        if not chips then
+            chips = {}
+            for __, c in ipairs(manifest.categories or {}) do
+                table.insert(chips, {
+                    label = c.name,
+                    count = c.n,
+                    url = "datagov:taipei_pub:" .. c.id,
+                })
             end
         end
-        local chips = {}
-        for __, c in ipairs(manifest.categories or {}) do
-            table.insert(chips, {
-                label = c.name,
-                count = c.n,
-                url = "datagov:taipei_pub:" .. c.id,
-            })
-        end
-        return {
-            title = "臺北市出版品 · " .. cat_entry.name,
-            folders = folders,
-            books = books,
-            next_url = nil,
-            filter_chips = chips,
-        },
-            nil
+        return buildEntriesPage("臺北市出版品 · " .. cat_entry.name, items, cat_entry.id, chips)
     end
 
     return nil, nil

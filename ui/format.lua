@@ -313,6 +313,13 @@ function Format.friendlyError(err)
         return "找不到此書籍或目錄（HTTP 404），可能已被移除或改名。"
             .. "建議點首頁右上角選單「更新本地索引」或檢查外掛更新。"
     elseif
+        lower:find("permission denied", 1, true)
+        or lower:find("eacces", 1, true)
+        or lower:find("read-only file system", 1, true)
+    then
+        return "沒有寫入資料夾的權限（Permission denied）。"
+            .. "Android 裝置請至系統設定開啟 KOReader「所有檔案存取權限」，或更換下載資料夾。"
+    elseif
         lower:find("certificate", 1, true)
         or lower:find("ssl", 1, true)
         or lower:find("handshake", 1, true)

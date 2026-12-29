@@ -149,6 +149,7 @@ local function buildShelfCard(deps, width, entry, show_parent, on_open)
         btn_ratio = 0.26,
         btn_text = "前往逛逛",
         btn_primary = true,
+        accent_color = UIKit.getSourceColor(deps, entry.id),
         show_parent = show_parent,
         on_button = on_open,
         on_tap = on_open,
@@ -194,6 +195,7 @@ local function buildLibraryCard(deps, width, lib, show_parent, on_browse, on_man
         btn_text = "逛書庫",
         btn_primary = true,
         btn_min_font_size = 15,
+        accent_color = UIKit.getSourceColor(deps, sid),
         show_parent = show_parent,
         on_button = on_browse,
         on_tap = on_manage,
@@ -391,7 +393,7 @@ local function buildHomeViewClass(deps)
         end
         table.insert(items, {
             id = "update_indexes",
-            icon = "appbar.download",
+            icon = "cre.render.reload",
             text = "更新本地索引",
             callback = function()
                 self:updateLocalIndexes()
@@ -399,7 +401,7 @@ local function buildHomeViewClass(deps)
         })
         table.insert(items, {
             id = "check_update",
-            icon = "appbar.rotation",
+            icon = "appbar.tools",
             text = "檢查外掛更新",
             callback = function()
                 self:checkForUpdate()
@@ -458,7 +460,8 @@ local function buildHomeViewClass(deps)
                 padding_right = pad_h,
                 padding_top = sc(8),
                 padding_bottom = sc(8),
-                background = deps.Blitbuffer.COLOR_LIGHT_GRAY,
+                color = UIKit.getTheme(deps).is_color and UIKit.getTheme(deps).primary or nil,
+                background = UIKit.getTheme(deps).notice_bg,
                 radius = sc(4),
             }
         )
@@ -515,7 +518,7 @@ local function buildHomeViewClass(deps)
                 padding_top = s_pad_v,
                 padding_bottom = s_pad_v,
                 bordersize = sc(2),
-                color = deps.Blitbuffer.COLOR_BLACK,
+                color = UIKit.getTheme(deps).border_strong,
                 radius = sc(8),
             },
         })
@@ -524,6 +527,7 @@ local function buildHomeViewClass(deps)
         table.insert(items, deps.VerticalSpan:new { width = sc(10) })
 
         -- 搜尋範圍膠囊按鈕
+        local theme = UIKit.getTheme(deps)
         local scope_btn = UIKit.createButton(deps, {
             text = string.format("搜尋範圍：已啟用 %d / %d 個書源（點此切換）", enabled_count, total_sources),
             width = math.min(content_w, sc(480)),
@@ -532,7 +536,8 @@ local function buildHomeViewClass(deps)
             min_font_size = 14,
             bold = false,
             radius = sc(18),
-            border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
+            tone = "chip",
+            border_color = theme.border,
             show_parent = self,
             callback = function()
                 SettingsDialog.showSourcePicker(function()
@@ -552,7 +557,8 @@ local function buildHomeViewClass(deps)
                 min_font_size = 14,
                 bold = false,
                 radius = sc(18),
-                border_color = deps.Blitbuffer.COLOR_DARK_GRAY,
+                tone = "chip",
+                border_color = theme.border,
                 show_parent = self,
                 callback = function()
                     HomeView.showRecentDownloads(self.on_open_book, function()
@@ -648,7 +654,7 @@ local function buildHomeViewClass(deps)
             align = "center",
             deps.LineWidget:new {
                 dimen = deps.Geom:new { w = content_w, h = sc(1) },
-                background = deps.Blitbuffer.COLOR_DARK_GRAY,
+                background = theme.divider,
             },
             deps.VerticalSpan:new { width = sc(8) },
             deps.TextWidget:new {
