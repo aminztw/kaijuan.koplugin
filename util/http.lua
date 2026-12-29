@@ -131,10 +131,44 @@ local function hasCurl()
     return has_curl_cached
 end
 
+local tmp_seq = 0
+
+local function makeTempFilePath(prefix)
+    tmp_seq = tmp_seq + 1
+    local ok_ds, DataStorage = pcall(require, "datastorage")
+    if ok_ds and type(DataStorage) == "table" and type(DataStorage.getSettingsDir) == "function" then
+        local ok_dir, sdir = pcall(DataStorage.getSettingsDir, DataStorage)
+        if ok_dir and type(sdir) == "string" and sdir ~= "" then
+            local candidate = string.format(
+                "%s/.kaijuan_%s_%d_%d",
+                sdir:gsub("/+$", ""),
+                prefix or "tmp",
+                os.time(),
+                tmp_seq
+            )
+            local f = io.open(candidate, "wb")
+            if f then
+                f:close()
+                return candidate
+            end
+        end
+    end
+    return os.tmpname()
+end
+
+local function isHttpsDowngrade(from_url, to_url)
+    return type(from_url) == "string"
+        and type(to_url) == "string"
+        and from_url:sub(1, 8):lower() == "https://"
+        and to_url:sub(1, 7):lower() == "http://"
+end
+
 local function writeCurlConfig(url, opts, output_path)
-    local cfg_path = os.tmpname()
+    local cfg_path = makeTempFilePath("curlcfg")
+    os.execute("chmod 600 " .. shellQuote(cfg_path) .. " 2>/dev/null")
     local f, err = io.open(cfg_path, "wb")
     if not f then
+        os.remove(cfg_path)
         return nil, err or "無法建立暫存設定檔"
     end
     local timeout = opts.timeout or Http.DEFAULT_TIMEOUT
@@ -142,6 +176,9 @@ local function writeCurlConfig(url, opts, output_path)
     f:write('user-agent = "', curlConfigEscape(opts.user_agent or Http.USER_AGENT), '"\n')
     f:write("location\n")
     f:write("max-redirs = 5\n")
+    if url:sub(1, 8):lower() == "https://" then
+        f:write('proto-redir = "=https"\n')
+    end
     f:write("silent\n")
     f:write("show-error\n")
     f:write(string.format("connect-timeout = %d\n", math.min(timeout, 20)))
@@ -180,7 +217,7 @@ function Http.killPidFile(pid_file)
 end
 
 local function requestWithCurl(url, opts, output_path)
-    local body_file = output_path or os.tmpname()
+    local body_file = output_path or makeTempFilePath("curlbody")
     local cfg_path, cfg_err = writeCurlConfig(url, opts, body_file)
     if not cfg_path then
         if not output_path then
@@ -468,6 +505,12 @@ local function requestWithKoreader(url, opts, output_path)
                         os.remove(output_path)
                     end
                     return nil, "無效的重導向網址", status, current_url, content_type
+                end
+                if isHttpsDowngrade(current_url, next_url) then
+                    if output_path then
+                        os.remove(output_path)
+                    end
+                    return nil, "拒絕不安全的 HTTPS 降級重導向", status, current_url, content_type
                 end
                 current_url = next_url
             else

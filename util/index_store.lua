@@ -14,11 +14,18 @@ local function stripBom(body)
     return (body:gsub("^\239\187\191", ""))
 end
 
+local function shellQuote(str)
+    return "'" .. tostring(str):gsub("'", "'\\''") .. "'"
+end
+
 local function ensureDir(dir)
     if type(dir) ~= "string" or dir == "" then
         return false
     end
-    local ok_lfs, lfs = pcall(require, "lfs")
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not (ok_lfs and type(lfs) == "table" and type(lfs.mkdir) == "function") then
+        ok_lfs, lfs = pcall(require, "lfs")
+    end
     if ok_lfs and type(lfs) == "table" and type(lfs.mkdir) == "function" then
         local cur = ""
         for part in dir:gmatch("[^/\\]+") do
@@ -33,7 +40,7 @@ local function ensureDir(dir)
         end
         return true
     end
-    os.execute('mkdir -p "' .. tostring(dir):gsub('"', '\\"') .. '" >/dev/null 2>&1')
+    os.execute("mkdir -p " .. shellQuote(dir) .. " >/dev/null 2>&1")
     return true
 end
 

@@ -191,6 +191,10 @@ describe("Http KOReader fallback (Kobo)", function()
                         code = 302,
                         headers = { Location = "/a" },
                     },
+                    ["https://secure.test/start"] = {
+                        code = 302,
+                        headers = { location = "http://insecure.test/downgraded" },
+                    },
                 },
             }
         end
@@ -210,6 +214,11 @@ describe("Http KOReader fallback (Kobo)", function()
         assert.is_nil(loop_body)
         assert.equals(302, loop_status)
         assert.matches("重新導向次數過多", loop_err)
+
+        local dg_body, dg_err, dg_status = Http.getBody("https://secure.test/start")
+        assert.is_nil(dg_body)
+        assert.equals(302, dg_status)
+        assert.matches("HTTPS 降級", dg_err)
     end)
 
     it("sends Basic Authorization only to origin host and strips it on cross-origin redirect", function()
