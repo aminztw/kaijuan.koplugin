@@ -55,6 +55,7 @@ kaijuan.koplugin/
 │   ├── book.lua             # 書籍資料、檔案大小解析、安全路徑與已下載偵測
 │   ├── datagov.lua          # 臺灣政府書庫（data.gov.tw、文資拆檔、純 CSS 書封 HTML 產生與探索索引搜尋）
 │   ├── moj_law.lua          # 全國法規資料庫（現行法規六法體系分類、io.lines 串流解析防 OOM）
+│   ├── moex.lua             # 考選部歷屆試題（分檔 JSON、u 值快取比對、共同科目置頂與多附件 PDF）
 │   ├── cbeta.lua            # CBETA 中華電子佛典（DILA-edu/CBETA-txt、免 API Key、逐行串流排版）
 │   ├── epubtw.lua           # 寶島書庫（epub.tw OPDS、搜尋快取、外部取得頁標記）
 │   ├── wikisource.lua       # 維基文庫（MediaWiki 搜尋、分類書架快取、WS-Export 匯出）
@@ -67,11 +68,13 @@ kaijuan.koplugin/
 │   ├── datagov_index.json   # 輕量官方出版品探索索引（每週自動更新，隨 zip 打包）
 │   ├── cbeta_index.json     # 輕量 CBETA 精選經目索引（隨 zip 打包）
 │   ├── moj_law/             # 全國法規資料庫分層索引（laws_core.json + manifest.json 隨 zip 打包；orders_*.json 不打包）
+│   ├── moex/                # 考選部歷屆試題分檔索引（index.json 隨 zip 打包；{y}_{c}.json 不打包按需快取）
 │   └── boch/                # 文資局輕量分區／縣市 JSON（每週自動更新，GitHub Raw 託管，不打包進 zip）
 ├── scripts/                 # 僅供本機與 GitHub Actions 使用的索引建置腳本（不打包進 zip）
 │   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、HTTP+Content-Type 存活檢查與索引產生
 │   ├── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留
 │   ├── build_moj_law_index.py # law.moj.gov.tw 剔除已廢止法規與憲法／法律／命令分層拆檔
+│   ├── fetch_moex.py        # moex.gov.tw WebForms 增量爬蟲與分檔 JSON 產生器
 │   └── build_cbeta_index.py   # DILA-edu/CBETA-txt 經目存活檢查與輕量索引產生
 ├── ui/                      # 高對比 E-Ink 卡片式介面（延遲載入 KOReader 元件）
 │   ├── format.lua           # 純 Lua 格式化與分頁計算（零 KOReader 相依）

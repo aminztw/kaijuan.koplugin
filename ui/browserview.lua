@@ -769,6 +769,24 @@ local function buildShelfViewClass(deps)
                     text = string.format("%s（%d）", chip.label, chip.count),
                     callback = function()
                         deps.UIManager:close(dialog)
+                        if chip.url and self.source and type(self.source.browse) == "function" then
+                            local data, err = self.source:browse(chip.url)
+                            if data then
+                                self.current = {
+                                    url = chip.url,
+                                    title = data.title or (self.current and self.current.title),
+                                    data = data,
+                                }
+                                self.filter_query = ""
+                                self.page = 1
+                                self:refresh()
+                            elseif err then
+                                deps.UIManager:show(deps.InfoMessage:new {
+                                    text = "載入篩選清單失敗：\n" .. UIKit.friendlyError(err),
+                                })
+                            end
+                            return
+                        end
                         self.filter_query = chip.label
                         self.page = 1
                         self:refresh()

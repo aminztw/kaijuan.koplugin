@@ -42,7 +42,7 @@ function BookDialog.downloadBook(book, on_open_book, on_downloaded, download_opt
     local download_dir = Settings:getDownloadDir()
     local group_by_source = Settings:getGroupBySource()
     local target_dir = Book.targetDir(book, download_dir, group_by_source)
-    if group_by_source then
+    if group_by_source or StringUtil.assertValidString(book.custom_subdir) then
         Book.ensureDir(target_dir)
     end
     local dest_path = (is_update and StringUtil.assertValidString(download_opts.target_path))
@@ -245,7 +245,47 @@ local function buildBookDetailViewClass(deps)
 
         -- 底部全寬動作按鈕（避免文字被壓縮）
         local btn_items = { align = "center" }
-        if book.is_indirect then
+        if type(book.moex_attachments) == "table" and #book.moex_attachments > 0 then
+            local dl_dir = Settings:getDownloadDir()
+            local grp = Settings:getGroupBySource()
+            for idx, att in ipairs(book.moex_attachments) do
+                local chosen = att
+                local existing = Book.existingPath(chosen.book, dl_dir, grp)
+                local btn_text = existing and (chosen.read_label or ("閱讀" .. tostring(chosen.label)))
+                    or (chosen.action_label or ("下載" .. tostring(chosen.label)))
+                local is_primary = (chosen.highlight == true) or (idx == 1 and not existing)
+                table.insert(
+                    btn_items,
+                    UIKit.createButton(deps, {
+                        text = btn_text,
+                        width = content_w,
+                        height = sc(48),
+                        text_font_size = 19,
+                        min_font_size = 16,
+                        primary = is_primary,
+                        show_parent = self,
+                        callback = function()
+                            local cur_existing = Book.existingPath(chosen.book, dl_dir, grp)
+                            if cur_existing then
+                                if type(self.on_open_book) == "function" then
+                                    self.on_open_book(cur_existing)
+                                end
+                            else
+                                BookDialog.downloadBook(chosen.book, self.on_open_book, function(path)
+                                    if type(self.on_downloaded) == "function" then
+                                        self.on_downloaded(path)
+                                    end
+                                    self:refresh()
+                                end)
+                            end
+                        end,
+                    })
+                )
+                if idx < #book.moex_attachments then
+                    table.insert(btn_items, deps.VerticalSpan:new { width = sc(8) })
+                end
+            end
+        elseif book.is_indirect then
             table.insert(
                 btn_items,
                 UIKit.createButton(deps, {

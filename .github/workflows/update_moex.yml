@@ -1,0 +1,50 @@
+name: Update MOEX Exam Index
+
+on:
+  schedule:
+    # 每週日 UTC 18:00 = 台北時間每週一凌晨 02:00
+    - cron: '0 18 * * 0'
+  workflow_dispatch:
+    inputs:
+      years:
+        description: '指定抓取民國年度（逗號分隔，如 114,115；留空則預設增量更新最新 2 年）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  update-moex:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch MOEX exam index
+        env:
+          INPUT_YEARS: ${{ inputs.years }}
+        run: |
+          if [ -n "${INPUT_YEARS}" ]; then
+            python scripts/fetch_moex.py --years "${INPUT_YEARS}"
+          else
+            python scripts/fetch_moex.py
+          fi
+
+      - name: Commit and push if changed
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/moex/
+          if git diff --staged --quiet; then
+            echo "No changes in data/moex/, skipping commit."
+          else
+            git commit -m "chore(data): update MOEX exam index"
+            git push
+          fi

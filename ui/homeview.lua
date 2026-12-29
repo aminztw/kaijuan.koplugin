@@ -275,12 +275,14 @@ local function buildHomeViewClass(deps)
             work = function()
                 local DataGov = require("kaijuan.api.datagov")
                 local MojLaw = require("kaijuan.api.moj_law")
+                local Moex = require("kaijuan.api.moex")
                 local Cbeta = require("kaijuan.api.cbeta")
                 local lines = {}
                 local ok_cnt = 0
                 for __, job in ipairs({
                     { name = "臺灣政府書庫", fn = DataGov.updateLocalIndex },
                     { name = "全國法規資料庫", fn = MojLaw.updateLocalIndex },
+                    { name = "考選部歷屆試題", fn = Moex.updateLocalIndex },
                     { name = "CBETA 佛典", fn = Cbeta.updateLocalIndex },
                 }) do
                     local ok, meta, err = job.fn()

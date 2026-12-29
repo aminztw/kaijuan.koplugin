@@ -58,6 +58,14 @@ Format.SOURCE_INFO = {
         download_tip = "資料來源：法務部全國法規資料庫（law.moj.gov.tw）。"
             .. "依《著作權法》第 9 條，憲法、法律、命令不得為著作權之標的。",
     },
+    moex = {
+        display_name = "考選部歷屆試題",
+        short_name = "考選部",
+        badge = "考畢試題與答案 · 著作權法第 9 條",
+        summary = "高普初考、公務人員特考與專技歷屆 PDF",
+        download_tip = "資料來源：考選部考畢試題查詢平臺（依《著作權法》第 9 條公有領域自由利用）。"
+            .. "建議開啟 KOReader 自動裁邊或頁面重排（Reflow）閱讀。",
+    },
     cbeta = {
         display_name = "CBETA 中華電子佛典",
         short_name = "CBETA",

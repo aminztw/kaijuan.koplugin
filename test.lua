@@ -178,6 +178,7 @@ local spec_files = {
     "spec/epubtw_spec.lua",
     "spec/datagov_spec.lua",
     "spec/moj_law_spec.lua",
+    "spec/moex_spec.lua",
     "spec/cbeta_spec.lua",
     "spec/wikisource_spec.lua",
     "spec/gutenberg_spec.lua",

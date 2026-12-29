@@ -9,6 +9,7 @@ local UNITS = { [""] = 1, k = 1024, m = 1024 * 1024, g = 1024 * 1024 * 1024 }
 Book.SOURCE_FOLDERS = {
     datagov = "臺灣政府書庫",
     moj_law = "全國法規資料庫",
+    moex = "考選部歷屆試題",
     cbeta = "CBETA佛典",
     epubtw = "寶島書庫",
     wikisource = "維基文庫",
@@ -61,6 +62,9 @@ end
 
 function Book.targetDir(book, folder, group_by_source)
     local base = (folder or "."):gsub("/+$", "")
+    if type(book) == "table" and StringUtil.assertValidString(book.custom_subdir) then
+        return base .. "/" .. book.custom_subdir:gsub("^/+", ""):gsub("/+$", "")
+    end
     if group_by_source and type(book) == "table" then
         local sub = Book.sourceFolderName(book.source)
         if sub then

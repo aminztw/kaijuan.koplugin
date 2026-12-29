@@ -31,7 +31,7 @@ jobs:
       - name: Test zip packaging
         run: |
           rm -rf dist
-          mkdir -p dist/kaijuan.koplugin/data/moj_law
+          mkdir -p dist/kaijuan.koplugin/data/moj_law dist/kaijuan.koplugin/data/moex
           cp -R \
             _meta.lua \
             main.lua \
@@ -48,6 +48,7 @@ jobs:
             dist/kaijuan.koplugin/
           cp data/datagov_index.json data/cbeta_index.json dist/kaijuan.koplugin/data/
           cp data/moj_law/laws_core.json data/moj_law/manifest.json dist/kaijuan.koplugin/data/moj_law/
+          cp data/moex/index.json dist/kaijuan.koplugin/data/moex/
 
           (
             cd dist
@@ -66,9 +67,10 @@ jobs:
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/cbeta_index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moj_law/laws_core.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moj_law/manifest.json'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moex/index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/ui/homeview.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/CHANGELOG.md'
-          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|data/boch/|data/moj_law/orders_|test\.lua|\.git/|\.github/|.*\._)'; then
+          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|data/boch/|data/moj_law/orders_|data/moex/[0-9]|test\.lua|\.git/|\.github/|.*\._)'; then
             echo "Unexpected development or metadata files found in zip"
             exit 1
           fi

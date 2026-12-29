@@ -559,7 +559,7 @@ describe("UI Redesign", function()
         assert.is_nil(findButton("去新增"))
         assert.equals("datagov", Sources.allIds()[1])
         assert(view.per_page >= 5, "expected per_page >= 5, got " .. tostring(view.per_page))
-        assert.equals(1, view.total_pages)
+        assert.equals(math.ceil(#Sources.allIds() / view.per_page), view.total_pages)
     end)
 
     it("navigates GuideView pages and closes cleanly", function()

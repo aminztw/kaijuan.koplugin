@@ -107,6 +107,8 @@ function IndexStore.validateJson(body, opts)
     local count = 0
     if type(decoded.items) == "table" then
         count = #decoded.items
+    elseif type(decoded.exams) == "table" then
+        count = #decoded.exams
     elseif type(decoded.core) == "table" and tonumber(decoded.core.count) then
         count = tonumber(decoded.core.count)
     elseif tonumber(decoded.total_active) then
@@ -218,6 +220,41 @@ function IndexStore.updateRemoteIndex(rel_name, url, opts)
         return false, nil, "無法更新快取檔：" .. tostring(mv_err)
     end
     return true, meta, nil
+end
+
+function IndexStore.readCachedText(rel_name)
+    return readFile(IndexStore.cachePath(rel_name))
+end
+
+function IndexStore.writeCachedText(rel_name, body)
+    if type(body) ~= "string" or body == "" then
+        return false, "快取內容為空"
+    end
+    local cache_path = IndexStore.cachePath(rel_name)
+    local parent = cache_path:match("^(.*)[/\\][^/\\]+$")
+    if parent then
+        ensureDir(parent)
+    end
+    local part_path = cache_path .. ".part"
+    os.remove(part_path)
+
+    local fh, ferr = io.open(part_path, "wb")
+    if not fh then
+        return false, "無法寫入暫存檔：" .. tostring(ferr)
+    end
+    local ok_w, werr = fh:write(body)
+    fh:close()
+    if not ok_w then
+        os.remove(part_path)
+        return false, "寫入暫存檔失敗：" .. tostring(werr)
+    end
+
+    local ok_mv, mv_err = os.rename(part_path, cache_path)
+    if not ok_mv then
+        os.remove(part_path)
+        return false, "無法更新快取檔：" .. tostring(mv_err)
+    end
+    return true, nil
 end
 
 return IndexStore
