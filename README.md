@@ -52,7 +52,7 @@
 
 | 書源名稱 | 內容特色 | 逛書架分類 | 支援格式 |
 | --- | --- | --- | --- |
-| **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)） | 臺灣官方免費公開出版品與文資導覽（`OGDL-TW-1.0`／`CC`／`CC BY-NC` 顯名授權，`NC` 僅供個人非商業閱讀；排除法規條文類避免重疊） | 5 大精選：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊（7 大均衡主題，每週自動存活檢查 PDF）」 | PDF、離線潔淨 HTML（直橫排通用純 CSS 書封） |
+| **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)／[`data.taipei`](https://data.taipei/)） | 臺灣官方免費公開出版品、文資導覽與臺北市出版品（`OGDL-TW-1.0`／`CC`／`CC BY-NC` 顯名授權，`NC` 僅供個人非商業閱讀；排除法規條文類避免重疊） | 5 大精選：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊」與「臺北市出版品書庫（《臺北文獻》、文史藝術、科普自然、城市生活）」 | PDF、離線潔淨 HTML（直橫排通用純 CSS 書封） |
 | **全國法規資料庫**（[`law.moj.gov.tw`](https://law.moj.gov.tw/)） | 中華民國現行有效法規（依《著作權法》第 9 條，自動剔除已廢止法規） | **憲法與法律**（六法體系，內建免連線瀏覽與搜尋）；**法規命令**（依主管機關分檔按需載入，每週自動同步） | 離線潔淨 HTML（逐行串流解析防 OOM、支援編／章／節目錄跳轉、直橫排通用純 CSS 書封） |
 | **考選部歷屆試題**（[`moex.gov.tw`](https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx)） | 考選部考畢試題查詢平臺（依《著作權法》第 9 條公有領域自由利用） | **3 大類**：高普初考與地特、公務人員特考、專技人員考試（支援免打字年度快篩、共同科目置頂、依 `u` 值比對自動快取更新） | PDF（試題／標準答案／更正答案，FAT32 安全檔名分夾儲存） |
 | **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選 CC 與公領域繁中電子書 | 依網站分類即時瀏覽 | EPUB（部分為外部頁面取得） |
@@ -121,7 +121,7 @@
 
 ## 🙏 致謝與授權
 
-- 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書本體**；僅於 GitHub 託管輕量開放資料索引（`data/datagov_index.json`、`data/cbeta_index.json`、`data/moj_law/`）與依 OGDL-TW-1.0 授權精簡拆分之文化資產導覽資料（`data/boch/`）。內容授權歸各原站台、提供機關與上傳者所有，請依所在地法規合理使用。
-- 感謝 **政府資料開放平臺（data.gov.tw）**、**文化部文化資產局（data.boch.gov.tw）**、**法務部全國法規資料庫（law.moj.gov.tw）**、**考選部考畢試題查詢平臺（moex.gov.tw）**、**CBETA 中華電子佛典協會（DILA-edu/CBETA-txt）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
+- 本外掛僅為 KOReader 中立客戶端，**不託管、不重製、不散布任何電子書本體**；僅於 GitHub 託管輕量開放資料索引（`data/datagov_index.json`、`data/cbeta_index.json`、`data/moj_law/`、`data/taipei_pub/`、`data/moex/`）與依 OGDL-TW-1.0 授權精簡拆分之文化資產導覽資料（`data/boch/`）。內容授權歸各原站台、提供機關與上傳者所有，請依所在地法規合理使用。
+- 感謝 **政府資料開放平臺（data.gov.tw）**、**臺北市資料大平臺（data.taipei）**、**文化部文化資產局（data.boch.gov.tw）**、**法務部全國法規資料庫（law.moj.gov.tw）**、**考選部考畢試題查詢平臺（moex.gov.tw）**、**CBETA 中華電子佛典協會（DILA-edu/CBETA-txt）**、**寶島書庫（epub.tw）**、**維基文庫（Wikimedia）**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
 - 技術架構、測試指令與發佈流程見 [`DEVELOPMENT.md`](DEVELOPMENT.md)，變更紀錄見 [`CHANGELOG.md`](CHANGELOG.md)，授權採 [`MIT License`](LICENSE)。
 - <sub>命名小記：`kaijuan` 取自「開卷有益」，介面以「開卷文獻庫」呈現。</sub>

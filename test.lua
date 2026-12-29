@@ -177,6 +177,7 @@ local spec_files = {
     "spec/index_store_spec.lua",
     "spec/epubtw_spec.lua",
     "spec/datagov_spec.lua",
+    "spec/taipei_pub_spec.lua",
     "spec/moj_law_spec.lua",
     "spec/moex_spec.lua",
     "spec/cbeta_spec.lua",

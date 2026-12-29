@@ -281,6 +281,7 @@ local function buildHomeViewClass(deps)
                 local ok_cnt = 0
                 for __, job in ipairs({
                     { name = "臺灣政府書庫", fn = DataGov.updateLocalIndex },
+                    { name = "臺北市出版品書庫", fn = DataGov.updateTaipeiPubIndex },
                     { name = "全國法規資料庫", fn = MojLaw.updateLocalIndex },
                     { name = "考選部歷屆試題", fn = Moex.updateLocalIndex },
                     { name = "CBETA 佛典", fn = Cbeta.updateLocalIndex },

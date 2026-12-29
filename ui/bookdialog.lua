@@ -245,10 +245,13 @@ local function buildBookDetailViewClass(deps)
 
         -- 底部全寬動作按鈕（避免文字被壓縮）
         local btn_items = { align = "center" }
-        if type(book.moex_attachments) == "table" and #book.moex_attachments > 0 then
+        local multi_atts = (type(book.multi_attachments) == "table" and #book.multi_attachments > 0)
+                and book.multi_attachments
+            or book.moex_attachments
+        if type(multi_atts) == "table" and #multi_atts > 0 then
             local dl_dir = Settings:getDownloadDir()
             local grp = Settings:getGroupBySource()
-            for idx, att in ipairs(book.moex_attachments) do
+            for idx, att in ipairs(multi_atts) do
                 local chosen = att
                 local existing = Book.existingPath(chosen.book, dl_dir, grp)
                 local btn_text = existing and (chosen.read_label or ("閱讀" .. tostring(chosen.label)))
@@ -281,7 +284,7 @@ local function buildBookDetailViewClass(deps)
                         end,
                     })
                 )
-                if idx < #book.moex_attachments then
+                if idx < #multi_atts then
                     table.insert(btn_items, deps.VerticalSpan:new { width = sc(8) })
                 end
             end

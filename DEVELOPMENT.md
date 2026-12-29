@@ -66,12 +66,14 @@ kaijuan.koplugin/
 │   └── multisearch.lua      # 繁簡雙向展開、多書源彙整去重與錯誤隔離
 ├── data/                    # 開放資料索引與文資／法規精簡拆檔
 │   ├── datagov_index.json   # 輕量官方出版品探索索引（每週自動更新，隨 zip 打包）
+│   ├── taipei_pub/          # 臺北市資料大平臺出版品分檔（manifest.json <1 KB 隨 zip 打包；分類與多冊明細按需快取）
 │   ├── cbeta_index.json     # 輕量 CBETA 精選經目索引（隨 zip 打包）
 │   ├── moj_law/             # 全國法規資料庫分層索引（laws_core.json + manifest.json 隨 zip 打包；orders_*.json 不打包）
 │   ├── moex/                # 考選部歷屆試題分檔索引（index.json 隨 zip 打包；{y}_{c}.json 不打包按需快取）
 │   └── boch/                # 文資局輕量分區／縣市 JSON（每週自動更新，GitHub Raw 託管，不打包進 zip）
 ├── scripts/                 # 僅供本機與 GitHub Actions 使用的索引建置腳本（不打包進 zip）
 │   ├── build_datagov_index.py # data.gov.tw 總表篩選、分類、HTTP+Content-Type 存活檢查與索引產生
+│   ├── fetch_taipei_pub.py  # data.taipei 出版品抓取、同名期刊期數補齊與存活檢查
 │   ├── build_boch_splits.py   # data.boch.gov.tw 精簡、縣市／區域拆檔與類型保留
 │   ├── build_moj_law_index.py # law.moj.gov.tw 剔除已廢止法規與憲法／法律／命令分層拆檔
 │   ├── fetch_moex.py        # moex.gov.tw WebForms 增量爬蟲與分檔 JSON 產生器
@@ -166,7 +168,7 @@ kaijuan.koplugin/
 ## 6. CI、排程更新與 Release 發佈流程
 
 - **持續整合**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）：推送 `main` 或開啟 PR 時自動安裝 `luajit zip unzip`，執行語法檢查、`luajit test.lua`，並驗證打包後的 `kaijuan.koplugin.zip` 內容與 SHA-256（皆已升級至 `actions/checkout@v6`／Node.js 24）。
-- **每週開放資料索引與文資／法規拆檔排程**（[`.github/workflows/update-datagov-index.yml`](.github/workflows/update-datagov-index.yml)）：每週自動執行 `scripts/build_datagov_index.py --check-links`（`HEAD` 失敗自動回退 `GET Range: bytes=0-0` 驗證連結、TLS 憑證與 `Content-Type`）、`scripts/build_boch_splits.py` 與 `scripts/build_moj_law_index.py`，有變更時自動以繁體中文訊息 commit 推送 `data/datagov_index.json`、`data/boch/` 與 `data/moj_law/`。
+- **每週開放資料索引與文資／法規拆檔排程**（[`.github/workflows/update-datagov-index.yml`](.github/workflows/update-datagov-index.yml)）：每週自動執行 `scripts/build_datagov_index.py --check-links`（`HEAD` 失敗自動回退 `GET Range: bytes=0-0` 驗證連結、TLS 憑證與 `Content-Type`）、`scripts/fetch_taipei_pub.py --check-links`、`scripts/build_boch_splits.py` 與 `scripts/build_moj_law_index.py`，有變更時自動以繁體中文訊息 commit 推送 `data/datagov_index.json`、`data/taipei_pub/`、`data/boch/` 與 `data/moj_law/`。
 - **正式版發佈**（[`.github/workflows/release.yml`](.github/workflows/release.yml)）：
   1. 同步更新 [`_meta.lua`](_meta.lua) 的 `version = "X.Y.Z"` 與 [`version.txt`](version.txt)。
   2. 在 [`CHANGELOG.md`](CHANGELOG.md) 補上該版本變更內容並 commit 至 `main`。
@@ -176,6 +178,6 @@ kaijuan.koplugin/
      git push origin vX.Y.Z
      ```
   4. GitHub Actions 會驗證 `_meta.lua`、`version.txt` 與 tag 三者一致，跑完檢查與測試後自動產出並上傳：
-     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`data/cbeta_index.json`、`data/moj_law/laws_core.json`、`data/moj_law/manifest.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`data/moj_law/orders_*.json`、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
+     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`data/taipei_pub/manifest.json`、`data/cbeta_index.json`、`data/moj_law/laws_core.json`、`data/moj_law/manifest.json`、`data/moex/index.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`data/moj_law/orders_*.json`、`data/moex/[0-9]*`、`data/taipei_pub/` 分類與分冊檔、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
      - `kaijuan.koplugin.zip.sha256`
      - `plugin-manifest.json`

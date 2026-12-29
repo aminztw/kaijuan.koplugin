@@ -31,7 +31,7 @@ jobs:
       - name: Test zip packaging
         run: |
           rm -rf dist
-          mkdir -p dist/kaijuan.koplugin/data/moj_law dist/kaijuan.koplugin/data/moex
+          mkdir -p dist/kaijuan.koplugin/data/moj_law dist/kaijuan.koplugin/data/moex dist/kaijuan.koplugin/data/taipei_pub
           cp -R \
             _meta.lua \
             main.lua \
@@ -47,6 +47,7 @@ jobs:
             README.md \
             dist/kaijuan.koplugin/
           cp data/datagov_index.json data/cbeta_index.json dist/kaijuan.koplugin/data/
+          cp data/taipei_pub/manifest.json dist/kaijuan.koplugin/data/taipei_pub/
           cp data/moj_law/laws_core.json data/moj_law/manifest.json dist/kaijuan.koplugin/data/moj_law/
           cp data/moex/index.json dist/kaijuan.koplugin/data/moex/
 
@@ -64,13 +65,14 @@ jobs:
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan_loader.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/epubtw.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/datagov_index.json'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/taipei_pub/manifest.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/cbeta_index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moj_law/laws_core.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moj_law/manifest.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/moex/index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/ui/homeview.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/CHANGELOG.md'
-          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|data/boch/|data/moj_law/orders_|data/moex/[0-9]|test\.lua|\.git/|\.github/|.*\._)'; then
+          if unzip -l dist/kaijuan.koplugin.zip | grep -qE 'kaijuan\.koplugin/(DEVELOPMENT\.md|README\.en\.md|spec/|docs/|scripts/|data/boch/|data/moj_law/orders_|data/moex/[0-9]|data/taipei_pub/(wenxian|culture|science|city)\.json|data/taipei_pub/items/|test\.lua|\.git/|\.github/|.*\._)'; then
             echo "Unexpected development or metadata files found in zip"
             exit 1
           fi

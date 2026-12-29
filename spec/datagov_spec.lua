@@ -132,13 +132,14 @@ describe("DataGov (data.gov.tw)", function()
 
         local root, root_err = DataGov:browse(nil)
         assert.is_nil(root_err)
-        assert.equals(6, #root.folders)
+        assert.equals(7, #root.folders)
         assert.equals("datagov:cat:heritage", root.folders[1].url)
         assert.equals("datagov:cat:museums", root.folders[2].url)
         assert.equals("datagov:cat:nature", root.folders[3].url)
         assert.equals("datagov:cat:indigenous_local", root.folders[4].url)
         assert.equals("datagov:cat:policy", root.folders[5].url)
         assert.equals("datagov:explore", root.folders[6].url)
+        assert.equals("datagov:taipei_pub", root.folders[7].url)
 
         -- 舊版分類 ID 向下相容對照
         local heritage_legacy = assert(DataGov:browse("datagov:cat:culture"))
@@ -221,8 +222,8 @@ describe("DataGov (data.gov.tw)", function()
         -- 加入自訂資料集後會出現在頂層「我的收藏與自訂」分類
         assert.is_not_nil(Settings:addDataGovDataset(found))
         local root = DataGov:browse(nil)
-        assert.equals(7, #root.folders)
-        assert.equals("datagov:cat:custom", root.folders[7].url)
+        assert.equals(8, #root.folders)
+        assert.equals("datagov:cat:custom", root.folders[8].url)
 
         local custom_cat = DataGov:browse("datagov:cat:custom")
         assert.equals(1, #custom_cat.folders)
