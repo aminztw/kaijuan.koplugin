@@ -55,7 +55,7 @@
 | **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)） | 臺灣官方免費公開出版品與文資導覽（`OGDL-TW-1.0`／`CC`／`CC BY-NC` 顯名授權，`NC` 僅供個人非商業閱讀；排除法規條文類避免重疊） | 5 大精選：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊（7 大均衡主題，每週自動存活檢查 PDF）」 | PDF、離線潔淨 HTML（直橫排通用純 CSS 書封） |
 | **全國法規資料庫**（[`law.moj.gov.tw`](https://law.moj.gov.tw/)） | 中華民國現行有效法規（依《著作權法》第 9 條，自動剔除已廢止法規） | **憲法與法律**（六法體系，內建免連線瀏覽與搜尋）；**法規命令**（依主管機關分檔按需載入，每週自動同步） | 離線潔淨 HTML（逐行串流解析防 OOM、支援編／章／節目錄跳轉、直橫排通用純 CSS 書封） |
 | **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選 CC 與公領域繁中電子書 | 依網站分類即時瀏覽 | EPUB（部分為外部頁面取得） |
-| **維基文庫**（[`Wikisource`](https://zh.wikisource.org/)） | 古籍、詩詞與史書，官方即時打包 | 必讀名著、小說、詩詞、歷史、諸子、儒道經典、中醫典籍、臺灣方志、兵法謀略、筆記隨筆、科技與遊記、古典戲曲、公版白話文學 | EPUB 3、TXT |
+| **維基開放書庫**（[`Wikisource`](https://zh.wikisource.org/)／[`Wikivoyage`](https://zh.wikivoyage.org/)／[`Wikibooks`](https://zh.wikibooks.org/)／[`Wikipedia`](https://zh.wikipedia.org/)） | 表驅動整合四大維基站點（CC BY-SA 4.0）：古籍詩詞史書、城市景點攻略、開放教材、知識專題長文 | **維基文庫**（14 大古籍分類，EPUB 3 即時打包）；**維基導遊**（臺灣／日本熱門城市）；**維基教科書**（支援子頁面章節選單）；**維基百科**（精選專題長文）；書庫內支援跨 4 站限額搜尋 | EPUB 3、TXT（文庫）；離線潔淨 HTML（導遊／教科書／百科，檔名前綴防撞名） |
 | **古騰堡中文書庫**（[`Project Gutenberg`](https://www.gutenberg.org/)） | 國際公領域中文館藏（排除有聲書） | 直接翻頁瀏覽全部館藏 | EPUB、MOBI、TXT |
 | **公開數位圖書館**（[`Internet Archive`](https://archive.org/)） | 免借閱公開中文書與古籍掃描本 | 熱門、文學、歷史、哲學、臺灣文獻 | EPUB、MOBI、PDF、DjVu、TXT、CBZ、CBR |
 | **CBETA 中華電子佛典**（[`DILA-edu/CBETA-txt`](https://github.com/DILA-edu/CBETA-txt)） | CBETA 非商業免費流通授權 | **精選常用經典**置頂＋般若、法華、淨土、禪宗、華嚴／寶積／涅槃、唯識／中觀與論、經集、阿含等部類（長經按卷下載） | 離線潔淨 HTML（逐行串流排版、支援卷／品目錄跳轉、直橫排通用純 CSS 書封） |

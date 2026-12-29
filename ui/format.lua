@@ -21,12 +21,12 @@ Format.SOURCE_INFO = {
         download_tip = "提示：書目來自寶島書庫（epub.tw），皆為創用 CC 或公開授權繁體中文電子書。",
     },
     wikisource = {
-        display_name = "維基文庫",
+        display_name = "維基開放書庫",
         short_name = "維基文庫",
-        badge = "免費古典名著、詩詞與史書",
-        summary = "古籍、詩詞、史書、儒道、中醫與臺灣方志",
-        download_tip = "提示：維基文庫會即時打包最新電子書，大部頭作品可能需要 10～60 秒，請稍候。",
-        download_waiting_note = "維基文庫即時打包中，請稍候",
+        badge = "維基文庫・導遊・教科書・百科",
+        summary = "古籍名著、旅遊攻略、開放教材與專題長文",
+        download_tip = "提示：維基文庫即時打包電子書（約 10～60 秒）；導遊、教科書與百科會自動轉為離線潔淨 HTML。",
+        download_waiting_note = "維基書庫處理中，請稍候",
     },
     gutenberg = {
         display_name = "古騰堡中文書庫",

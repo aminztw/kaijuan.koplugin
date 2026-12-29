@@ -67,19 +67,32 @@ describe("Wikisource", function()
 
         local root, rerr = Wikisource:browse()
         assert.is_nil(rerr)
-        assert.equals(14, #root.folders)
-        assert.equals("wikisource:classics", root.folders[1].url)
-        assert.equals("必讀古典名著", root.folders[1].title)
-        assert.equals("古典小說", root.folders[2].title)
-        assert.equals("諸子百家", root.folders[6].title)
-        assert.equals("儒道經典", root.folders[7].title)
-        assert.equals("中醫典籍", root.folders[8].title)
-        assert.equals("臺灣方志", root.folders[9].title)
-        assert.equals("兵法謀略", root.folders[10].title)
-        assert.equals("筆記隨筆", root.folders[11].title)
-        assert.equals("科技與遊記", root.folders[12].title)
-        assert.equals("古典戲曲", root.folders[13].title)
-        assert.equals("公版白話文學", root.folders[14].title)
+        assert.equals("維基開放書庫", root.title)
+        assert.equals(4, #root.folders)
+        assert.equals("wikisource:site:wikisource", root.folders[1].url)
+        assert.equals("維基文庫", root.folders[1].title)
+        assert.equals("wikisource:site:wikivoyage", root.folders[2].url)
+        assert.equals("維基導遊", root.folders[2].title)
+        assert.equals("wikisource:site:wikibooks", root.folders[3].url)
+        assert.equals("維基教科書", root.folders[3].title)
+        assert.equals("wikisource:site:wikipedia", root.folders[4].url)
+        assert.equals("維基百科", root.folders[4].title)
+
+        local ws_root, ws_err = Wikisource:browse("wikisource:site:wikisource")
+        assert.is_nil(ws_err)
+        assert.equals(14, #ws_root.folders)
+        assert.equals("wikisource:classics", ws_root.folders[1].url)
+        assert.equals("必讀古典名著", ws_root.folders[1].title)
+        assert.equals("古典小說", ws_root.folders[2].title)
+        assert.equals("諸子百家", ws_root.folders[6].title)
+        assert.equals("儒道經典", ws_root.folders[7].title)
+        assert.equals("中醫典籍", ws_root.folders[8].title)
+        assert.equals("臺灣方志", ws_root.folders[9].title)
+        assert.equals("兵法謀略", ws_root.folders[10].title)
+        assert.equals("筆記隨筆", ws_root.folders[11].title)
+        assert.equals("科技與遊記", ws_root.folders[12].title)
+        assert.equals("古典戲曲", ws_root.folders[13].title)
+        assert.equals("公版白話文學", ws_root.folders[14].title)
 
         local classics, cerr = Wikisource:browse("wikisource:classics")
         assert.is_nil(cerr)
@@ -204,5 +217,213 @@ describe("Wikisource", function()
         local hit = BrowserView.filterShelfItems(mil, "孙子兵法")
         assert.equals(1, #hit.books)
         assert.equals("孫子兵法", hit.books[1].page_title)
+    end)
+
+    it("defines table-driven Wikimedia sites and builds API URLs with UA and guardrails", function()
+        assert.equals(4, #Wikisource.WIKIMEDIA_SITES)
+        assert.equals("wsexport", Wikisource.getSite("wikisource").export_mode)
+        assert.equals("clean_html", Wikisource.getSite("wikivoyage").export_mode)
+        assert.equals("clean_html", Wikisource.getSite("wikibooks").export_mode)
+        assert.equals("clean_html", Wikisource.getSite("wikipedia").export_mode)
+
+        local ua = Wikisource.getUserAgent()
+        assert.matches("^kaijuan%.koplugin/%d+%.%d+", ua)
+        assert.matches("github%.com/aminztw/kaijuan%.koplugin", ua)
+
+        local parse_url = Wikisource.buildParseUrl("京都", "wikivoyage")
+        assert.matches("zh%.wikivoyage%.org/w/api%.php", parse_url)
+        assert.matches("action=parse", parse_url)
+        assert.matches("redirects=1", parse_url)
+        assert.matches("disableeditsection=1", parse_url)
+        assert.matches("variant=zh%-tw", parse_url)
+        assert.matches("utf8=1", parse_url)
+
+        local ps_url = Wikisource.buildPrefixSearchUrl("Python", "wikibooks")
+        assert.matches("zh%.wikibooks%.org/w/api%.php", ps_url)
+        assert.matches("list=prefixsearch", ps_url)
+        assert.matches("pslimit=50", ps_url)
+
+        -- 非 wikisource 站點嚴禁呼叫 WS Export
+        local bad_url, bad_err = Wikisource:resolveDownload({
+            wiki_site = "wikipedia",
+            page_title = "京都",
+        })
+        assert.is_nil(bad_url)
+        assert.is_not_nil(bad_err)
+    end)
+
+    it("deduplicates by (site_id, pageid), prevents filename collisions, and degrades on errors", function()
+        local Book = require("kaijuan.api.book")
+        Http.setHandler(function(url, opts)
+            assert.matches("^kaijuan%.koplugin/", opts.user_agent or "")
+            assert.equals(8, opts.timeout)
+            if url:find("zh.wikivoyage.org", 1, true) then
+                return '{"query":{"search":[{"pageid":100,"title":"京都"},{"pageid":100,"title":"京都"}]}}', nil, 200
+            elseif url:find("zh.wikipedia.org", 1, true) then
+                return '{"query":{"search":[{"pageid":100,"title":"京都"}]}}', nil, 200
+            elseif url:find("zh.wikibooks.org", 1, true) then
+                return nil, "timeout", nil
+            end
+            return '{"query":{"search":[{"pageid":200,"title":"洛陽伽藍記"}]}}', nil, 200
+        end)
+
+        local res = Wikisource.searchAllSites("京都", 5)
+        assert.equals(3, #res.books)
+        assert.equals(1, #res.errors)
+        assert.equals("wikibooks", res.errors[1].source_id)
+
+        local voyage_book, wiki_book
+        for __, b in ipairs(res.books) do
+            if b.wiki_site == "wikivoyage" then
+                voyage_book = b
+            elseif b.wiki_site == "wikipedia" then
+                wiki_book = b
+            end
+        end
+        assert.is_not_nil(voyage_book)
+        assert.is_not_nil(wiki_book)
+        assert.equals("[導遊] 京都", voyage_book.display_title)
+        assert.equals("[百科] 京都", wiki_book.display_title)
+        assert.equals("[導遊] 京都.html", Book.fileName(voyage_book))
+        assert.equals("[百科] 京都.html", Book.fileName(wiki_book))
+        assert.is_true(voyage_book.is_local_html)
+        assert.is_true(wiki_book.is_local_html)
+    end)
+
+    it("cleans Wikimedia HTML safely without breaking nested divs and adds CC BY-SA 4.0 footer", function()
+        local raw = table.concat({
+            "<!-- secret comment -->",
+            "<script>alert(1)</script>",
+            "<style>.x{color:red}</style>",
+            "<noscript>enable js</noscript>",
+            '<div class="outer" onclick="evil()"><div class="inner" onmouseover=\'bad()\'><p>京都位於<a href="/wiki/日本">日本</a>關西。</p></div></div>',
+            '<img src="foo.jpg" alt="photo"/>',
+            '<iframe src="https://evil.test"></iframe>',
+            '<audio src="a.mp3"></audio>',
+            '<video src="v.mp4"></video>',
+            '<object data="x"></object><embed src="y"/><svg onload="x()"></svg>',
+        }, "\n")
+
+        local cleaned = Wikisource.cleanWikiHtml(raw)
+        assert.is_nil(cleaned:find("secret comment", 1, true))
+        assert.is_nil(cleaned:find("<script", 1, true))
+        assert.is_nil(cleaned:find("<style", 1, true))
+        assert.is_nil(cleaned:find("<noscript", 1, true))
+        assert.is_nil(cleaned:find("<img", 1, true))
+        assert.is_nil(cleaned:find("<iframe", 1, true))
+        assert.is_nil(cleaned:find("<audio", 1, true))
+        assert.is_nil(cleaned:find("<video", 1, true))
+        assert.is_nil(cleaned:find("<object", 1, true))
+        assert.is_nil(cleaned:find("<embed", 1, true))
+        assert.is_nil(cleaned:find("<svg", 1, true))
+        assert.is_nil(cleaned:find("onclick", 1, true))
+        assert.is_nil(cleaned:find("onmouseover", 1, true))
+        assert.is_nil(cleaned:find("<a ", 1, true))
+        assert.is_not_nil(cleaned:find("京都位於日本關西。", 1, true))
+        assert.is_not_nil(cleaned:find('<div class="outer">', 1, true))
+        assert.is_not_nil(cleaned:find('<div class="inner">', 1, true))
+
+        local html, err = Wikisource.renderCleanHtml("wikivoyage", "京都", raw, {
+            download_date = "2026-12-29",
+        })
+        assert.is_nil(err)
+        assert.is_not_nil(html:find(".navbox", 1, true))
+        assert.is_not_nil(html:find("display: none;", 1, true))
+        assert.is_not_nil(html:find("CC BY-SA 4.0", 1, true))
+        assert.is_not_nil(html:find("維基導遊", 1, true))
+        assert.is_not_nil(html:find("zh.wikivoyage.org", 1, true))
+        assert.is_not_nil(html:find("2026-12-29", 1, true))
+    end)
+
+    it("parses wikibooks prefixsearch subpages and saves clean HTML atomically via saveBook", function()
+        local ps_json = '{"query":{"prefixsearch":['
+            .. '{"pageid":1,"title":"Python"},'
+            .. '{"pageid":2,"title":"Python/第一章"},'
+            .. '{"pageid":3,"title":"Python/第二章"}'
+            .. "]}}"
+        local chapters, perr = Wikisource.parsePrefixSearchResults(ps_json, "Python", "wikibooks")
+        assert.is_nil(perr)
+        assert.equals(2, #chapters)
+        assert.equals("Python/第一章", chapters[1].page_title)
+        assert.equals("[教科書] 第一章", chapters[1].display_title)
+        assert.is_true(chapters[1].is_chapter)
+
+        local tmp_dest = os.tmpname() .. ".html"
+        Http.setHandler(function(url)
+            assert.matches("action=parse", url)
+            assert.matches("redirects=1", url)
+            assert.matches("variant=zh%-tw", url)
+            return '{"parse":{"title":"京都","displaytitle":"京都","text":{"*":"<p>古都散策</p><a href=\\"x\\">清水寺</a>"}}}',
+                nil,
+                200
+        end)
+
+        local saved, serr = Wikisource:saveBook({
+            wiki_site = "wikivoyage",
+            page_title = "京都",
+        }, tmp_dest, tmp_dest .. ".part", { overwrite = true })
+        assert.is_nil(serr)
+        assert.equals(tmp_dest, saved)
+        local fh = assert(io.open(saved, "rb"))
+        local content = fh:read("*a")
+        fh:close()
+        os.remove(saved)
+        assert.is_not_nil(content:find("古都散策", 1, true))
+        assert.is_not_nil(content:find("清水寺", 1, true))
+        assert.is_nil(content:find("<a ", 1, true))
+        assert.is_not_nil(content:find("CC BY-SA 4.0", 1, true))
+    end)
+
+    it("provides hybrid offline curated categories and live categorymembers for wikivoyage, wikibooks, and wikipedia", function()
+        local wv, wv_err = Wikisource:browse("wikisource:site:wikivoyage")
+        assert.is_nil(wv_err)
+        assert.equals(6, #wv.folders)
+        assert.is_false(Wikisource:needsOnline("wikisource:site:wikivoyage:tw"))
+        assert.is_true(Wikisource:needsOnline("wikisource:site:wikivoyage:cat:Category:台灣城市"))
+
+        local wv_tw = assert(Wikisource:browse("wikisource:site:wikivoyage:tw"))
+        assert.equals(12, #wv_tw.books)
+        assert.equals("[導遊] 臺北", wv_tw.books[1].display_title)
+
+        local wb, wb_err = Wikisource:browse("wikisource:site:wikibooks")
+        assert.is_nil(wb_err)
+        assert.equals(4, #wb.folders)
+        assert.is_false(Wikisource:needsOnline("wikisource:site:wikibooks:cs"))
+        local wb_cs = assert(Wikisource:browse("wikisource:site:wikibooks:cs"))
+        assert.equals(10, #wb_cs.books)
+        assert.equals("[教科書] Python", wb_cs.books[1].display_title)
+
+        local wp, wp_err = Wikisource:browse("wikisource:site:wikipedia")
+        assert.is_nil(wp_err)
+        assert.equals(6, #wp.folders)
+        assert.is_false(Wikisource:needsOnline("wikisource:site:wikipedia:tw"))
+        assert.is_true(Wikisource:needsOnline("wikisource:site:wikipedia:cat:Category:典範條目"))
+
+        local wp_tw = assert(Wikisource:browse("wikisource:site:wikipedia:tw"))
+        assert.equals(12, #wp_tw.books)
+        assert.equals("[百科] 臺灣歷史", wp_tw.books[1].display_title)
+
+        -- 驗證線上分類複用 categorymembers 與快取
+        Wikisource.clearCache()
+        local hits = 0
+        Http.setHandler(function(url)
+            hits = hits + 1
+            assert.matches("zh%.wikipedia%.org/w/api%.php", url)
+            assert.matches("list=categorymembers", url)
+            return '{"continue":{"cmcontinue":"page|99"},"query":{"categorymembers":['
+                .. '{"pageid":42,"title":"臺灣鐵路"}]} }',
+                nil,
+                200
+        end)
+        local fa, fa_err = Wikisource:browse("wikisource:site:wikipedia:cat:Category:典範條目")
+        assert.is_nil(fa_err)
+        assert.equals(1, #fa.books)
+        assert.equals("[百科] 臺灣鐵路", fa.books[1].display_title)
+        assert.equals("html", fa.books[1].file_type)
+        assert.equals("wikisource:site:wikipedia:cat:Category:典範條目|cont:page|99", fa.next_url)
+        assert.equals(1, hits)
+
+        Wikisource:browse("wikisource:site:wikipedia:cat:Category:典範條目")
+        assert.equals(1, hits)
     end)
 end)

@@ -1803,7 +1803,7 @@ function DataGov.renderArticleHtml(book)
         "<head>",
         '<meta charset="utf-8"/>',
         "<title>" .. escapeHtml(title) .. "</title>",
-        "<style>" .. HTML_STYLE .. "</style>",
+        "<style>" .. HTML_STYLE .. (StringUtil.assertValidString(book.extra_css) and ("\n" .. book.extra_css) or "") .. "</style>",
         "</head>",
         "<body>",
         '<div class="cover-page">',
