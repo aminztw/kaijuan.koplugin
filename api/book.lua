@@ -64,7 +64,15 @@ end
 function Book.targetDir(book, folder, group_by_source)
     local base = (folder or "."):gsub("/+$", "")
     if type(book) == "table" and StringUtil.assertValidString(book.custom_subdir) then
-        return base .. "/" .. book.custom_subdir:gsub("^/+", ""):gsub("/+$", "")
+        local safe_parts = {}
+        for part in tostring(book.custom_subdir):gmatch("[^/\\]+") do
+            if part ~= "" and part ~= "." and part ~= ".." then
+                table.insert(safe_parts, part)
+            end
+        end
+        if #safe_parts > 0 then
+            return base .. "/" .. table.concat(safe_parts, "/")
+        end
     end
     if group_by_source and type(book) == "table" then
         local sub = Book.sourceFolderName(book.source)

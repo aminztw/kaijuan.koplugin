@@ -92,11 +92,8 @@ function TaipeiPub.expandPdfUrl(raw, pdf_base)
     return nil
 end
 
-function TaipeiPub.parseManifest(body)
-    local raw = IndexStore.stripBom(body)
-    local ok, decoded = pcall(JSON.decode, raw)
-    raw = nil
-    if not ok or type(decoded) ~= "table" or type(decoded.categories) ~= "table" then
+local function normalizeManifestDecoded(decoded)
+    if type(decoded) ~= "table" or type(decoded.categories) ~= "table" then
         return nil, "無法解析臺北市出版品書庫目錄（manifest.json）"
     end
     local cats = {}
@@ -132,13 +129,26 @@ function TaipeiPub.parseManifest(body)
         nil
 end
 
+function TaipeiPub.parseManifest(body)
+    local raw = IndexStore.stripBom(body)
+    local ok, decoded = pcall(JSON.decode, raw)
+    raw = nil
+    if not ok then
+        return nil, "無法解析臺北市出版品書庫目錄（manifest.json）"
+    end
+    return normalizeManifestDecoded(decoded)
+end
+
 function TaipeiPub.loadLocalManifest()
-    local body = IndexStore.loadBest({
+    local body, __, __, decoded = IndexStore.loadBest({
         builtin_path = IndexStore.resolvePluginPath(TaipeiPub.MANIFEST_RELPATH),
         cache_path = IndexStore.cachePath("taipei_pub/manifest.json"),
     })
     if not body then
         return nil, "找不到本機臺北市出版品書庫目錄檔"
+    end
+    if type(decoded) == "table" then
+        return normalizeManifestDecoded(decoded)
     end
     return TaipeiPub.parseManifest(body)
 end

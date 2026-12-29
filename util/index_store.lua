@@ -153,44 +153,44 @@ end
 
 -- 統一載入輔助函式：同時比對「外掛內建檔」與「熱更新快取檔」
 -- 僅在快取檔解析成功、schema_version 相符、且 generated_at 嚴格大於內建檔時才採用快取
--- 回傳 body, source ("cache"|"builtin"), meta
+-- 回傳 body, source ("cache"|"builtin"), meta, decoded（避免呼叫端重複 JSON.decode）
 function IndexStore.loadBest(opts)
     opts = opts or {}
     local builtin_body = readFile(opts.builtin_path)
     local cache_body = readFile(opts.cache_path)
 
-    local builtin_ok, builtin_meta = nil, nil
+    local builtin_decoded, builtin_meta = nil, nil
     if builtin_body then
-        builtin_ok, builtin_meta = IndexStore.validateJson(builtin_body, { is_array = opts.is_array })
+        builtin_decoded, builtin_meta = IndexStore.validateJson(builtin_body, { is_array = opts.is_array })
     end
 
     if cache_body then
-        local cache_ok, cache_meta = IndexStore.validateJson(cache_body, { is_array = opts.is_array })
-        if cache_ok and cache_meta then
-            if not builtin_ok then
+        local cache_decoded, cache_meta = IndexStore.validateJson(cache_body, { is_array = opts.is_array })
+        if cache_decoded and cache_meta then
+            if not builtin_decoded then
                 -- 無可用內建檔時才直接採用合法快取
-                return cache_body, "cache", cache_meta
+                return cache_body, "cache", cache_meta, cache_decoded
             end
             if opts.is_array then
                 -- 搭配 manifest 更新之陣列檔，由 opts.allow_cache_when_array 控制是否採用
                 if opts.allow_cache_when_array == true then
-                    return cache_body, "cache", cache_meta
+                    return cache_body, "cache", cache_meta, cache_decoded
                 end
             else
                 local same_schema = (cache_meta.schema_version == builtin_meta.schema_version)
                 local newer = (cache_meta.generated_at ~= "")
                     and (builtin_meta.generated_at == "" or cache_meta.generated_at > builtin_meta.generated_at)
                 if same_schema and newer then
-                    return cache_body, "cache", cache_meta
+                    return cache_body, "cache", cache_meta, cache_decoded
                 end
             end
         end
     end
 
-    if builtin_body and builtin_ok then
-        return builtin_body, "builtin", builtin_meta
+    if builtin_body and builtin_decoded then
+        return builtin_body, "builtin", builtin_meta, builtin_decoded
     end
-    return nil, nil, nil
+    return nil, nil, nil, nil
 end
 
 -- 原子寫入並驗證遠端索引：寫入 .part → JSON + schema_version + count > 0 驗證 → os.rename 覆蓋

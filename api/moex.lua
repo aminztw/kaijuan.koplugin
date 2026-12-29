@@ -12,6 +12,7 @@ local Moex = Source:extend {
     ID = "moex",
     NAME = "考選部歷屆試題",
     CAN_BROWSE = true,
+    SELF_EXPANDS_ZH = true,
 }
 
 Moex.RAW_BASE = "https://raw.githubusercontent.com/aminztw/kaijuan.koplugin/main/data/moex/"
@@ -48,6 +49,7 @@ local FETCH_TIMEOUT = 30
 local DETAIL_CACHE_TTL = 600
 local index_cache = nil
 local detail_mem_cache = Cache.new(DETAIL_CACHE_TTL, 4)
+local detail_search_cache = {}
 
 local function localBaseDir()
     return IndexStore.resolvePluginPath(Moex.LOCAL_DIR_RELPATH)
@@ -56,6 +58,7 @@ end
 function Moex.clearCache()
     index_cache = nil
     detail_mem_cache:clear()
+    detail_search_cache = {}
 end
 
 -- FAT32 安全檔名與子資料夾命名
@@ -118,7 +121,7 @@ function Moex.loadIndex()
     if index_cache then
         return index_cache, nil
     end
-    local body = IndexStore.loadBest({
+    local body, __, __, decoded = IndexStore.loadBest({
         builtin_path = localBaseDir() .. "/index.json",
         cache_path = IndexStore.cachePath("moex/index.json"),
     })
@@ -128,10 +131,14 @@ function Moex.loadIndex()
             return nil, err or "找不到本機考選部歷屆試題總目錄"
         end
         body = remote
+        decoded = nil
     end
-    local ok, decoded = pcall(JSON.decode, IndexStore.stripBom(body))
-    if not ok or type(decoded) ~= "table" or type(decoded.exams) ~= "table" then
-        return nil, "無法解析考選部總目錄 JSON"
+    if type(decoded) ~= "table" or type(decoded.exams) ~= "table" then
+        local ok, parsed = pcall(JSON.decode, IndexStore.stripBom(body))
+        if not ok or type(parsed) ~= "table" or type(parsed.exams) ~= "table" then
+            return nil, "無法解析考選部總目錄 JSON"
+        end
+        decoded = parsed
     end
     index_cache = decoded
     return decoded, nil
@@ -191,7 +198,11 @@ function Moex.loadExamDetail(exam_entry)
     if type(exam_entry) ~= "table" or not isValidDetailFilename(exam_entry.f) then
         return nil, "無效的考選部明細檔名"
     end
-    return IndexStore.loadVersionedJson(detailLoadOpts(exam_entry))
+    local detail, err = IndexStore.loadVersionedJson(detailLoadOpts(exam_entry))
+    if detail then
+        detail_search_cache[exam_entry.f] = { u = exam_entry.u or "", detail = detail }
+    end
+    return detail, err
 end
 
 local function makeSubjectBook(exam_entry, group_name, subj, pdf_base)
@@ -556,7 +567,15 @@ function Moex:search(query, page)
             })
         end
 
-        local cached_detail = readMatchingLocalDetail(entry)
+        local cached_entry = detail_search_cache[entry.f]
+        local entry_u = entry.u or ""
+        local cached_detail
+        if cached_entry and cached_entry.u == entry_u then
+            cached_detail = cached_entry.detail or nil
+        else
+            cached_detail = readMatchingLocalDetail(entry)
+            detail_search_cache[entry.f] = { u = entry_u, detail = cached_detail or false }
+        end
         if cached_detail then
             for __, subj in ipairs(cached_detail.common or {}) do
                 if matches(subj.n) then

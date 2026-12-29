@@ -2,8 +2,8 @@
 local JSON = require("json")
 local Source = require("kaijuan.api.source")
 local Book = require("kaijuan.api.book")
-local DataGov = require("kaijuan.api.datagov")
 local Http = require("kaijuan.util.http")
+local HtmlBook = require("kaijuan.util.htmlbook")
 local IndexStore = require("kaijuan.util.index_store")
 local StringUtil = require("kaijuan.util.stringutil")
 local ZhUtil = require("kaijuan.util.zhutil")
@@ -13,6 +13,7 @@ local OpenMuseum = Source:extend {
     NAME = "開放博物館",
     CAN_BROWSE = true,
     REQUIRES_NETWORK_FOR_SAVE = true,
+    SELF_EXPANDS_ZH = true,
 }
 
 OpenMuseum.BASE_URL = "https://openmuseum.tw"
@@ -39,60 +40,9 @@ local CATEGORY_LABELS = {
 local FETCH_TIMEOUT = 30
 local index_cache = nil
 
-local function escapeHtml(text)
-    if text == nil then
-        return ""
-    end
-    return (
-        tostring(text)
-            :gsub("&", "&amp;")
-            :gsub("<", "&lt;")
-            :gsub(">", "&gt;")
-            :gsub('"', "&quot;")
-    )
-end
-
-local function decodeHtmlEntities(s)
-    if type(s) ~= "string" or s == "" then
-        return ""
-    end
-    s = s:gsub("&#x([0-9a-fA-F]+);", function(hex)
-        local cp = tonumber(hex, 16)
-        if cp and cp > 0 and cp < 128 then
-            return string.char(cp)
-        end
-        return ""
-    end)
-    s = s:gsub("&#(%d+);", function(dec)
-        local cp = tonumber(dec)
-        if cp and cp > 0 and cp < 128 then
-            return string.char(cp)
-        end
-        return ""
-    end)
-    s = s:gsub("&quot;", '"')
-        :gsub("&apos;", "'")
-        :gsub("&#39;", "'")
-        :gsub("&nbsp;", " ")
-        :gsub("&lt;", "<")
-        :gsub("&gt;", ">")
-        :gsub("&amp;", "&")
-    return s
-end
-
-local function stripDangerousTags(html)
-    if type(html) ~= "string" then
-        return ""
-    end
-    local out = html
-    out = out:gsub("<!%-%-.-%-%->", "")
-    out = out:gsub("<[sS][cC][rR][iI][pP][tT][^>]*>.-</[sS][cC][rR][iI][pP][tT]>", "")
-    out = out:gsub("<[sS][tT][yY][lL][eE][^>]*>.-</[sS][tT][yY][lL][eE]>", "")
-    out = out:gsub("<[nN][oO][sS][cC][rR][iI][pP][tT][^>]*>.-</[nN][oO][sS][cC][rR][iI][pP][tT]>", "")
-    out = out:gsub("<[iI][fF][rR][aA][mM][eE][^>]*>.-</[iI][fF][rR][aA][mM][eE]>", "")
-    out = out:gsub("<[iI][fF][rR][aA][mM][eE][^>]*/>", "")
-    return out
-end
+local escapeHtml = HtmlBook.escapeHtml
+local decodeHtmlEntities = HtmlBook.decodeHtmlEntities
+local stripDangerousTags = HtmlBook.stripDangerousTags
 
 local function htmlToPlainText(html)
     if type(html) ~= "string" or html == "" then
@@ -239,7 +189,7 @@ function OpenMuseum.extractExhibitionJson(page_html)
         return nil, "找不到展覽結構資料（field-exhibition-josn）"
     end
     local sub = page_html:sub(start_idx)
-    local raw_json = sub:match('<div class="field%-item[^"]*">%s*(%b{})%s*</div>')
+    local raw_json = sub:match('<div class="field%-item[^"]*">%s*({.-})%s*</div>')
     if not raw_json then
         return nil, "無法擷取展覽 JSON 區塊"
     end
@@ -388,7 +338,11 @@ function OpenMuseum.buildOfflineHtml(id_or_hash, data_or_html, meta)
     if skipped_restricted > 0 then
         table.insert(
             body_parts,
-            '<p class="om-note">' .. escapeHtml(OpenMuseum.RESTRICTED_NOTICE) .. "（共 " .. skipped_restricted .. " 件）。</p>"
+            string.format(
+                '<p class="om-note">%s（共 %d 件）。</p>',
+                escapeHtml(OpenMuseum.RESTRICTED_NOTICE),
+                skipped_restricted
+            )
         )
     end
 
@@ -422,7 +376,7 @@ function OpenMuseum.buildOfflineHtml(id_or_hash, data_or_html, meta)
         table.insert(cover_meta, "更新日期：" .. meta.updated)
     end
 
-    return DataGov.renderArticleHtml({
+    return HtmlBook.renderArticleHtml({
         title = title,
         authors = agency,
         article_source_title = "開放博物館",
@@ -430,7 +384,8 @@ function OpenMuseum.buildOfflineHtml(id_or_hash, data_or_html, meta)
         cover_meta_lines = cover_meta,
         extra_css = ".om-note{color:#555;border-left:2px solid #888;padding-left:0.8em;margin:1em 0;}"
             .. " ul{margin:0.6em 0;padding-left:1.4em;} li{margin:0.35em 0;line-height:1.6;}",
-        body_html = table.concat(body_parts, "\n") .. "\n" .. table.concat(footer_parts, "\n"),
+        body_html = table.concat(body_parts, "\n"),
+        custom_footer_html = table.concat(footer_parts, "\n"),
     })
 end
 
@@ -442,7 +397,7 @@ function OpenMuseum.loadIndex()
     if index_cache then
         return index_cache, nil
     end
-    local body = IndexStore.loadBest({
+    local body, __, __, decoded = IndexStore.loadBest({
         builtin_path = IndexStore.resolvePluginPath(OpenMuseum.LOCAL_INDEX_RELPATH),
         cache_path = IndexStore.cachePath("openmuseum_index.json"),
     })
@@ -450,13 +405,17 @@ function OpenMuseum.loadIndex()
         local remote, err, status = Http.getBody(OpenMuseum.INDEX_URL, { timeout = 15 })
         if remote and (not status or status < 400) then
             body = remote
+            decoded = nil
         else
             return nil, err or "找不到本機開放博物館索引檔"
         end
     end
-    local ok, decoded = pcall(JSON.decode, IndexStore.stripBom(body))
-    if not ok or type(decoded) ~= "table" or type(decoded.items) ~= "table" then
-        return nil, "無法解析開放博物館索引 JSON"
+    if type(decoded) ~= "table" or type(decoded.items) ~= "table" then
+        local ok, parsed = pcall(JSON.decode, IndexStore.stripBom(body))
+        if not ok or type(parsed) ~= "table" or type(parsed.items) ~= "table" then
+            return nil, "無法解析開放博物館索引 JSON"
+        end
+        decoded = parsed
     end
     index_cache = decoded
     return decoded, nil
@@ -524,20 +483,26 @@ function OpenMuseum:browse(url)
         cat_id = url:match("^openmuseum:cat:([%w_]+)$") or "all"
     end
 
+    local all_items = idx_data.items or {}
+    local cat_counts = { all = #all_items }
+    local books = {}
+    for __, item in ipairs(all_items) do
+        if item.c then
+            cat_counts[item.c] = (cat_counts[item.c] or 0) + 1
+        end
+        if cat_id == "all" or item.c == cat_id then
+            table.insert(books, makeBook(item))
+        end
+    end
+
     local chips = {}
     for __, cat in ipairs(OpenMuseum.CATEGORIES) do
         table.insert(chips, {
             label = cat.title,
+            count = cat_counts[cat.id] or 0,
             url = "openmuseum:cat:" .. cat.id,
             active = (cat.id == cat_id),
         })
-    end
-
-    local books = {}
-    for __, item in ipairs(idx_data.items or {}) do
-        if cat_id == "all" or item.c == cat_id then
-            table.insert(books, makeBook(item))
-        end
     end
 
     local title = (cat_id == "all") and "開放博物館 · 主題展示"
@@ -553,17 +518,23 @@ function OpenMuseum:browse(url)
         nil
 end
 
-function OpenMuseum:search(query)
-    if not StringUtil.assertValidString(query) then
-        return { books = {}, next_url = nil }, nil
+function OpenMuseum:search(query, page)
+    if (tonumber(page) or 1) > 1 then
+        return {}, nil, nil
+    end
+    local trimmed = StringUtil.trim(query or "")
+    if trimmed == "" then
+        return {}, nil, nil
     end
     local idx_data, err = OpenMuseum.loadIndex()
     if not idx_data then
         return nil, err
     end
 
-    local matcher = ZhUtil.buildMatcher and ZhUtil.buildMatcher(query)
-    local q_lower = query:lower()
+    local needles = {}
+    for __, variant in ipairs(ZhUtil.expandQuery(trimmed)) do
+        table.insert(needles, variant:lower())
+    end
     local books = {}
     for __, item in ipairs(idx_data.items or {}) do
         local hay = table.concat({
@@ -571,21 +542,23 @@ function OpenMuseum:search(query)
             item.a or "",
             item.s or "",
             item.l or "",
-        }, " ")
+        }, " "):lower()
         local matched = false
-        if matcher then
-            matched = matcher(hay)
-        else
-            matched = hay:lower():find(q_lower, 1, true) ~= nil
+        for __, needle in ipairs(needles) do
+            if hay:find(needle, 1, true) then
+                matched = true
+                break
+            end
         end
         if matched then
             table.insert(books, makeBook(item))
         end
     end
-    return { books = books, next_url = nil }, nil
+    return books, nil, nil
 end
 
-function OpenMuseum:saveBook(book, dest_path, _part_path, _opts)
+function OpenMuseum:saveBook(book, dest_path, part_path, opts)
+    opts = opts or {}
     local url = book and (book.download_url or OpenMuseum.exhibitionUrl(book.id))
     if not url then
         return nil, "缺少有效的開放博物館展覽網址"
@@ -599,13 +572,11 @@ function OpenMuseum:saveBook(book, dest_path, _part_path, _opts)
         return nil, build_err or "轉換離線 HTML 失敗"
     end
 
-    local f, ferr = io.open(dest_path, "wb")
-    if not f then
-        return nil, "無法寫入檔案：" .. tostring(ferr)
-    end
-    f:write(offline_html)
-    f:close()
-    return dest_path, nil
+    return Http.saveContent(offline_html, dest_path, {
+        file_type = "html",
+        part_path = part_path,
+        overwrite = (opts.overwrite == true),
+    })
 end
 
 return OpenMuseum

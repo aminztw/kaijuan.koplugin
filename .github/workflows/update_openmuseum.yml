@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -28,9 +28,15 @@ jobs:
           python-version: '3.11'
 
       - name: Fetch Open Museum index
+        env:
+          INPUT_LIMIT: ${{ inputs.limit }}
         run: |
-          if [ -n "${{ github.event.inputs.limit }}" ] && [ "${{ github.event.inputs.limit }}" != "0" ]; then
-            python3 scripts/fetch_openmuseum.py --limit "${{ github.event.inputs.limit }}" --workers 4 --delay 0.1
+          if [ -n "${INPUT_LIMIT}" ] && [ "${INPUT_LIMIT}" != "0" ]; then
+            if ! [[ "${INPUT_LIMIT}" =~ ^[0-9]+$ ]]; then
+              echo "ERROR: limit must be a non-negative integer" >&2
+              exit 1
+            fi
+            python3 scripts/fetch_openmuseum.py --limit "${INPUT_LIMIT}" --workers 4 --delay 0.1
           else
             python3 scripts/fetch_openmuseum.py --workers 4 --delay 0.1
           fi

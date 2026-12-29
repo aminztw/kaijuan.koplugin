@@ -37,7 +37,16 @@ TAIPEI_PUB_DIR = ROOT / "data" / "taipei_pub"
 BASE_URL = "https://openmuseum.tw"
 LIST_URL = f"{BASE_URL}/exhibitions?page={{page}}"
 EXHIBITION_URL = f"{BASE_URL}/muse/exhibition/{{eid}}"
-USER_AGENT = "kaijuan.koplugin/1.5.0 (https://github.com/aminztw/kaijuan.koplugin)"
+def _read_plugin_version() -> str:
+    ver_file = ROOT / "version.txt"
+    if ver_file.exists():
+        text = ver_file.read_text("utf-8").strip()
+        if text:
+            return text
+    return "1.5.0"
+
+
+USER_AGENT = f"kaijuan.koplugin/{_read_plugin_version()} (https://github.com/aminztw/kaijuan.koplugin)"
 
 MIN_BODY_CHARS = 1500
 MIN_OPEN_RATIO = 0.50

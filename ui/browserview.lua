@@ -9,6 +9,20 @@ local UIKit = require("kaijuan.ui.uikit")
 
 local BrowserView = {}
 
+local function recordLastShelf(source, url, title, on_shelves_changed)
+    if source and StringUtil.assertValidString(source.ID) then
+        Settings:setLastShelf({
+            source_id = source.ID,
+            url = url or "",
+            title = title or source.NAME or "",
+            source_name = source.NAME or "",
+        })
+    end
+    if type(on_shelves_changed) == "function" then
+        on_shelves_changed()
+    end
+end
+
 function BrowserView.openBookWithChapters(deps, book, source, on_open_book, refresh_cb, download_direct)
     local fallback = function()
         if download_direct then
@@ -796,19 +810,21 @@ local function buildShelfViewClass(deps)
             for j = i, math.min(i + 1, #chips) do
                 local chip = chips[j]
                 table.insert(row, {
-                    text = string.format("%s（%d）", chip.label, chip.count),
+                    text = chip.count and string.format("%s（%d）", chip.label, chip.count) or tostring(chip.label or ""),
                     callback = function()
                         deps.UIManager:close(dialog)
                         if chip.url and self.source and type(self.source.browse) == "function" then
                             local data, err = self.source:browse(chip.url)
                             if data then
+                                local new_title = data.title or (self.current and self.current.title)
                                 self.current = {
                                     url = chip.url,
-                                    title = data.title or (self.current and self.current.title),
+                                    title = new_title,
                                     data = data,
                                 }
                                 self.filter_query = ""
                                 self.page = 1
+                                recordLastShelf(self.source, chip.url, new_title, self.on_shelves_changed)
                                 self:refresh()
                             elseif err then
                                 deps.UIManager:show(deps.InfoMessage:new {
@@ -1126,13 +1142,15 @@ local function buildShelfViewClass(deps)
                     data = self.current.data,
                     page = self.page,
                 })
+                local new_title = data.title or folder.title or self.source.NAME
                 self.current = {
                     url = folder.url,
-                    title = data.title or folder.title or self.source.NAME,
+                    title = new_title,
                     data = data,
                 }
                 self.filter_query = ""
                 self.page = 1
+                recordLastShelf(self.source, folder.url, new_title, self.on_shelves_changed)
                 self:refresh()
             end,
         })
@@ -1327,7 +1345,8 @@ local function buildShelfViewClass(deps)
         local can_add_custom = (depth == 0) and self.source and (type(self.source.discover) == "function")
         local right_buttons = {}
         local bookmark = data.bookmark_entry
-        if type(bookmark) == "table" and StringUtil.assertValidString(bookmark.id) then
+        local has_dataset_bookmark = type(bookmark) == "table" and StringUtil.assertValidString(bookmark.id)
+        if has_dataset_bookmark then
             local is_saved = false
             for __, existing in ipairs(Settings:getDataGovDatasets()) do
                 if existing.id == bookmark.id then
@@ -1356,6 +1375,49 @@ local function buildShelfViewClass(deps)
                             or "已收藏至「我的收藏與自訂」！",
                         timeout = 2,
                     })
+                    self:refresh()
+                end,
+            })
+        elseif
+            self.source
+            and StringUtil.assertValidString(self.source.ID)
+            and (depth > 0 or StringUtil.assertValidString(self.current and self.current.url))
+        then
+            local cur_url = (self.current and self.current.url) or ""
+            local cur_title = (self.current and self.current.title) or self.source.NAME or ""
+            local is_pinned = Settings:isShelfPinned(self.source.ID, cur_url)
+            table.insert(right_buttons, {
+                text = is_pinned and "★ 常逛" or "☆ 常逛",
+                width = sc(78),
+                primary = is_pinned,
+                callback = function()
+                    if is_pinned then
+                        Settings:removePinnedShelf(self.source.ID, cur_url)
+                        deps.UIManager:show(deps.InfoMessage:new {
+                            text = "已取消常逛收藏。",
+                            timeout = 2,
+                        })
+                    else
+                        local added, add_err = Settings:addPinnedShelf({
+                            source_id = self.source.ID,
+                            url = cur_url,
+                            title = cur_title,
+                            source_name = self.source.NAME or "",
+                        })
+                        if not added then
+                            deps.UIManager:show(deps.InfoMessage:new {
+                                text = tostring(add_err),
+                            })
+                            return
+                        end
+                        deps.UIManager:show(deps.InfoMessage:new {
+                            text = "已加入「★ 常逛分類」！",
+                            timeout = 2,
+                        })
+                    end
+                    if type(self.on_shelves_changed) == "function" then
+                        self.on_shelves_changed()
+                    end
                     self:refresh()
                 end,
             })
@@ -1608,23 +1670,30 @@ function BrowserView.browseSource(source, initial_url, on_open_book, opts)
                 return nil
             end
             if not data then
-                deps.UIManager:show(deps.InfoMessage:new {
-                    text = "載入目錄失敗：\n" .. UIKit.friendlyError(err),
-                })
+                if type(opts.on_error) == "function" then
+                    opts.on_error(err)
+                else
+                    deps.UIManager:show(deps.InfoMessage:new {
+                        text = "載入目錄失敗：\n" .. UIKit.friendlyError(err),
+                    })
+                end
                 return nil
             end
+            local cur_title = data.title or source.NAME
+            recordLastShelf(source, initial_url, cur_title, opts.on_shelves_changed)
             local View = buildShelfViewClass(deps)
             local view = View:new {
                 source = source,
                 current = {
                     url = initial_url,
-                    title = data.title or source.NAME,
+                    title = cur_title,
                     data = data,
                 },
                 stack = {},
                 page = 1,
                 on_open_book = on_open_book,
                 on_downloaded = opts.on_downloaded,
+                on_shelves_changed = opts.on_shelves_changed,
             }
             deps.UIManager:show(view)
             return view

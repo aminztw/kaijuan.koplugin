@@ -63,7 +63,7 @@ Listed in default Browse order:
 | **CBETA 中華電子佛典** ([`DILA-edu/CBETA-txt`](https://github.com/DILA-edu/CBETA-txt)) | Non-commercial free distribution | **Featured Sutras** pinned + Prajñāpāramitā, Lotus, Pure Land, Chan, Avataṃsaka, etc. (per-juan download for long sutras) | Clean offline HTML (streaming parser, juan/chapter TOC, pure-CSS cover) |
 
 - **Custom OPDS**: Add a URL under **我的書庫** (auto-probes `/opds`), with nested folder navigation and optional login credentials.
-- **Three tabs & overflow menu**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category), and **我的書庫** (manage OPDS). Tap the top-right menu icon (`☰`) for **Guide**, **Settings** (including per-source subfolders), **Recent Downloads**, **Update Local Indexes**, **Check for Updates**, and **Close**.
+- **Three tabs & overflow menu**: **找書** (search, quick picks, recent downloads), **逛書架** (browse by category; tap **☆ 常逛** inside any shelf to pin up to 8 shortcuts, shown at the top of Browse alongside **★ 常逛分類** and **↺ 上次瀏覽**), and **我的書庫** (manage OPDS). Tap the top-right menu icon (`☰`) for **Guide**, **Settings** (including per-source subfolders), **Recent Downloads**, **Update Local Indexes**, **Check for Updates**, and **Close**.
 - **Taiwan Gov Library customization**: Tap **自訂** inside the shelf to explore official publications, bookmark items with one tap (`★ 收藏`), or add a `data.gov.tw` dataset ID into **我的收藏與自訂**.
 
 > [!TIP]

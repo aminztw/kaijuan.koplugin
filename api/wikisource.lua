@@ -982,9 +982,9 @@ function Wikisource.renderCleanHtml(site_or_id, page_title, raw_html, opts)
 
     local source_url = opts.source_url or buildCanonicalUrl(site, page_title)
     local download_date = opts.download_date or os.date("%Y-%m-%d")
-    local DataGov = require("kaijuan.api.datagov")
+    local HtmlBook = require("kaijuan.util.htmlbook")
 
-    return DataGov.renderArticleHtml({
+    return HtmlBook.renderArticleHtml({
         title = title,
         authors = site.name,
         article_source_title = site.name .. "（" .. site.domain .. "）",

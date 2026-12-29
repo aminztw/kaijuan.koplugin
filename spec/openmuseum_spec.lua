@@ -123,9 +123,63 @@ describe("OpenMuseum", function()
         assert.is_not_nil(html:find("策展人｜陳小明", 1, true))
         assert.is_not_nil(html:find("https://openmuseum.tw/muse/exhibition/" .. eid, 1, true))
         assert.is_not_nil(html:find("僅供個人非商業閱讀", 1, true))
+
+        -- 驗證僅輸出單一 <footer>，且不混入 data.gov.tw / OGDL-TW-1.0 預設頁尾
+        local footer_count = 0
+        for __ in html:gmatch("<footer[%s>]") do
+            footer_count = footer_count + 1
+        end
+        assert.equals(1, footer_count)
+        assert.is_nil(html:find("data.gov.tw", 1, true))
+        assert.is_nil(html:find("OGDL-TW-1.0", 1, true))
     end)
 
-    it("browses by category chips and searches across cached index", function()
+    it("handles unmatched braces in exhibition JSON and decodes non-ASCII HTML entities", function()
+        local HtmlBook = require("kaijuan.util.htmlbook")
+        assert.equals("—", HtmlBook.decodeHtmlEntities("&#8212;"))
+        assert.equals("中", HtmlBook.decodeHtmlEntities("&#x4E2D;"))
+        assert.equals("—", HtmlBook.decodeHtmlEntities("&mdash;"))
+
+        local tricky_html = '<div class="field field-name-field-exhibition-josn">'
+            .. '<div class="field-item even">'
+            .. '{"front":{"id":"front","type":"front","title":"含 { 括號的展名"}}'
+            .. "</div></div>"
+        local parsed, perr = OpenMuseum.extractExhibitionJson(tricky_html)
+        assert.is_nil(perr)
+        assert.equals("含 { 括號的展名", parsed.front.title)
+    end)
+
+    it("saves offline HTML atomically via Http.saveContent without overwriting existing file", function()
+        local Http = require("kaijuan.util.http")
+        local eid = "33333333333333333333333333333333"
+        local mock_page = '<div class="field-name-field-exhibition-josn"><div class="field-item even">'
+            .. '{"front":{"id":"front","type":"front","weight":0,"title":"原子寫入測試展","desc":"前言"},'
+            .. '"ch1":{"id":"ch1","type":"text","weight":1,"title":"章節一","desc":"內文測試"},'
+            .. '"thanks":{"id":"thanks","type":"thanks","weight":99,"desc":"測試團隊"}}'
+            .. "</div></div>"
+        Http.setHandler(function(url)
+            return mock_page, nil, 200, url
+        end)
+
+        local book = {
+            id = "om_" .. eid,
+            title = "原子寫入測試展",
+            authors = "測試館",
+            license = "CC BY",
+            download_url = OpenMuseum.exhibitionUrl(eid),
+        }
+        local dest = helper.TMP_ROOT .. "/om_atomic.html"
+        local p1, err1 = OpenMuseum:saveBook(book, dest, dest .. ".part", { overwrite = false })
+        assert.is_nil(err1)
+        assert.equals(dest, p1)
+
+        local p2, err2 = OpenMuseum:saveBook(book, dest, dest .. ".part", { overwrite = false })
+        assert.is_nil(err2)
+        assert.equals(helper.TMP_ROOT .. "/om_atomic (2).html", p2)
+    end)
+
+    it("browses by category chips and searches across cached index and MultiSearch", function()
+        local MultiSearch = require("kaijuan.api.multisearch")
         local sample = '{"schema_version":1,"generated_at":"2099-01-01T00:00:00Z","total":2,"items":['
             .. '{"id":"om_11111111111111111111111111111111","t":"臺灣古蹟巡禮","a":"中研院","c":"history","l":"CC BY","u":"","s":"歷史簡介"},'
             .. '{"id":"om_22222222222222222222222222222222","t":"蘭嶼海洋生態","a":"科博館","c":"nature","l":"CC0","u":"","s":"自然簡介"}'
@@ -135,13 +189,28 @@ describe("OpenMuseum", function()
         local all_view = assert(OpenMuseum:browse("openmuseum:cat:all"))
         assert.equals(2, #all_view.books)
         assert.equals(5, #all_view.filter_chips)
+        assert.equals(2, all_view.filter_chips[1].count)
+        assert.equals(1, all_view.filter_chips[2].count)
 
         local nat_view = assert(OpenMuseum:browse("openmuseum:cat:nature"))
         assert.equals(1, #nat_view.books)
         assert.equals("蘭嶼海洋生態", nat_view.books[1].title)
 
-        local srch = assert(OpenMuseum:search("臺灣古蹟"))
-        assert.equals(1, #srch.books)
-        assert.equals("臺灣古蹟巡禮", srch.books[1].title)
+        local books, serr = OpenMuseum:search("臺灣古蹟", 1)
+        assert.is_nil(serr)
+        assert.equals(1, #books)
+        assert.equals("臺灣古蹟巡禮", books[1].title)
+
+        local page2 = OpenMuseum:search("臺灣古蹟", 2)
+        assert.equals(0, #page2)
+
+        -- 驗證透過 MultiSearch 串接且支援繁簡雙向查詢
+        local ms_hant = MultiSearch.search("臺灣古蹟", { sources = { "openmuseum" } })
+        assert.equals(1, #ms_hant.books)
+        assert.equals("臺灣古蹟巡禮", ms_hant.books[1].title)
+
+        local ms_hans = MultiSearch.search("台湾古迹", { sources = { "openmuseum" } })
+        assert.equals(1, #ms_hans.books)
+        assert.equals("臺灣古蹟巡禮", ms_hans.books[1].title)
     end)
 end)

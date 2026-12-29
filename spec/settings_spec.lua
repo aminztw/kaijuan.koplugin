@@ -164,4 +164,78 @@ describe("Settings", function()
         assert.equals("article_json", art.kind)
         assert.equals("article_json", Settings:getDataGovDatasets()[1].kind)
     end)
+
+    it("manages pinned shelves with in-place dedup, order preservation, and cap of 8", function()
+        assert.same({}, Settings:getPinnedShelves())
+        assert.is_false(Settings:isShelfPinned("datagov", "datagov:taipei_pub"))
+
+        local nil_entry, bad_err = Settings:addPinnedShelf({ title = "缺少書源" })
+        assert.is_nil(nil_entry)
+        assert.is_not_nil(bad_err)
+
+        for i = 1, 8 do
+            local added, err = Settings:addPinnedShelf({
+                source_id = "src_" .. i,
+                url = "url:" .. i,
+                title = "分類 " .. i,
+                source_name = "書源 " .. i,
+            })
+            assert.is_nil(err)
+            assert.equals("src_" .. i, added.source_id)
+        end
+        assert.equals(8, #Settings:getPinnedShelves())
+        assert.is_true(Settings:isShelfPinned("src_3", "url:3"))
+
+        -- 重複 (source_id, url) 會原地更新，不改變順序且不受上限阻擋
+        local updated, upd_err = Settings:addPinnedShelf({
+            source_id = "src_3",
+            url = "url:3",
+            title = "分類 3（新版）",
+            source_name = "書源 3",
+        })
+        assert.is_nil(upd_err)
+        assert.equals("分類 3（新版）", updated.title)
+        local after_upd = Settings:getPinnedShelves()
+        assert.equals(8, #after_upd)
+        assert.equals("src_3", after_upd[3].source_id)
+        assert.equals("分類 3（新版）", after_upd[3].title)
+
+        -- 第 9 筆應被上限拒絕
+        local over, over_err = Settings:addPinnedShelf({
+            source_id = "src_9",
+            url = "url:9",
+            title = "分類 9",
+        })
+        assert.is_nil(over)
+        assert.is_not_nil(over_err)
+
+        Settings:removePinnedShelf("src_3", "url:3")
+        assert.is_false(Settings:isShelfPinned("src_3", "url:3"))
+        assert.equals(7, #Settings:getPinnedShelves())
+
+        Settings:clearPinnedShelves()
+        assert.same({}, Settings:getPinnedShelves())
+    end)
+
+    it("stores, retrieves, and clears last visited shelf", function()
+        assert.is_nil(Settings:getLastShelf())
+        assert.is_nil(Settings:setLastShelf({ url = "no_source" }))
+
+        local saved = assert(Settings:setLastShelf({
+            source_id = "openmuseum",
+            url = "openmuseum:cat:history",
+            title = "開放博物館 · 歷史考古",
+            source_name = "開放博物館",
+            visited_at = 123456,
+        }))
+        assert.equals("openmuseum", saved.source_id)
+        assert.equals("openmuseum:cat:history", saved.url)
+        assert.equals(123456, saved.visited_at)
+
+        local loaded = assert(Settings:getLastShelf())
+        assert.equals("開放博物館 · 歷史考古", loaded.title)
+
+        Settings:clearLastShelf()
+        assert.is_nil(Settings:getLastShelf())
+    end)
 end)

@@ -487,6 +487,15 @@ describe("UI Redesign", function()
             assert.is_string(page.subtitle)
             assert.equals(3, #page.cards)
         end
+        local src_page = pages[2]
+        assert.equals("sources", src_page.key)
+        assert.equals("內建多個免費合法中文書源", src_page.subtitle)
+        local joined = ""
+        for __, c in ipairs(src_page.cards) do
+            joined = joined .. (c.title or "") .. (c.body or "")
+        end
+        assert.is_not_nil(joined:find("開放博物館", 1, true))
+        assert.is_not_nil(joined:find("考選部", 1, true))
     end)
 
     it("filters and merges search results cleanly without duplicates", function()
@@ -1628,5 +1637,151 @@ describe("UI Redesign", function()
         assert.is_false(UIKit.getTheme(c_deps).is_color)
         assert.is_nil(UIKit.getSourceColor(c_deps, "datagov"))
         Settings:setColorUI("auto")
+    end)
+
+    it("tracks last shelf, toggles pinned shelves in ShelfView, and shows shortcuts on Browse tab", function()
+        local deps, state = createMockDeps { scale = 1.8, real_text_height = true }
+        UIKit._setDepsForTest(deps)
+        Settings:clearPinnedShelves()
+        Settings:clearLastShelf()
+
+        local function collectTexts(widget, out)
+            out = out or {}
+            if type(widget) ~= "table" then
+                return out
+            end
+            if type(widget.text) == "string" then
+                table.insert(out, widget.text)
+            end
+            for i = 1, #widget do
+                collectTexts(widget[i], out)
+            end
+            if type(widget.frame) == "table" then
+                collectTexts(widget.frame, out)
+            end
+            if type(widget.callback) == "function" and type(widget.text) == "string" then
+                out._buttons = out._buttons or {}
+                out._buttons[widget.text] = widget.callback
+            end
+            return out
+        end
+
+        -- 未收藏且無紀錄時，逛書架頂端不顯示任何捷徑列
+        local empty_home = HomeView.show(function() end, { initial_tab = "browse" })
+        local empty_texts = collectTexts(empty_home[1])
+        local found_shortcut = false
+        for __, txt in ipairs(empty_texts) do
+            if txt:find("常逛分類", 1, true) or txt:find("上次", 1, true) then
+                found_shortcut = true
+            end
+        end
+        assert.is_false(found_shortcut)
+
+        -- 模擬支援 ID、分類資料夾與 filter_chips 的書源
+        local mock_src = {
+            ID = "mock_pinned_src",
+            NAME = "模擬書庫",
+            CAN_BROWSE = true,
+            needsOnline = function()
+                return false
+            end,
+            browse = function(__, url)
+                if not url then
+                    return {
+                        title = "模擬書庫首頁",
+                        folders = { { title = "精選專區", url = "mock:featured" } },
+                        books = {},
+                    },
+                        nil
+                elseif url == "mock:featured" then
+                    return {
+                        title = "精選專區",
+                        folders = {},
+                        books = { { id = "m1", source = "mock_pinned_src", title = "書 A", display_title = "書 A" } },
+                        filter_chips = {
+                            { label = "歷史", url = "mock:chip:history" },
+                        },
+                    },
+                        nil
+                elseif url == "mock:chip:history" then
+                    return {
+                        title = "精選專區 · 歷史",
+                        folders = {},
+                        books = { { id = "m1", source = "mock_pinned_src", title = "書 A", display_title = "書 A" } },
+                        filter_chips = {
+                            { label = "歷史", url = "mock:chip:history" },
+                        },
+                    },
+                        nil
+                end
+                return nil, "not found"
+            end,
+        }
+
+        local shelf = BrowserView.browseSource(mock_src, nil, function() end)
+        local last = Settings:getLastShelf()
+        assert.is_not_nil(last)
+        assert.equals("mock_pinned_src", last.source_id)
+        assert.equals("", last.url)
+
+        -- 進入子資料夾後會更新 last_shelf 並出現「☆ 常逛」按鈕
+        shelf:openFolder({ title = "精選專區", url = "mock:featured" })
+        last = Settings:getLastShelf()
+        assert.equals("mock:featured", last.url)
+        assert.equals("精選專區", last.title)
+
+        local shelf_texts = collectTexts(shelf[1])
+        assert.is_not_nil(shelf_texts._buttons["☆ 常逛"])
+        shelf_texts._buttons["☆ 常逛"]()
+        assert.is_true(Settings:isShelfPinned("mock_pinned_src", "mock:featured"))
+
+        local shelf_after_pin = collectTexts(shelf[1])
+        assert.is_not_nil(shelf_after_pin._buttons["★ 常逛"])
+
+        -- 點擊無 count 的快篩 chip 仍能正常切換並更新 last_shelf
+        local chip_dialog = shelf:openQuickFilterDialog(shelf.current.data.filter_chips)
+        assert.equals("歷史", chip_dialog.buttons[1][1].text)
+        chip_dialog.buttons[1][1].callback()
+        last = Settings:getLastShelf()
+        assert.equals("mock:chip:history", last.url)
+
+        -- 回到逛書架頂端，應同時顯示「★ 常逛分類 (1)」與「↺ 上次：...」，且高度不溢出
+        local home = HomeView.show(function() end, { initial_tab = "browse" })
+        local home_texts = collectTexts(home[1])
+        assert.is_not_nil(home_texts._buttons["★ 常逛分類 (1)"])
+        local has_last_btn = false
+        for __, txt in ipairs(home_texts) do
+            if txt:find("↺ 上次：", 1, true) then
+                has_last_btn = true
+            end
+        end
+        assert.is_true(has_last_btn)
+        local main_col = home[1][1][1]
+        local footer_node = home[1][2]
+        local main_h = main_col:getSize().h
+        local footer_h = (footer_node and footer_node[1] and footer_node[1][1] and footer_node[1][1]:getSize().h) or 0
+        assert(main_h + footer_h <= 1448, string.format("browse overflow: %d + %d > 1448", main_h, footer_h))
+
+        -- 失效／已移除書源捷徑會透過 ConfirmBox 提示並允許移除
+        state.shown = {}
+        HomeView.openSavedShelf(deps, {
+            source_id = "deleted_source_xyz",
+            url = "deleted:url",
+            title = "已移除書庫",
+            source_name = "舊書庫",
+        }, function() end, function() end, "pinned")
+        assert.is_not_nil(state.shown[#state.shown])
+        assert.equals("移除捷徑", state.shown[#state.shown].ok_text)
+        assert.equals("function", type(state.shown[#state.shown].ok_callback))
+
+        Settings:addPinnedShelf({
+            source_id = "deleted_source_xyz",
+            url = "deleted:url",
+            title = "已移除書庫",
+            source_name = "舊書庫",
+        })
+        assert.is_true(Settings:isShelfPinned("deleted_source_xyz", "deleted:url"))
+        state.shown[#state.shown].ok_callback()
+        assert.is_false(Settings:isShelfPinned("deleted_source_xyz", "deleted:url"))
     end)
 end)

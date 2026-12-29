@@ -65,10 +65,12 @@ describe("IndexStore & Book Source Folders", function()
         -- 4. schema_version 相符且 generated_at 嚴格較新 -> 採用快取檔
         local newer_json = '{"schema_version":1,"generated_at":"2026-12-28T00:00:00Z","items":[{"id":99}]}'
         helper.writeFile(cache_path, newer_json)
-        local b4, s4, m4 = IndexStore.loadBest({ builtin_path = builtin_path, cache_path = cache_path })
+        local b4, s4, m4, d4 = IndexStore.loadBest({ builtin_path = builtin_path, cache_path = cache_path })
         assert.equals("cache", s4)
         assert.equals(newer_json, b4)
         assert.equals(1, m4.count)
+        assert.is_table(d4)
+        assert.equals(99, d4.items[1].id)
     end)
 
     it("writes remote index atomically, rejects invalid/empty JSON, preserves old cache, and cleans .part", function()
@@ -130,6 +132,16 @@ describe("IndexStore & Book Source Folders", function()
 
         -- HTTP 404 友好提示包含更新本地索引建議
         assert.matches("更新本地索引", Format.friendlyError("HTTP 404"))
+
+        -- custom_subdir 防護路徑穿越（移除 .. 與 . 片段與反斜線）
+        assert.equals(
+            base .. "/etc/passwd",
+            Book.targetDir({ source = "moex", custom_subdir = "../../etc\\passwd" }, base, true)
+        )
+        assert.equals(
+            base .. "/維基文庫",
+            Book.targetDir({ source = "wikisource", custom_subdir = ".././" }, base, true)
+        )
     end)
 
     it("loads versioned split JSON with u-hash validation, caching, and invalidation", function()

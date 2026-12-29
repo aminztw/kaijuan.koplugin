@@ -93,4 +93,28 @@ describe("MultiSearch", function()
         assert.equals(2, #more.books)
         assert.is_nil(more.next_pages.mock_opds)
     end)
+
+    it("calls SELF_EXPANDS_ZH sources only once even when expand_zh is enabled", function()
+        local calls = {}
+        Sources.registerDynamic("mock_self_zh", {
+            ID = "mock_self_zh",
+            NAME = "Mock Self ZH",
+            SELF_EXPANDS_ZH = true,
+            search = function(__, q, page)
+                table.insert(calls, q .. ":" .. tostring(page))
+                return {
+                    { id = "s1", source = "mock_self_zh", title = "臺灣歷史", display_title = "臺灣歷史" },
+                },
+                    nil,
+                    nil
+            end,
+        })
+
+        local res = MultiSearch.search("臺灣", {
+            sources = { "mock_self_zh" },
+            expand_zh = true,
+        })
+        assert.same({ "臺灣:1" }, calls)
+        assert.equals(1, #res.books)
+    end)
 end)
