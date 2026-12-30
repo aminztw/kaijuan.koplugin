@@ -1076,7 +1076,10 @@ describe("UI Redesign", function()
             end,
         }
         local shelf = BrowserView.browseSource(mock_source, nil, function() end)
-        assert.is_not_nil(findButton("過濾"))
+        assert.is_nil(findButton("關閉"))
+        assert.is_not_nil(findButton("☰"))
+        local overflow = shelf:openOverflowMenu()
+        assert.equals("過濾目前清單", overflow.buttons[1][1].text)
 
         -- 開啟過濾對話框並套用關鍵字
         local dlg = shelf:openFilterDialog()
@@ -1170,9 +1173,17 @@ describe("UI Redesign", function()
         }
 
         local shelf = BrowserView.browseSource(mock_source, nil, function() end)
-        -- 頂部不再顯示滿版技術按鈕，改為右上角「自訂」按鈕
+        -- 頂部不再顯示滿版技術按鈕，改收進右上角「☰」選單
         assert.is_nil(findButton("＋ 加入政府開放資料集（data.gov.tw ID／JSON 網址）"))
-        assert.is_not_nil(findButton("自訂"))
+        assert.is_not_nil(findButton("☰"))
+        local overflow = shelf:openOverflowMenu()
+        local has_custom_entry = false
+        for __, row in ipairs(overflow.buttons) do
+            if row[1].text == "自訂政府資料集" then
+                has_custom_entry = true
+            end
+        end
+        assert.is_true(has_custom_entry)
 
         local menu = shelf:openDataGovCustomMenu()
         assert.matches("一般閱讀直接逛下方精選分類即可", menu.title)
@@ -1221,17 +1232,26 @@ describe("UI Redesign", function()
         }
 
         local shelf = BrowserView.browseSource(mock_source, "datagov:index:175401", function() end)
-        local fav_btn = findButton("★ 收藏")
-        assert.is_not_nil(fav_btn)
-        fav_btn.callback()
+        local function findMenuItem(menu, label)
+            for __, row in ipairs(menu.buttons) do
+                if row[1].text == label then
+                    return row[1]
+                end
+            end
+            return nil
+        end
+
+        local fav_item = findMenuItem(shelf:openOverflowMenu(), "收藏此資料集")
+        assert.is_not_nil(fav_item)
+        fav_item.callback()
         assert.equals(1, #Settings:getDataGovDatasets())
         assert.equals("ds_175401", Settings:getDataGovDatasets()[1].id)
 
-        local saved_btn = findButton("✓ 已收藏")
-        assert.is_not_nil(saved_btn)
-        saved_btn.callback()
+        local saved_item = findMenuItem(shelf:openOverflowMenu(), "取消收藏此資料集")
+        assert.is_not_nil(saved_item)
+        saved_item.callback()
         assert.equals(0, #Settings:getDataGovDatasets())
-        assert.is_not_nil(findButton("★ 收藏"))
+        assert.is_not_nil(findMenuItem(shelf:openOverflowMenu(), "收藏此資料集"))
     end)
 
     it("closes all stacked screens in one tap while keeping back navigation single-level", function()
@@ -1758,19 +1778,26 @@ describe("UI Redesign", function()
         assert.equals("mock_pinned_src", last.source_id)
         assert.equals("", last.url)
 
-        -- 進入子資料夾後會更新 last_shelf 並出現「☆ 常逛」按鈕
+        -- 進入子資料夾後會更新 last_shelf，並於「☰」選單內提供「加入常逛分類」
         shelf:openFolder({ title = "精選專區", url = "mock:featured" })
         last = Settings:getLastShelf()
         assert.equals("mock:featured", last.url)
         assert.equals("精選專區", last.title)
 
-        local shelf_texts = collectTexts(shelf[1])
-        assert.is_not_nil(shelf_texts._buttons["☆ 常逛"])
-        shelf_texts._buttons["☆ 常逛"]()
+        local function findMenuItem(menu, label)
+            for __, row in ipairs(menu.buttons) do
+                if row[1].text == label then
+                    return row[1]
+                end
+            end
+            return nil
+        end
+        local pin_item = findMenuItem(shelf:openOverflowMenu(), "加入常逛分類")
+        assert.is_not_nil(pin_item)
+        pin_item.callback()
         assert.is_true(Settings:isShelfPinned("mock_pinned_src", "mock:featured"))
 
-        local shelf_after_pin = collectTexts(shelf[1])
-        assert.is_not_nil(shelf_after_pin._buttons["★ 常逛"])
+        assert.is_not_nil(findMenuItem(shelf:openOverflowMenu(), "取消常逛收藏"))
 
         -- 點擊無 count 的快篩 chip 仍能正常切換並更新 last_shelf
         local chip_dialog = shelf:openQuickFilterDialog(shelf.current.data.filter_chips)
@@ -2004,5 +2031,69 @@ describe("UI Redesign", function()
         local joined = table.concat(collectTexts(v_dl[1]), "\n")
         assert.matches("✓ 已下載", joined)
         assert.matches("PDF", joined)
+    end)
+
+    it("provides decluttered icon header, 1-tap source root, and 1-tap returnToHome in ShelfView", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local home = HomeView.show(function() end, { initial_tab = "browse" })
+        local deep_source = {
+            ID = "datagov",
+            NAME = "臺灣政府書庫",
+            needsOnline = function()
+                return false
+            end,
+            browse = function(__, url)
+                if not url then
+                    return { title = "臺灣政府書庫", folders = { { title = "分類A", url = "l2" } }, books = {} }, nil
+                elseif url == "l2" then
+                    return { title = "分類A", folders = { { title = "子分類B", url = "l3" } }, books = {} }, nil
+                end
+                return { title = "子分類B", folders = {}, books = {} }, nil
+            end,
+        }
+
+        clearButtons()
+        local shelf = BrowserView.browseSource(deep_source, nil, function() end)
+        -- 第 1 層只留單一「☰」按鈕，無需額外「首頁」圖示
+        assert.is_not_nil(findButton("☰"))
+        assert.is_nil(findButton("首頁"))
+
+        -- 鑽到第 3 層（depth == 2）後出現「首頁」圖示鈕與「回到頂層」選單項
+        clearButtons()
+        shelf:openFolder({ title = "分類A", url = "l2" })
+        clearButtons()
+        shelf:openFolder({ title = "子分類B", url = "l3" })
+        assert.equals(2, #shelf.stack)
+        local home_btn = findButton("首頁")
+        assert.is_not_nil(home_btn)
+        assert.is_not_nil(findButton("☰"))
+
+        local menu = shelf:openOverflowMenu()
+        local root_item, home_item = nil, nil
+        for __, row in ipairs(menu.buttons) do
+            if row[1].text == "回到「政府書庫」頂層" then
+                root_item = row[1]
+            elseif row[1].text == "回到開卷首頁" then
+                home_item = row[1]
+            end
+        end
+        assert.is_not_nil(root_item)
+        assert.is_not_nil(home_item)
+
+        -- 點「回到頂層」清空堆疊並回到書源根目錄
+        root_item.callback()
+        assert.equals(0, #shelf.stack)
+        assert.equals("臺灣政府書庫", shelf.current.title)
+
+        -- 再次鑽深並點右上「首頁」鈕，一鍵關閉 ShelfView 但保留 HomeView
+        clearButtons()
+        shelf:openFolder({ title = "分類A", url = "l2" })
+        state.closed = {}
+        findButton("首頁").callback()
+        assert.equals(1, #state.closed)
+        assert.equals(shelf, state.closed[1])
+        assert.is_not_nil(home)
     end)
 end)
