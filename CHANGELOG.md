@@ -2,6 +2,12 @@
 
 本專案的版本變更紀錄會整理於此檔案。
 
+## [1.6.1] - 2026-12-30
+
+### 修正
+- **修復 `MojLaw:needsOnline()` 閃退**：改用 `IndexStore.readCachedText`／`IndexStore.readFile` 檢查本機檔案，修復開啟「法規命令」時呼叫未定義 `readLocalFile` 的問題，並補上單元測試。
+- **清理未使用函式**：移除 `api/datagov.lua` 抽離 `util/htmlbook.lua` 後殘留的 `escapeHtml` 函式（通過 `koreader-tw` `luacheck` 檢查）。
+
 ## [1.6.0] - 2026-12-30
 
 ### 新增
