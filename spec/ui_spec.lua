@@ -2096,4 +2096,55 @@ describe("UI Redesign", function()
         assert.equals(shelf, state.closed[1])
         assert.is_not_nil(home)
     end)
+
+    it("paginates SettingsDialog cards automatically when screen height is constrained", function()
+        -- Tall screen: all cards fit on 1 page without pager
+        local tall_deps, __, tall_find = createMockDeps()
+        tall_deps.Device.screen.getHeight = function()
+            return 2200
+        end
+        UIKit._setDepsForTest(tall_deps)
+        local tall_view = SettingsDialog.show(function() end)
+        assert.equals(1, tall_view.total_pages)
+        assert.is_nil(tall_find("下一頁"))
+
+        -- Constrained color screen: paginates cleanly and page 2 reveals bottom cards
+        local short_deps, __, short_find, short_clear = createMockDeps {
+            real_text_height = true,
+        }
+        short_deps.Device.screen.getHeight = function()
+            return 620
+        end
+        short_deps.Device.screen.isColorEnabled = function()
+            return true
+        end
+        UIKit._setDepsForTest(short_deps)
+        local function collectTexts(widget, out)
+            out = out or {}
+            if type(widget) ~= "table" then
+                return out
+            end
+            if type(widget.text) == "string" then
+                table.insert(out, widget.text)
+            end
+            for i = 1, #widget do
+                collectTexts(widget[i], out)
+            end
+            if type(widget.frame) == "table" then
+                collectTexts(widget.frame, out)
+            end
+            return out
+        end
+
+        short_clear()
+        local short_view = SettingsDialog.show(function() end)
+        assert.is_true(short_view.total_pages > 1)
+        assert.is_not_nil(short_find("下一頁"))
+
+        short_clear()
+        short_view.page = short_view.total_pages
+        short_view:refresh()
+        local last_page_text = table.concat(collectTexts(short_view[1]), "\n")
+        assert.matches("最近搜尋紀錄", last_page_text)
+    end)
 end)
