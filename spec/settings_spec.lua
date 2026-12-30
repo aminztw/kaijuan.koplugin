@@ -238,4 +238,59 @@ describe("Settings", function()
         Settings:clearLastShelf()
         assert.is_nil(Settings:getLastShelf())
     end)
+
+    it("tracks last index update timestamp, bundled baseline, and 3-day snooze", function()
+        local IndexStore = require("kaijuan.util.index_store")
+        assert.equals(1798629999, IndexStore.parseIsoUtc("2026-12-30T11:26:39Z"))
+        assert.equals(1798630019, IndexStore.parseIsoUtc("2026-12-30T11:26:59Z"))
+        assert.is_nil(IndexStore.parseIsoUtc("invalid-date"))
+        assert.is_nil(IndexStore.parseIsoUtc("2026-13-01T00:00:00Z"))
+
+        assert.equals(0, Settings:getLastIndexUpdate())
+        assert.is_true(Settings:shouldSuggestIndexUpdate(1000000))
+
+        -- 全新安裝若隨附索引仍未超過 7 天，不應立刻提醒更新
+        assert.is_false(Settings:shouldSuggestIndexUpdate(1000000, nil, 1000000 - 2 * 86400))
+        assert.is_true(Settings:shouldSuggestIndexUpdate(1000000, nil, 1000000 - 7 * 86400))
+
+        Settings:setLastIndexUpdate(1000000)
+        assert.equals(1000000, Settings:getLastIndexUpdate())
+        assert.is_false(Settings:shouldSuggestIndexUpdate(1000000 + 6 * 86400))
+        assert.is_true(Settings:shouldSuggestIndexUpdate(1000000 + 7 * 86400))
+
+        -- 點擊關閉後暫緩 3 天，3 天後恢復提醒
+        local snooze_at = 1000000 + 8 * 86400
+        Settings:snoozeIndexUpdate(snooze_at)
+        assert.is_false(Settings:shouldSuggestIndexUpdate(snooze_at + 2 * 86400))
+        assert.is_true(Settings:shouldSuggestIndexUpdate(snooze_at + 3 * 86400))
+
+        -- 實際更新成功後會清除暫緩時間
+        Settings:setLastIndexUpdate(snooze_at)
+        assert.equals(0, Settings:getIndexUpdateSnoozeUntil())
+    end)
+
+    it("auto-enables newly added builtin sources on upgrade without overriding user unchecks", function()
+        -- 模擬 v1.6.0 之前已儲存 enabled_sources（無 known_builtin_sources 且無 openmuseum）
+        local DataStorage = require("datastorage")
+        local LuaSettings = require("luasettings")
+        local store = LuaSettings:open(DataStorage:getSettingsDir() .. "/kaijuan_settings.lua")
+        store:saveSetting("enabled_sources", { "epubtw", "datagov" })
+        store:flush()
+        Settings:reset()
+
+        local upgraded = Settings:getEnabledSources()
+        local has_om = false
+        for __, sid in ipairs(upgraded) do
+            if sid == "openmuseum" then
+                has_om = true
+            end
+        end
+        assert.is_true(has_om)
+
+        -- 若使用者之後明確取消勾選 openmuseum，不應再自動加回
+        Settings:setEnabledSources({ "epubtw" })
+        Settings:reset()
+        local after_manual = Settings:getEnabledSources()
+        assert.same({ "epubtw" }, after_manual)
+    end)
 end)

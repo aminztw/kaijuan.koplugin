@@ -248,6 +248,7 @@ describe("UI Redesign", function()
 
     after_each(function()
         UIKit._setDepsForTest(nil)
+        require("kaijuan.util.index_store")._setBundledTimestampForTest(nil)
         helper.cleanup()
     end)
 
@@ -549,7 +550,7 @@ describe("UI Redesign", function()
         clearButtons()
         view:switchTab("browse")
         assert.equals("browse", view.tab)
-        assert.is_not_nil(findButton("前往逛逛"))
+        assert.is_not_nil(findButton("進入 ›"))
         assert.is_nil(findButton("去新增"))
         assert.equals(1, view.total_pages)
 
@@ -991,7 +992,7 @@ describe("UI Redesign", function()
         })
 
         HomeView.show(function() end)
-        local recent_btn = findButton("最近下載（2 本）· 點此快速閱讀")
+        local recent_btn = findButton("最近下載 (2 本)")
         assert.is_not_nil(recent_btn)
 
         local opened = nil
@@ -1398,15 +1399,48 @@ describe("UI Redesign", function()
 
         clearButtons()
         local shelf = BrowserView.browseSource(mock_source, "datagov:preset:boch_monuments_taipei", function() end)
-        local quick_btn = findButton("依類型快篩：寺廟 · 宅第…（點此免打字篩選）")
-        assert.is_not_nil(quick_btn)
+        local temple_btn = findButton("寺廟")
+        assert.is_not_nil(temple_btn)
+        assert.is_not_nil(findButton("宅第"))
 
-        quick_btn.callback()
-        local dlg = state.shown[#state.shown]
-        assert.equals("寺廟（1）", dlg.buttons[1][1].text)
-        dlg.buttons[1][1].callback()
+        temple_btn.callback()
         assert.equals("寺廟", shelf.filter_query)
         assert.is_not_nil(findButton("過濾：「寺廟」（符合 1 筆 · 點此清除）"))
+
+        -- 超過 4 個快篩標籤時，前 3 格直接呈現＋第 4 格「更多 ▾」開啟完整快篩視窗
+        local many_source = {
+            ID = "datagov",
+            NAME = "臺灣政府書庫",
+            needsOnline = function()
+                return false
+            end,
+            browse = function()
+                return {
+                    title = "多標籤測試",
+                    folders = {},
+                    books = {
+                        { id = "m1", source = "datagov", title = "項目一", description = "類別：戊類" },
+                    },
+                    filter_chips = {
+                        { label = "甲類", count = 1 },
+                        { label = "乙類", count = 2 },
+                        { label = "丙類", count = 3 },
+                        { label = "丁類", count = 4 },
+                        { label = "戊類", count = 1 },
+                    },
+                },
+                    nil
+            end,
+        }
+        clearButtons()
+        local many_shelf = BrowserView.browseSource(many_source, "datagov:many", function() end)
+        local more_btn = findButton("更多 ▾")
+        assert.is_not_nil(more_btn)
+        more_btn.callback()
+        local dlg = state.shown[#state.shown]
+        assert.equals("戊類（1）", dlg.buttons[3][1].text)
+        dlg.buttons[3][1].callback()
+        assert.equals("戊類", many_shelf.filter_query)
     end)
 
     it("shows secondary update button for downloaded books and overwrites safely", function()
@@ -1783,5 +1817,192 @@ describe("UI Redesign", function()
         assert.is_true(Settings:isShelfPinned("deleted_source_xyz", "deleted:url"))
         state.shown[#state.shown].ok_callback()
         assert.is_false(Settings:isShelfPinned("deleted_source_xyz", "deleted:url"))
+    end)
+
+    it("shows stale index update banner only when online and older than 7 days", function()
+        local IndexStore = require("kaijuan.util.index_store")
+        local deps = createMockDeps()
+        UIKit._setDepsForTest(deps)
+        Settings:setWelcomeSeen(true)
+
+        local online = false
+        deps.NetworkMgr = {
+            isOnline = function()
+                return online
+            end,
+        }
+
+        local function collectTexts(widget, out)
+            out = out or {}
+            if type(widget) ~= "table" then
+                return out
+            end
+            if type(widget.text) == "string" then
+                table.insert(out, widget.text)
+            end
+            for i = 1, #widget do
+                collectTexts(widget[i], out)
+            end
+            if type(widget.frame) == "table" then
+                collectTexts(widget.frame, out)
+            end
+            if type(widget.callback) == "function" and type(widget.text) == "string" then
+                out._buttons = out._buttons or {}
+                out._buttons[widget.text] = widget.callback
+            end
+            return out
+        end
+
+        local function hasBanner(home)
+            for __, txt in ipairs(collectTexts(home[1])) do
+                if txt:find("超過 7 天未更新", 1, true) then
+                    return true
+                end
+            end
+            return false
+        end
+
+        -- 全新安裝且內建索引仍新鮮（即使連網與 last_index_update == 0）絕不誤報
+        online = true
+        IndexStore._setBundledTimestampForTest(os.time())
+        local bundled_fresh_home = HomeView.show(function() end, { initial_tab = "search" })
+        assert.is_false(hasBanner(bundled_fresh_home))
+
+        -- 離線時即使索引過舊也絕不顯示提示
+        online = false
+        IndexStore._setBundledTimestampForTest(1)
+        Settings:setLastIndexUpdate(1)
+        local offline_home = HomeView.show(function() end, { initial_tab = "search" })
+        assert.is_false(hasBanner(offline_home))
+
+        -- 連網且剛更新過也不顯示提示
+        online = true
+        Settings:setLastIndexUpdate(os.time())
+        local fresh_home = HomeView.show(function() end, { initial_tab = "search" })
+        assert.is_false(hasBanner(fresh_home))
+
+        -- 連網且超過 7 天顯示提示；點擊 × 後寫入暫緩並跨新實例維持隱藏
+        Settings:setLastIndexUpdate(1)
+        local stale_home = HomeView.show(function() end, { initial_tab = "search" })
+        assert.is_true(hasBanner(stale_home))
+        local btns = collectTexts(stale_home[1])._buttons
+        assert.is_not_nil(btns["×"])
+        btns["×"]()
+        assert.is_false(hasBanner(stale_home))
+        assert.is_true(Settings:getIndexUpdateSnoozeUntil() > os.time())
+
+        local reopened_home = HomeView.show(function() end, { initial_tab = "search" })
+        assert.is_false(hasBanner(reopened_home))
+    end)
+
+    it("supports tappable page jump dialog on pagination with more than 2 pages", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local jumped = nil
+        clearButtons()
+        UIKit.createFooterPagination(deps, {
+            content_w = 1000,
+            page = 1,
+            total_pages = 5,
+            on_prev = function() end,
+            on_next = function() end,
+            on_jump_page = function(target)
+                jumped = target
+            end,
+        })
+        local jump_btn = findButton("第 1 / 5 頁 ▾")
+        assert.is_not_nil(jump_btn)
+        jump_btn.callback()
+        local dlg = state.shown[#state.shown]
+        assert.is_not_nil(dlg)
+        assert.equals("第 5 頁（末頁）", dlg.buttons[1][1].text)
+        dlg.buttons[1][1].callback()
+        assert.equals(5, jumped)
+    end)
+
+    it("supports selecting a 5th source via 更多 ▾ in ResultsView filter bar", function()
+        local deps, state, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+
+        local books = {}
+        for i, sid in ipairs({ "datagov", "openmuseum", "wikisource", "gutenberg", "cbeta" }) do
+            table.insert(books, {
+                id = "b" .. i,
+                source = sid,
+                title = "書 " .. i,
+                display_title = "書 " .. i,
+                authors = "作者",
+                file_type = "epub",
+            })
+        end
+        clearButtons()
+        local view = BrowserView.showSearchResults(
+            "測試",
+            { books = books, folders = {}, errors = {}, next_pages = {} },
+            function() end
+        )
+        local more_btn = findButton("更多 ▾")
+        assert.is_not_nil(more_btn)
+        more_btn.callback()
+        local dlg = state.shown[#state.shown]
+        assert.is_not_nil(dlg)
+        local picked = false
+        for __, row in ipairs(dlg.buttons) do
+            for __, cell in ipairs(row) do
+                if cell.text:find("CBETA", 1, true) then
+                    cell.callback()
+                    picked = true
+                    break
+                end
+            end
+        end
+        assert.is_true(picked)
+        assert.equals("cbeta", view.source_filter)
+    end)
+
+    it("shows status badges on BookDialog and drops redundant 返回列表 for downloadable books", function()
+        local deps, __, findButton, clearButtons = createMockDeps()
+        UIKit._setDepsForTest(deps)
+        local Book = require("kaijuan.api.book")
+
+        local book = {
+            id = "badge_test_1",
+            source = "datagov",
+            title = "測試報告",
+            display_title = "測試報告",
+            authors = "測試機關",
+            file_type = "pdf",
+            download_url = "https://example.org/badge.pdf",
+        }
+
+        clearButtons()
+        local v_new = BookDialog.show(book, function() end)
+        assert.is_not_nil(findButton("立即下載（PDF）"))
+        assert.is_nil(findButton("返回列表"))
+        assert.is_not_nil(v_new)
+
+        local path = Book.path(book, Settings:getDownloadDir())
+        helper.writeFile(path, "%PDF-1.4\nbody\nstartxref\n10\n%%EOF\n")
+        local v_dl = BookDialog.show(book, function() end)
+        local function collectTexts(widget, out)
+            out = out or {}
+            if type(widget) ~= "table" then
+                return out
+            end
+            if type(widget.text) == "string" then
+                table.insert(out, widget.text)
+            end
+            for i = 1, #widget do
+                collectTexts(widget[i], out)
+            end
+            if type(widget.frame) == "table" then
+                collectTexts(widget.frame, out)
+            end
+            return out
+        end
+        local joined = table.concat(collectTexts(v_dl[1]), "\n")
+        assert.matches("✓ 已下載", joined)
+        assert.matches("PDF", joined)
     end)
 end)

@@ -258,4 +258,70 @@ describe("Moex (考選部歷屆試題)", function()
         assert.matches("下載標準答案（PDF）", joined)
         assert.matches("★ 下載更正答案（PDF）", joined)
     end)
+
+    it("formats long MOEX exam titles crisply while preserving full search_text for filtering", function()
+        local BrowserView = require("kaijuan.ui.browserview")
+
+        local t1, s1 = Moex.formatExamDisplay("115年公務人員初等考試", 115, "115010")
+        assert.equals("115年 初等考試", t1)
+        assert.equals("民國 115 年 · 代碼 115010", s1)
+
+        local t2, s2 = Moex.formatExamDisplay("115年公務人員高等考試三級考試暨普通考試", 115, "115080")
+        assert.equals("115年 高普考（三級暨普考）", t2)
+        assert.equals("民國 115 年 · 代碼 115080", s2)
+
+        local police_full = "115年公務人員特種考試警察人員考試、"
+            .. "115年公務人員特種考試一般警察人員考試、"
+            .. "115年公務人員特種考試國家安全局國家安全情報人員考試、"
+            .. "115年公務人員特種考試移民行政人員考試"
+        local t3, s3 = Moex.formatExamDisplay(police_full, 115, "115060")
+        assert.equals("115年 警察／一般警察／國安情報／移民行政", t3)
+        assert.equals("民國 115 年 · 代碼 115060", s3)
+
+        local med_full = "115年第二次專門職業及技術人員高等考試醫師中醫師考試分階段考試（第一階段考試）、"
+            .. "牙醫師藥師考試分階段考試、醫事檢驗師、醫事放射師、物理治療師考試、"
+            .. "115年專門職業及技術人員高等考試職能治療師、呼吸治療師、獸醫師、助產師考試"
+        local t4, s4 = Moex.formatExamDisplay(med_full, 115, "115090")
+        assert.equals("115年 第二次醫師中醫（一階）／牙醫藥師", t4)
+        assert.matches("^含：", s4)
+        assert.matches("職能", s4)
+        assert.matches("助產師", s4)
+        assert.matches("115090$", s4)
+
+        local eng_full = "115年專門職業及技術人員高等考試大地工程技師考試分階段考試(第一階段考試)、驗船師、"
+            .. "第一次食品技師考試、高等暨普通考試消防設備人員考試、普通考試地政士、專責報關人員、"
+            .. "保險代理人保險經紀人及保險公證人考試"
+        local t5, s5 = Moex.formatExamDisplay(eng_full, 115, "115050")
+        assert.equals("115年 大地工程技師（一階）／驗船師", t5)
+        assert.matches("^含：", s5)
+        assert.matches("消防設備", s5)
+        assert.matches("保險代經公", s5)
+        assert.is_nil(s5:find("高等／消防設備", 1, true))
+
+        local idx_json = '{"schema_version":1,"generated_at":"2099-01-01T00:00:00Z",'
+            .. '"pdf_base":"https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?",'
+            .. '"exams":['
+            .. '{"y":115,"c":"115060","g":2,"n":"' .. police_full .. '","f":"115_115060.json","u":"u1"},'
+            .. '{"y":115,"c":"115050","g":3,"n":"' .. eng_full .. '","f":"115_115050.json","u":"u2"}'
+            .. "]}"
+        assert.is_true((IndexStore.writeCachedText("moex/index.json", idx_json)))
+
+        local g2 = assert(Moex:browse("moex:group:2"))
+        assert.equals(1, #g2.folders)
+        assert.equals("115年 警察／一般警察／國安情報／移民行政", g2.folders[1].title)
+        assert.equals(police_full, g2.folders[1].search_text)
+
+        local filtered_g2 = BrowserView.filterShelfItems(g2, "國家安全局")
+        assert.equals(1, #filtered_g2.folders)
+
+        local g3 = assert(Moex:browse("moex:group:3"))
+        local filtered_g3 = BrowserView.filterShelfItems(g3, "保險經紀人")
+        assert.equals(1, #filtered_g3.folders)
+
+        local __, serr, __, search_folders = Moex:search("保險經紀人", 1)
+        assert.is_nil(serr)
+        assert.equals(1, #search_folders)
+        assert.equals(eng_full, search_folders[1].search_text)
+        assert.matches("考選部", search_folders[1].summary)
+    end)
 end)
