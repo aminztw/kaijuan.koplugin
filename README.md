@@ -156,6 +156,16 @@
   <em>好的書架不該需要教學——點開、挑一本、安靜地讀下去。</em>
 </p>
 
+## 🧭 KOReader TW 繁中閱讀外掛家族
+
+| 專案 | 特色 |
+| --- | --- |
+| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | 繁中直排、彩機優化、預載以下四支外掛 |
+| **開卷文獻庫**（本外掛） | 連 Wi-Fi 逛台灣公開書庫與自家 OPDS，一鍵排成離線電子書 |
+| **[隨身辭典](https://github.com/aminztw/pocketdictionary.koplugin)** | 教育部四部辭典、直排萌典、繁簡互通與原生書櫃同步 |
+| **[繁中字型管理](https://github.com/aminztw/tcfontman.koplugin)** | 免費開源正文、簡轉繁、全字庫 Ext-B 與注音字型一鍵安裝 |
+| **[離線注音鍵盤](https://github.com/aminztw/bopomofo.koplugin)** | 17 萬筆詞庫大千注音、低閃爍局部更新與即時繁簡切換 |
+
 ## 🙏 致謝與授權
 
 - 中立 KOReader 客戶端——**不託管、重製或散布任何電子書本體**。GitHub 僅存放輕量開放資料索引（`data/datagov_index.json`、`data/openmuseum_index.json`、`data/cbeta_index.json`、`data/moj_law/`、`data/taipei_pub/`、`data/moex/`）與精簡文資分片（`data/boch/`）。各作品著作權皆屬原平臺、機關與上傳者。

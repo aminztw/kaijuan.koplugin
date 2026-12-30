@@ -144,6 +144,16 @@ No. All internal modules live under the isolated `kaijuan.*` namespace and never
   <em>A good bookshelf needs no manual—open it, pick a book, and read in peace.</em>
 </p>
 
+## 🧭 KOReader TW Plugin Ecosystem
+
+| Project | Highlights |
+| --- | --- |
+| **[KOReader TW](https://github.com/aminztw/koreader-tw)** | Traditional Chinese vertical reading &amp; color e-ink tuning, bundling all four plugins below |
+| **KaiJuan Library** *(This plugin)* | Browse free legal Chinese catalogs &amp; private OPDS over Wi-Fi as clean offline books |
+| **[Pocket Dictionary](https://github.com/aminztw/pocketdictionary.koplugin)** | Official MOE dictionaries, vertical Moedict mode, cross-script lookup &amp; native sync |
+| **[TC Font Manager](https://github.com/aminztw/tcfontman.koplugin)** | One-tap Wi-Fi installer for open-source TC, S2T, CNS Ext-B &amp; Bopomofo fonts |
+| **[Offline Bopomofo](https://github.com/aminztw/bopomofo.koplugin)** | 170K+ phrase Daqian Zhuyin keyboard with low-flash updates &amp; live T/S toggle |
+
 ## 🙏 Credits & License
 
 - Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only lightweight open-data indexes (`data/datagov_index.json`, `data/openmuseum_index.json`, `data/cbeta_index.json`, `data/moj_law/`, `data/taipei_pub/`, `data/moex/`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
