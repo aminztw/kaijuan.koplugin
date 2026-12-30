@@ -17,8 +17,10 @@ Search, browse, and download free legal Chinese ebooks directly over Wi-Fi on Ki
 | <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/browse.png" width="240" alt="Browse shelves screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: | :---: |
 | **Search Home**<br />Quick picks &amp; overflow menu | **Browse Shelves**<br />Taiwan Gov Library &amp; MOJ Laws | **Search Results**<br />Source tabs &amp; heritage guides |
-| <img src="docs/screenshots/datagov.png" width="240" alt="Taiwan Gov Library categories" /> | <img src="docs/screenshots/wikisource.png" width="240" alt="Wikisource shelves" /> | <img src="docs/screenshots/gutenberg.png" width="240" alt="Project Gutenberg Chinese catalog" /> |
-| **Taiwan Gov Library**<br />Curated &amp; exploration index | **Wikisource Shelves**<br />Classics, Confucian/Daoist &amp; TCM | **Project Gutenberg**<br />Public-domain Chinese classics |
+| <img src="docs/screenshots/datagov.png" width="240" alt="Taiwan Gov Library categories" /> | <img src="docs/screenshots/openmuseum.png" width="240" alt="Open Museum exhibition shelf" /> | <img src="docs/screenshots/wikisource.png" width="240" alt="Wikisource shelves" /> |
+| **Taiwan Gov Library**<br />Curated &amp; exploration index | **Open Museum**<br />Academia Sinica open exhibitions | **Wikisource Shelves**<br />Classics, Confucian/Daoist &amp; TCM |
+| <img src="docs/screenshots/gutenberg.png" width="240" alt="Project Gutenberg Chinese catalog" /> | <img src="docs/screenshots/detail.png" width="240" alt="Book details and license badge" /> | <img src="docs/screenshots/reader_cover.png" width="240" alt="Pure-CSS vertical offline book cover" /> |
+| **Project Gutenberg**<br />Public-domain Chinese classics | **Details &amp; Licensing**<br />Agency &amp; open-license attribution | **Pure-CSS Offline Cover**<br />Clean vertical reading layout |
 
 <a id="features"></a>
 ## ⭐ Key Features

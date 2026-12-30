@@ -17,8 +17,10 @@
 | <img src="docs/screenshots/home.png" width="240" alt="開卷文獻庫找書首頁實機截圖" /> | <img src="docs/screenshots/browse.png" width="240" alt="開卷文獻庫逛書架實機截圖" /> | <img src="docs/screenshots/search.png" width="240" alt="開卷文獻庫跨書源搜尋結果實機截圖" /> |
 | :---: | :---: | :---: |
 | **找書首頁**<br />開卷文獻庫與一鍵試搜 | **逛書架**<br />臺灣政府書庫與全國法規置頂 | **跨書源搜尋**<br />書源篩選與古蹟文資導覽 |
-| <img src="docs/screenshots/datagov.png" width="240" alt="臺灣政府書庫分類實機截圖" /> | <img src="docs/screenshots/wikisource.png" width="240" alt="維基文庫書架實機截圖" /> | <img src="docs/screenshots/gutenberg.png" width="240" alt="古騰堡中文書庫實機截圖" /> |
-| **臺灣政府書庫**<br />五大精選與探索全臺官方書刊 | **維基文庫書架**<br />古典名著、儒道與中醫典籍 | **古騰堡中文書庫**<br />公領域經典中文書即點下載 |
+| <img src="docs/screenshots/datagov.png" width="240" alt="臺灣政府書庫分類實機截圖" /> | <img src="docs/screenshots/openmuseum.png" width="240" alt="開放博物館主題展示書架實機截圖" /> | <img src="docs/screenshots/wikisource.png" width="240" alt="維基文庫書架實機截圖" /> |
+| **臺灣政府書庫**<br />五大精選與探索全臺官方書刊 | **開放博物館**<br />中研院開放特展與免打字快篩 | **維基文庫書架**<br />古典名著、儒道與中醫典籍 |
+| <img src="docs/screenshots/gutenberg.png" width="240" alt="古騰堡中文書庫實機截圖" /> | <img src="docs/screenshots/detail.png" width="240" alt="書籍詳情與授權標示實機截圖" /> | <img src="docs/screenshots/reader_cover.png" width="240" alt="直橫排通用純 CSS 離線書封實機截圖" /> |
+| **古騰堡中文書庫**<br />公領域經典中文書即點下載 | **書籍詳情與授權**<br />提供機關與開放授權清楚標示 | **純 CSS 離線書封**<br />潔淨直排閱讀、不塞雜亂網頁 |
 
 <a id="核心特色"></a>
 ## ⭐ 核心特色
