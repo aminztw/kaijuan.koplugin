@@ -110,7 +110,7 @@ kaijuan.koplugin/
 ├── DEVELOPMENT.md           # 本開發與進階說明（不打包進 zip）
 ├── README.md                # 繁體中文使用說明（隨 zip 打包）
 ├── README.en.md             # 英文使用說明（不打包進 zip）
-└── LICENSE                  # MIT 授權條款（隨 zip 打包）
+└── LICENSE                  # GNU AGPLv3 授權條款（隨 zip 打包）
 ```
 
 ---

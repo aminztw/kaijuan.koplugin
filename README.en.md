@@ -10,7 +10,7 @@ National Palace Museum exhibitions, Academia Sinica Open Museum, Taiwan laws, MO
 
 [![Release](https://img.shields.io/github/v/release/aminztw/kaijuan.koplugin?label=Release&style=flat-square&color=2f363d)](https://github.com/aminztw/kaijuan.koplugin/releases/latest)
 [![Platforms](https://img.shields.io/badge/Platforms-Kindle%20%7C%20Kobo%20%7C%20Android-586069?style=flat-square)](#install)
-[![License](https://img.shields.io/badge/License-MIT-586069?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-586069?style=flat-square)](LICENSE)
 
 [⬇️ Download Latest](https://github.com/aminztw/kaijuan.koplugin/releases/latest/download/kaijuan.koplugin.zip) · [🚀 Quick Install](#install) · [📚 Sources](#sources) · [❓ FAQ](#faq) · [📝 Changelog](CHANGELOG.md) · [🛠️ Development](DEVELOPMENT.md) · [🌐 繁體中文](README.md)
 
@@ -148,5 +148,5 @@ No. All internal modules live under the isolated `kaijuan.*` namespace and never
 
 - Neutral KOReader client — **does not host, reproduce, or redistribute any ebook files**. Only lightweight open-data indexes (`data/datagov_index.json`, `data/openmuseum_index.json`, `data/cbeta_index.json`, `data/moj_law/`, `data/taipei_pub/`, `data/moex/`) and slim OGDL-TW-1.0 cultural heritage splits (`data/boch/`) are hosted on GitHub. Rights remain with each source platform, agency, and uploader.
 - Thanks to **data.gov.tw**, **Taipei Open Data (`data.taipei`)**, **Bureau of Cultural Heritage (`data.boch.gov.tw`)**, **Academia Sinica Open Museum (`openmuseum.tw`)**, **Laws & Regulations Database of the ROC (`law.moj.gov.tw`)**, **MOEX Past Exam Platform (`moex.gov.tw`)**, **CBETA (`DILA-edu/CBETA-txt`)**, **epub.tw**, **Wikimedia**, **Project Gutenberg**, **Internet Archive**, and the KOReader community.
-- Architecture, tests, and packaging: [`DEVELOPMENT.md`](DEVELOPMENT.md) · Changelog: [`CHANGELOG.md`](CHANGELOG.md) · License: [`MIT License`](LICENSE).
+- Architecture, tests, and packaging: [`DEVELOPMENT.md`](DEVELOPMENT.md) · Changelog: [`CHANGELOG.md`](CHANGELOG.md) · Plugin code is licensed under **GNU AGPLv3** ([`LICENSE`](LICENSE)); bundled `data/` indexes and downloaded books remain governed by each source's original license (OGDL-TW-1.0, CC, public domain, CBETA, etc.).
 - <sub>Naming note: `kaijuan` comes from 「開卷有益」 (opening a book is beneficial); the UI displays 「開卷文獻庫」.</sub>
