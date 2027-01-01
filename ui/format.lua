@@ -81,6 +81,14 @@ Format.SOURCE_INFO = {
         summary = "金剛經、心經、法華經等精選佛典（長經按卷讀）",
         download_tip = "資料來源：CBETA 中華電子佛典協會（非商業免費流通授權，取自 DILA-edu/CBETA-txt）。",
     },
+    scriptures = {
+        display_name = "宗教經典書庫",
+        short_name = "宗教經典",
+        badge = "聖經・道藏・古蘭經 · 公有領域／開放授權",
+        summary = "和合本聖經 66 卷、正統道藏精選與古蘭經 114 章",
+        download_tip = "資料來源：聖經和合本（1919 公有領域）與正統道藏取自中文維基文庫（CC BY-SA 4.0）；"
+            .. "古蘭經按章與全本 EPUB 取自 QuranEnc.com（v1.0.8 原文未改動），另有百年公有領域古譯本。",
+    },
 }
 
 local KIND_LABELS = {

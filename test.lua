@@ -182,6 +182,7 @@ local spec_files = {
     "spec/moex_spec.lua",
     "spec/openmuseum_spec.lua",
     "spec/cbeta_spec.lua",
+    "spec/scriptures_spec.lua",
     "spec/wikisource_spec.lua",
     "spec/gutenberg_spec.lua",
     "spec/archive_spec.lua",

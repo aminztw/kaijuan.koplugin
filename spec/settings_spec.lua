@@ -18,7 +18,18 @@ describe("Settings", function()
         assert.is_true(Settings:getExpandZhSearch())
         assert.same({ "epub", "mobi", "pdf", "txt" }, Settings:getPreferredFileTypes())
         assert.same(
-            { "epubtw", "wikisource", "gutenberg", "archive", "datagov", "moj_law", "moex", "openmuseum", "cbeta" },
+            {
+                "epubtw",
+                "wikisource",
+                "gutenberg",
+                "archive",
+                "datagov",
+                "moj_law",
+                "moex",
+                "openmuseum",
+                "cbeta",
+                "scriptures",
+            },
             Settings:getEnabledSources()
         )
         assert.same({}, Settings:getLibraries())
@@ -280,12 +291,16 @@ describe("Settings", function()
 
         local upgraded = Settings:getEnabledSources()
         local has_om = false
+        local has_sc = false
         for __, sid in ipairs(upgraded) do
             if sid == "openmuseum" then
                 has_om = true
+            elseif sid == "scriptures" then
+                has_sc = true
             end
         end
         assert.is_true(has_om)
+        assert.is_true(has_sc)
 
         -- 若使用者之後明確取消勾選 openmuseum，不應再自動加回
         Settings:setEnabledSources({ "epubtw" })

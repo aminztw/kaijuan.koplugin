@@ -179,6 +179,6 @@ kaijuan.koplugin/
      git push origin vX.Y.Z
      ```
   4. GitHub Actions 會驗證 `_meta.lua`、`version.txt` 與 tag 三者一致，跑完檢查與測試後自動產出並上傳：
-     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`data/taipei_pub/manifest.json`、`data/cbeta_index.json`、`data/moj_law/laws_core.json`、`data/moj_law/manifest.json`、`data/moex/index.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`data/moj_law/orders_*.json`、`data/moex/[0-9]*`、`data/taipei_pub/` 分類與分冊檔、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
+     - `kaijuan.koplugin.zip`（含執行期程式、`data/datagov_index.json`、`data/taipei_pub/manifest.json`、`data/cbeta_index.json`、`data/scriptures_index.json`、`data/moj_law/laws_core.json`、`data/moj_law/manifest.json`、`data/moex/index.json`、`LICENSE`、`CHANGELOG.md`、`README.md`，排除 `data/boch/`、`data/moj_law/orders_*.json`、`data/moex/[0-9]*`、`data/taipei_pub/` 分類與分冊檔、`scripts/`、`DEVELOPMENT.md`、`README.en.md`、`spec/`、`docs/`、`test.lua`、`.git/`、`.github/` 與 `._*`）
      - `kaijuan.koplugin.zip.sha256`
      - `plugin-manifest.json`
