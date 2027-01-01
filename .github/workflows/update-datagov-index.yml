@@ -57,6 +57,8 @@ jobs:
 
       - name: Commit and push if changed
         run: |
+          python3 scripts/prune_generated_at_only.py \
+            data/datagov_index.json data/taipei_pub data/boch data/moj_law
           if git diff --quiet data/datagov_index.json data/taipei_pub data/boch data/moj_law \
             && [ -z "$(git status --porcelain data/taipei_pub data/boch data/moj_law)" ]; then
             echo "No changes to data/datagov_index.json, data/taipei_pub, data/boch, or data/moj_law"

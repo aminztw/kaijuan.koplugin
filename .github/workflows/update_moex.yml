@@ -41,6 +41,7 @@ jobs:
         run: |
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/prune_generated_at_only.py data/moex/
           git add data/moex/
           if git diff --staged --quiet; then
             echo "No changes in data/moex/, skipping commit."
