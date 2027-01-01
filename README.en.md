@@ -36,7 +36,7 @@ Typing on E-Ink is slow, so browsing comes first. Lightweight local indexes keep
 
 ## 2. Remember only a title? Search Traditional & Simplified at once
 
-Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results automatically. Filter across sources with one tap, use local shelf filtering (including heritage building types like `寺廟` or `書院`), and spot already-saved titles marked `✓ 已下載`.
+Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results automatically. The same query, enabled sources, and script settings reuse complete results for 10 minutes to avoid repeat network requests. Filter across sources with one tap, use local shelf filtering (including heritage building types like `寺廟` or `書院`), and spot already-saved titles marked `✓ 已下載`.
 
 | <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: |
@@ -131,6 +131,12 @@ WS-Export builds fresh EPUB 3 files on demand; large classics take 10–60s (90s
 <summary>Why do some epub.tw entries only show a "View" button?</summary>
 
 A few titles link to external storefronts (Kobo, Gumroad) instead of direct EPUBs; tapping shows the description and URL rather than saving HTML.
+</details>
+
+<details>
+<summary>Why does the same search open without querying again?</summary>
+
+To reduce network waits and repeated requests to source sites, the same query, enabled sources, and Traditional/Simplified setting reuse complete results for 10 minutes. Results refresh after the cache expires, when those conditions change, or after using **Update Local Indexes** from the top-right menu; results containing a source error are not cached.
 </details>
 
 <details>
