@@ -19,19 +19,27 @@ jobs:
       # 部分政府網站會拒絕 GitHub runner 的連線（例如 law.moj.gov.tw 曾回 Network is unreachable）。
       # 各索引獨立建置：單一步驟失敗時還原其輸出（腳本逐檔寫入並會刪舊檔，避免提交殘缺目錄），
       # 其餘成功的索引照常提交，最後再讓 run 失敗以便察覺。
+      # 有連結檢查的索引另外比對筆數：runner 連不到的網站會被誤判為死連結，筆數驟減時沿用上一版。
       - name: Build lightweight data.gov.tw index
         id: datagov
         continue-on-error: true
         run: |
-          python3 scripts/build_datagov_index.py --check-links --output data/datagov_index.json \
-            || { git checkout -- data/datagov_index.json; exit 1; }
+          if ! { python3 scripts/build_datagov_index.py --check-links --output data/datagov_index.json \
+            && python3 scripts/check_index_total.py data/datagov_index.json; }; then
+            git checkout -- data/datagov_index.json
+            exit 1
+          fi
 
       - name: Build data.taipei publication splits
         id: taipei
         continue-on-error: true
         run: |
-          python3 scripts/fetch_taipei_pub.py --check-links --output-dir data/taipei_pub \
-            || { git checkout -- data/taipei_pub; git clean -fdq -- data/taipei_pub; exit 1; }
+          if ! { python3 scripts/fetch_taipei_pub.py --check-links --output-dir data/taipei_pub \
+            && python3 scripts/check_index_total.py data/taipei_pub/manifest.json; }; then
+            git checkout -- data/taipei_pub
+            git clean -fdq -- data/taipei_pub
+            exit 1
+          fi
 
       - name: Build slim BOCH heritage regional splits
         id: boch
