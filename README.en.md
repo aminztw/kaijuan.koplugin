@@ -38,6 +38,8 @@ Typing on E-Ink is slow, so browsing comes first. Lightweight local indexes keep
 
 Searching `紅樓夢` or `红楼梦` queries both scripts and deduplicates results automatically. The same query, enabled sources, and script settings reuse complete results for 10 minutes to avoid repeat network requests. Filter across sources with one tap, use local shelf filtering (including heritage building types like `寺廟` or `書院`), and spot already-saved titles marked `✓ 已下載`.
 
+When a Wikisource page is structurally an anthology, collection, or version index, KaiJuan offers **Browse Items** or **Choose Version** instead of downloading a link-only table of contents as one EPUB. Complete works marked `edition=yes` still export as a whole; uncertain or failed analysis falls back to viewing or downloading the original whole page.
+
 | <img src="docs/screenshots/home.png" width="240" alt="Home search screen" /> | <img src="docs/screenshots/search.png" width="240" alt="Multi-source search results" /> |
 | :---: | :---: |
 | **Search Home**<br />Quick picks &amp; top-right `☰` menu | **Multi-Source Search**<br />Cross-script dedup &amp; source chips |
@@ -137,6 +139,12 @@ A few titles link to external storefronts (Kobo, Gumroad) instead of direct EPUB
 <summary>Why does the same search open without querying again?</summary>
 
 To reduce network waits and repeated requests to source sites, the same query, enabled sources, and Traditional/Simplified setting reuse complete results for 10 minutes. Results refresh after the cache expires, when those conditions change, or after using **Update Local Indexes** from the top-right menu; results containing a source error are not cached.
+</details>
+
+<details>
+<summary>Can I read individual works from a Wikisource index page?</summary>
+
+Yes. KaiJuan detects high-density linked collections and version pages and offers **Browse Items / Choose Version**. For example, *300 Tang Poems* can be exported one poem at a time. Complete works marked `edition=yes` remain whole-book exports, and ambiguous pages always offer the original whole-page fallback.
 </details>
 
 <details>

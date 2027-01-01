@@ -47,6 +47,116 @@ describe("Wikisource", function()
         assert.equals("epub", opts.file_type)
     end)
 
+    it("classifies linked anthology pages without hard-coded titles", function()
+        local JSON = require("json")
+        local function body(wikitext)
+            return JSON.encode({
+                parse = {
+                    title = "collection",
+                    wikitext = { ["*"] = wikitext },
+                },
+            })
+        end
+
+        local anthology = table.concat({
+            "{{album header|title=詩選}}",
+            "==五言古詩==",
+            "# 作者一 [[甲詩]]",
+            "# 作者二 [[乙詩]]",
+            "# 作者三 [[丙詩]]",
+            "# 作者四 [[丁詩]]",
+            "# 作者五 [[戊詩]]",
+            "# 作者六 [[己詩]]",
+            "# 作者七 [[庚詩]]",
+            "# 作者八 [[辛詩]]",
+            "# 作者九 [[壬詩]]",
+            "# 作者十 [[癸詩]]",
+        }, "\n")
+        local collection, err = Wikisource.parsePageStructure(body(anthology), "唐詩三百首", "wikisource")
+        assert.is_nil(err)
+        assert.equals("collection", collection.kind)
+        assert.equals(10, #collection.entries)
+        assert.equals("甲詩", collection.entries[1].page_title)
+        assert.equals("甲詩", collection.entries[1].display_title)
+        assert.is_true(collection.entries[1].is_chapter)
+        assert.equals("五言古詩 · 唐詩三百首", collection.entries[1].description)
+
+        local edition_book = anthology .. "\n{{header|title=全集|edition=yes}}"
+        local book_kind = Wikisource.parsePageStructure(body(edition_book), "大型小說", "wikisource")
+        assert.equals("book", book_kind.kind)
+        assert.equals(0, #book_kind.entries)
+
+        local versions = table.concat({
+            "{{versions|title=史書}}",
+            "==版本==",
+            "*[[史書 (白文版)|白文版]]",
+            "*[[史書 (注釋本)|注釋本]]",
+        }, "\n")
+        local version_group = Wikisource.parsePageStructure(body(versions), "史書", "wikisource")
+        assert.equals("versions", version_group.kind)
+        assert.equals(2, #version_group.entries)
+        assert.equals("史書 (白文版)", version_group.entries[1].page_title)
+
+        local mixed = table.concat({
+            "{{header|title=短文}}",
+            "這是一篇真正的正文，有大量文字。",
+            "*[[無關參考一]]",
+            "*[[無關參考二]]",
+            "*[[無關參考三]]",
+        }, "\n")
+        local mixed_kind = Wikisource.parsePageStructure(body(mixed), "短文", "wikisource")
+        assert.equals("book", mixed_kind.kind)
+    end)
+
+    it("groups linked sections and persists 24-hour structure analysis across subprocesses", function()
+        local JSON = require("json")
+        local body = JSON.encode({
+            parse = {
+                wikitext = {
+                    ["*"] = table.concat({
+                        "{{Collection header|title=古文}}",
+                        "==卷一==",
+                        "# 左傳 [[古文/卷1#甲篇|甲篇]]",
+                        "# 左傳 [[古文/卷1#乙篇|乙篇]]",
+                        "# 左傳 [[古文/卷1#丙篇|丙篇]]",
+                        "# 左傳 [[古文/卷1#丁篇|丁篇]]",
+                        "# 左傳 [[古文/卷1#戊篇|戊篇]]",
+                        "# 左傳 [[古文/卷1#己篇|己篇]]",
+                        "# 左傳 [[古文/卷1#庚篇|庚篇]]",
+                        "# 左傳 [[古文/卷1#辛篇|辛篇]]",
+                    }, "\n"),
+                },
+            },
+        })
+        local hits = 0
+        Http.setHandler(function(url)
+            hits = hits + 1
+            assert.matches("action=parse", url)
+            assert.matches("prop=wikitext|sections", url)
+            return body, nil, 200
+        end)
+
+        local first, first_err = Wikisource.fetchPageStructure("wikisource", "古文")
+        local second, second_err = Wikisource.fetchPageStructure("wikisource", "古文")
+        assert.is_nil(first_err)
+        assert.is_nil(second_err)
+        assert.equals("collection", first.kind)
+        assert.equals(8, #first.entries)
+        assert.equals(first, second)
+        assert.equals(1, hits)
+        assert.equals("古文/卷1#甲篇", first.entries[1].page_title)
+        assert.equals("甲篇", first.entries[1].display_title)
+        assert.equals("卷一 · 古文", first.entries[1].description)
+
+        package.loaded["kaijuan.api.wikisource"] = nil
+        local fresh_wikisource = require("kaijuan.api.wikisource")
+        local third, third_err = fresh_wikisource.fetchPageStructure("wikisource", "古文")
+        assert.is_nil(third_err)
+        assert.equals("collection", third.kind)
+        assert.equals(8, #third.entries)
+        assert.equals(1, hits)
+    end)
+
     it("runs search() via Http stub", function()
         Settings:setScript("zh-hant")
         Http.setHandler(function(url)

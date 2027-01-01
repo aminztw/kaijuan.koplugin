@@ -149,7 +149,8 @@ kaijuan.koplugin/
    - 搜尋在 Trapper 子程序（`fork`）執行，子程序內寫入的記憶體快取隨程序結束而消失，無法跨次搜尋保留。因此：
      - **搜尋結果快取**（[`ui/searchdialog.lua`](ui/searchdialog.lua)）放在主程序：相同關鍵字、啟用書源、繁簡擴展與繁簡偏好的搜尋 10 分鐘內直接顯示（最多 8 筆），命中時不必連網；有書源失敗的結果不快取。
      - **寶島書庫目錄存檔**（[`api/epubtw.lua`](api/epubtw.lua)）：完整爬取的目錄以原子寫入存成 `kaijuan_indexes/epubtw/catalog.json`，6 小時內各次搜尋直接沿用；殘缺爬取不存檔，損毀或時鐘倒退的存檔視為失效。
-     - 首頁「更新本地索引」會一併清除上述兩種快取，作為手動重抓入口。
+     - **MediaWiki 結構判斷**（[`api/wikisource.lua`](api/wikisource.lua)）：分析 `wikitext` 的 `edition=yes`、`Collection/album header`、`versions`、主命名空間清單密度與子頁連結；高信心目錄與版本頁交給 `BrowserView` 顯示逐篇／版本選單，其餘退回整頁下載。結構結果會原子存成 `kaijuan_indexes/wikisource_structure/`，TTL 為 24 小時。
+     - 首頁「更新本地索引」會清除搜尋結果與寶島書庫目錄快取，作為手動重抓入口；MediaWiki 結構不依賴本地索引，以 24 小時 TTL 自然刷新。
 
 ---
 

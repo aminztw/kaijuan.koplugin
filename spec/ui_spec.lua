@@ -2148,6 +2148,71 @@ describe("UI Redesign", function()
         assert.matches("最近搜尋紀錄", last_page_text)
     end)
 
+    it("offers generic MediaWiki collection choices before downloading and falls back for normal pages", function()
+        local deps, state = createMockDeps()
+        deps.NetworkMgr = {
+            runWhenOnline = function(__, fn)
+                fn()
+            end,
+        }
+        deps.Trapper = {
+            wrap = function(__, fn)
+                fn()
+            end,
+            dismissableRunInSubprocess = function(__, work_fn)
+                return true, work_fn()
+            end,
+        }
+        UIKit._setDepsForTest(deps)
+
+        local source = {
+            fetchPageStructure = function()
+                return {
+                    kind = "collection",
+                    entries = {
+                        { id = "p1", page_title = "詩選/甲", display_title = "甲", is_chapter = true },
+                        { id = "p2", page_title = "詩選/乙", display_title = "乙", is_chapter = true },
+                    },
+                }
+            end,
+        }
+        local book = {
+            id = "collection",
+            source = "wikisource",
+            wiki_site = "wikisource",
+            page_title = "詩選",
+            display_title = "詩選",
+        }
+        local shown_result
+        local original_show_results = BrowserView.showSearchResults
+        BrowserView.showSearchResults = function(title, result)
+            shown_result = { title = title, result = result }
+        end
+
+        BrowserView.openBookWithMediaWikiChoices(deps, book, source, function() end, function() end, false)
+        assert.equals(2, #state.shown)
+        local choice = state.shown[#state.shown]
+        assert.equals("此頁是分篇目錄", choice.title)
+        assert.equals("逐篇瀏覽（2）", choice.buttons[1][1].text)
+        assert.equals("仍查看整頁", choice.buttons[2][1].text)
+        choice.buttons[1][1].callback()
+        assert.equals("詩選 · 逐篇瀏覽", shown_result.title)
+        assert.equals(2, #shown_result.result.books)
+
+        BrowserView.showSearchResults = original_show_results
+        source.fetchPageStructure = function()
+            return { kind = "book", entries = {} }
+        end
+        local fallback_book
+        local original_show_book = BookDialog.show
+        BookDialog.show = function(value)
+            fallback_book = value
+        end
+        BrowserView.openBookWithMediaWikiChoices(deps, book, source, function() end, function() end, false)
+        assert.equals(book, fallback_book)
+        BookDialog.show = original_show_book
+    end)
+
     it("serves repeated searches from the result cache and never caches results with source errors", function()
         local deps = createMockDeps()
         local online_calls = 0
