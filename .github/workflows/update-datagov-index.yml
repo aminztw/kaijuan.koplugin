@@ -16,17 +16,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      # 部分政府網站會拒絕 GitHub runner 的連線（例如 law.moj.gov.tw 曾回 Network is unreachable）。
+      # 各索引獨立建置：單一步驟失敗時還原其輸出（腳本逐檔寫入並會刪舊檔，避免提交殘缺目錄），
+      # 其餘成功的索引照常提交，最後再讓 run 失敗以便察覺。
       - name: Build lightweight data.gov.tw index
-        run: python3 scripts/build_datagov_index.py --check-links --output data/datagov_index.json
+        id: datagov
+        continue-on-error: true
+        run: |
+          python3 scripts/build_datagov_index.py --check-links --output data/datagov_index.json \
+            || { git checkout -- data/datagov_index.json; exit 1; }
 
       - name: Build data.taipei publication splits
-        run: python3 scripts/fetch_taipei_pub.py --check-links --output-dir data/taipei_pub
+        id: taipei
+        continue-on-error: true
+        run: |
+          python3 scripts/fetch_taipei_pub.py --check-links --output-dir data/taipei_pub \
+            || { git checkout -- data/taipei_pub; git clean -fdq -- data/taipei_pub; exit 1; }
 
       - name: Build slim BOCH heritage regional splits
-        run: python3 scripts/build_boch_splits.py --output-dir data/boch
+        id: boch
+        continue-on-error: true
+        run: |
+          python3 scripts/build_boch_splits.py --output-dir data/boch \
+            || { git checkout -- data/boch; git clean -fdq -- data/boch; exit 1; }
 
       - name: Build slim MOJ law split indexes
-        run: python3 scripts/build_moj_law_index.py --output-dir data/moj_law
+        id: moj_law
+        continue-on-error: true
+        run: |
+          python3 scripts/build_moj_law_index.py --output-dir data/moj_law \
+            || { git checkout -- data/moj_law; git clean -fdq -- data/moj_law; exit 1; }
 
       - name: Commit and push if changed
         run: |
@@ -40,3 +59,23 @@ jobs:
           git add data/datagov_index.json data/taipei_pub data/boch data/moj_law
           git commit -m "更新：自動同步臺灣政府書庫、臺北市出版品、文資拆檔與全國法規索引"
           git push
+
+      - name: Fail if any index build failed
+        env:
+          OUTCOMES: >-
+            datagov=${{ steps.datagov.outcome }}
+            taipei_pub=${{ steps.taipei.outcome }}
+            boch=${{ steps.boch.outcome }}
+            moj_law=${{ steps.moj_law.outcome }}
+        run: |
+          failed=""
+          for pair in $OUTCOMES; do
+            if [ "${pair#*=}" != "success" ]; then
+              failed="$failed ${pair%%=*}"
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::以下索引建置失敗，已沿用上一版：$failed"
+            exit 1
+          fi
+          echo "All index builds succeeded."
