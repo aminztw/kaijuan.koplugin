@@ -27,6 +27,7 @@ describe("Settings", function()
                 "moj_law",
                 "moex",
                 "openmuseum",
+                "tcmb",
                 "scriptures",
             },
             Settings:getEnabledSources()
@@ -290,18 +291,22 @@ describe("Settings", function()
 
         local upgraded = Settings:getEnabledSources()
         local has_om = false
+        local has_tcmb = false
         local has_sc = false
         for __, sid in ipairs(upgraded) do
             if sid == "openmuseum" then
                 has_om = true
+            elseif sid == "tcmb" then
+                has_tcmb = true
             elseif sid == "scriptures" then
                 has_sc = true
             end
         end
         assert.is_true(has_om)
+        assert.is_true(has_tcmb)
         assert.is_true(has_sc)
 
-        -- 若使用者之後明確取消勾選 openmuseum，不應再自動加回
+        -- 若使用者之後明確取消勾選 openmuseum / tcmb，不應再自動加回
         Settings:setEnabledSources({ "epubtw" })
         Settings:reset()
         local after_manual = Settings:getEnabledSources()

@@ -1019,4 +1019,104 @@ describe("DataGov (data.gov.tw)", function()
         assert.matches("授權代碼：CC BY%-NC%-ND 3%.0", ds.books[1].description)
         assert.matches("僅供個人非商業閱讀使用", ds.books[1].description)
     end)
+
+    it("includes curated cultural and literary presets (mjac_long_road, cip_literature, cip_pale_scars)", function()
+        local museums = assert(DataGov:browse("datagov:cat:museums"))
+        local has_long_road = false
+        for __, f in ipairs(museums.folders) do
+            if f.url == "datagov:preset:mjac_long_road" then
+                has_long_road = true
+                break
+            end
+        end
+        assert.is_true(has_long_road)
+
+        local indigenous = assert(DataGov:browse("datagov:cat:indigenous_local"))
+        local has_lit = false
+        local has_scars = false
+        for __, f in ipairs(indigenous.folders) do
+            if f.url == "datagov:preset:cip_literature" then
+                has_lit = true
+            elseif f.url == "datagov:preset:cip_pale_scars" then
+                has_scars = true
+            end
+        end
+        assert.is_true(has_lit)
+        assert.is_true(has_scars)
+
+        local long_road_json = [[
+        [
+          {"類別":"長路-小說文藝創作合輯","次分類":"上冊","提供形式":"PDF","相關網址":"https://www.mjac.moj.gov.tw/media/28231/541610532119.pdf?mediaDL=true"},
+          {"類別":"長路-小說文藝創作合輯","次分類":"下冊","提供形式":"PDF","相關網址":"https://www.mjac.moj.gov.tw/media/28232/541610532120.pdf?mediaDL=true"}
+        ]
+        ]]
+        local lr_books, lr_err = DataGov.parseDatastoreJson(long_road_json, {
+            key = "mjac_long_road",
+            title = "小說文藝創作合輯〈長路〉",
+            agency = "法務部矯正署",
+            fields = {
+                title = { "類別" },
+                subtitle = { "次分類" },
+                format = { "提供形式" },
+                url = { "相關網址" },
+            },
+        })
+        assert.is_nil(lr_err)
+        assert.equals(2, #lr_books)
+        assert.matches("上冊", lr_books[1].title)
+        assert.matches("下冊", lr_books[2].title)
+        assert.equals("pdf", lr_books[1].file_type)
+
+        local cip_lit_json = [[
+        [{"success":true,"result":{"records":[
+          {"Seq":1,"DateListed":"20260911","西元年":"2020","月份":"12","名稱":"原住民族文獻第9輯","描述":"田野調查專題。","網址":"https://data.cip.gov.tw//Shared/DownloadFile.aspx?filno=62cfff9a-7b58-4f67-8a70-5621ab658869"}
+        ]}}]
+        ]]
+        local lit_books, lit_err = DataGov.parseDatastoreJson(cip_lit_json, {
+            key = "cip_literature",
+            title = "原住民族文獻（第 9～14 輯）",
+            agency = "原住民族委員會",
+            default_format = "pdf",
+            fields = {
+                title = { "名稱" },
+                date = { "西元年", "DateListed" },
+                summary = { "描述" },
+                url = { "網址" },
+            },
+        })
+        assert.is_nil(lit_err)
+        assert.equals(1, #lit_books)
+        assert.equals("pdf", lit_books[1].file_type)
+        assert.equals("2020", lit_books[1].year)
+        assert.equals(
+            "https://data.cip.gov.tw/Shared/DownloadFile.aspx?filno=62cfff9a-7b58-4f67-8a70-5621ab658869",
+            lit_books[1].download_url
+        )
+
+        local cip_scars_json = [[
+        [{"success":true,"result":{"records":[
+          {"Seq":1,"DateListed":"20260914","名稱":"蒼白的傷痕 一一四年原住民族政治受難者口述歷史影像小說改編","資料年度_西元年":"2026","描述":"口述歷史轉譯。","網址":"https://data.cip.gov.tw//Shared/DownloadFile.aspx?filno=2bf9c8f2-d403-45e7-8a25-65516584addf"}
+        ]}}]
+        ]]
+        local scar_books, scar_err = DataGov.parseDatastoreJson(cip_scars_json, {
+            key = "cip_pale_scars",
+            title = "蒼白的傷痕：原民政治受難者口述歷史小說",
+            agency = "原住民族委員會",
+            default_format = "pdf",
+            fields = {
+                title = { "名稱" },
+                date = { "資料年度_西元年", "DateListed" },
+                summary = { "描述" },
+                url = { "網址" },
+            },
+        })
+        assert.is_nil(scar_err)
+        assert.equals(1, #scar_books)
+        assert.equals("pdf", scar_books[1].file_type)
+        assert.equals("2026", scar_books[1].year)
+        assert.equals(
+            "https://data.cip.gov.tw/Shared/DownloadFile.aspx?filno=2bf9c8f2-d403-45e7-8a25-65516584addf",
+            scar_books[1].download_url
+        )
+    end)
 end)

@@ -86,6 +86,7 @@
 | --- | --- | --- | --- |
 | **臺灣政府書庫**（[`data.gov.tw`](https://data.gov.tw/)／[`data.boch.gov.tw`](https://data.boch.gov.tw/)／[`data.taipei`](https://data.taipei/)） | 臺灣官方免費公開出版品、文資導覽與臺北市出版品（`OGDL-TW-1.0`／`CC`／`CC BY-NC` 顯名授權，`NC` 僅供個人非商業閱讀；排除法規條文類避免重疊） | 5 大精選：臺灣古蹟與文化資產、博物館與藝文特展、自然生態與專欄、原民與地方書刊、白皮書與政府年報；另含「探索全臺官方書刊」與「臺北市出版品書庫（《臺北文獻》、文史藝術、科普自然、城市生活）」 | PDF、離線潔淨 HTML（直橫排通用純 CSS 書封） |
 | **開放博物館**（[`openmuseum.tw`](https://openmuseum.tw/)） | 中央研究院數位文化中心策展平臺（僅收錄 `PDM`／`CC0`／`OGDL-TW-1.0`／`CC BY`／`CC BY-SA`／`CC BY-NC`／`CC BY-NC-SA` 開放授權比例 ≥ 50% 之長文展示，單件受限展品自動略過，`NC` 僅供個人非商業閱讀） | **4 大類快篩**：歷史考古、藝術文化、自然科學、攝影生活（輕量索引免連線瀏覽，點擊時即時轉製離線閱讀檔） | 離線潔淨 HTML（直橫排通用純 CSS 書封、互動區塊純文字降級、誌謝與顯名頁尾） |
+| **國家文化記憶庫**（[`tcmb.culture.tw`](https://tcmb.culture.tw/)） | 文化部官方開放資料 API（嚴格排除 `ND`／僅限瀏覽／權利不明，僅收錄 `OGDL-TW-1.0`／`CC0`／`PDM`／`CC BY`／`CC BY-SA`／`CC BY-NC`／`CC BY-NC-SA` 條目，`NC` 僅供個人非商業閱讀） | **9 大官方主題**：藝術人文、民俗宗教、空間遷徙、人物團體、社會政治、多元族群、產業經濟、生態環境與其他（支援主題離線搜尋與分頁） | 離線潔淨 HTML（單篇與置頂分頁精選合輯含目錄，保留典藏機關、授權與原始網址） |
 | **維基開放書庫**（[`Wikisource`](https://zh.wikisource.org/)／[`Wikivoyage`](https://zh.wikivoyage.org/)／[`Wikibooks`](https://zh.wikibooks.org/)／[`Wikipedia`](https://zh.wikipedia.org/)） | 表驅動整合四大維基站點（CC BY-SA 4.0）：古籍詩詞史書、城市景點攻略、開放教材、知識專題長文 | **維基文庫**（14 大古籍分類，EPUB 3 即時打包）；**維基導遊**（臺灣／日本熱門城市）；**維基教科書**（支援子頁面章節選單）；**維基百科**（精選專題長文）；書庫內支援跨 4 站限額搜尋 | EPUB 3、TXT（文庫）；離線潔淨 HTML（導遊／教科書／百科，檔名前綴防撞名） |
 | **寶島書庫**（[`epub.tw`](https://www.epub.tw/)） | 台灣精選 CC 與公領域繁中電子書 | 依網站分類即時瀏覽 | EPUB（部分為外部頁面取得） |
 | **古騰堡中文書庫**（[`Project Gutenberg`](https://www.gutenberg.org/)） | 國際公領域中文館藏（排除有聲書） | 直接翻頁瀏覽全部館藏 | EPUB、MOBI、TXT |
@@ -169,6 +170,6 @@
 ## 🙏 致謝與授權
 
 - 中立 KOReader 客戶端——**不託管、重製或散布任何電子書本體**。GitHub 僅存放輕量開放資料索引（`data/datagov_index.json`、`data/openmuseum_index.json`、`data/cbeta_index.json`、`data/moj_law/`、`data/taipei_pub/`、`data/moex/`）與精簡文資分片（`data/boch/`）。各作品著作權皆屬原平臺、機關與上傳者。
-- 感謝 **data.gov.tw**、**臺北市資料大平臺（`data.taipei`）**、**文化部文資局（`data.boch.gov.tw`）**、**中研院開放博物館（`openmuseum.tw`）**、**全國法規資料庫（`law.moj.gov.tw`）**、**考選部考畢試題查詢平臺（`moex.gov.tw`）**、**CBETA（`DILA-edu/CBETA-txt`）**、**epub.tw**、**Wikimedia**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
+- 感謝 **data.gov.tw**、**臺北市資料大平臺（`data.taipei`）**、**文化部文資局（`data.boch.gov.tw`）**、**文化部國家文化記憶庫（`tcmb.culture.tw`）**、**中研院開放博物館（`openmuseum.tw`）**、**全國法規資料庫（`law.moj.gov.tw`）**、**考選部考畢試題查詢平臺（`moex.gov.tw`）**、**CBETA（`DILA-edu/CBETA-txt`）**、**epub.tw**、**Wikimedia**、**Project Gutenberg**、**Internet Archive** 與 KOReader 社群。
 - 架構、測試與打包見 [`DEVELOPMENT.md`](DEVELOPMENT.md) · 更新紀錄見 [`CHANGELOG.md`](CHANGELOG.md) · 外掛程式碼採 **GNU AGPLv3** 授權（[`LICENSE`](LICENSE)）；`data/` 輕量索引與下載書檔依各書源原始授權（OGDL-TW-1.0、CC、公有領域、CBETA 等）分開適用。
 - <sub>命名小記：`kaijuan` 取自「開卷有益」，外掛介面顯示「開卷文獻庫」。</sub>

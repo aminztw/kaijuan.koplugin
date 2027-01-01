@@ -181,6 +181,7 @@ local spec_files = {
     "spec/moj_law_spec.lua",
     "spec/moex_spec.lua",
     "spec/openmuseum_spec.lua",
+    "spec/tcmb_spec.lua",
     "spec/cbeta_spec.lua",
     "spec/scriptures_spec.lua",
     "spec/wikisource_spec.lua",

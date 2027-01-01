@@ -34,10 +34,10 @@ describe("Scriptures source", function()
         helper.cleanup()
     end)
 
-    it("registers scriptures in Sources (9 top-level), keeps cbeta lookup compat, and loads 211 items", function()
+    it("registers scriptures in Sources (10 top-level), keeps cbeta lookup compat, and loads 211 items", function()
         assert.equals(Scriptures, Sources.get("scriptures"))
         assert.equals(Cbeta, Sources.get("cbeta"))
-        assert.equals(9, #Sources.allIds())
+        assert.equals(10, #Sources.allIds())
         assert.is_false(Scriptures:needsOnline(""))
 
         local items, err = Scriptures.loadIndex()

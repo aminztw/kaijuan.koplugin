@@ -92,6 +92,7 @@ jobs:
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/kaijuan_loader.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/epubtw.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/openmuseum.lua'
+          unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/api/tcmb.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/util/htmlbook.lua'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/datagov_index.json'
           unzip -l dist/kaijuan.koplugin.zip | grep -q 'kaijuan.koplugin/data/taipei_pub/manifest.json'
