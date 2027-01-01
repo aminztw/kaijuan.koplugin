@@ -200,6 +200,45 @@ local function jsonDecode(str)
     return res
 end
 
+local JSON_ESCAPES = { ['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t" }
+
+-- 輕量純 Lua JSON 編碼器（僅涵蓋測試所需：序列、物件、字串、數字、布林）
+local function jsonEncode(value)
+    local kind = type(value)
+    if kind == "string" then
+        local escaped = value:gsub('[%c"\\]', function(c)
+            return JSON_ESCAPES[c] or string.format("\\u%04x", c:byte())
+        end)
+        return '"' .. escaped .. '"'
+    elseif kind == "number" then
+        return string.format("%.14g", value)
+    elseif kind == "boolean" then
+        return tostring(value)
+    elseif kind == "table" then
+        local count = 0
+        for _ in pairs(value) do
+            count = count + 1
+        end
+        local parts = {}
+        if count > 0 and count == #value then
+            for i = 1, count do
+                parts[i] = jsonEncode(value[i])
+            end
+            return "[" .. table.concat(parts, ",") .. "]"
+        end
+        local keys = {}
+        for k in pairs(value) do
+            keys[#keys + 1] = tostring(k)
+        end
+        table.sort(keys)
+        for i, k in ipairs(keys) do
+            parts[i] = jsonEncode(k) .. ":" .. jsonEncode(value[k])
+        end
+        return "{" .. table.concat(parts, ",") .. "}"
+    end
+    return "null"
+end
+
 local settings_store = {}
 
 local function installStubs()
@@ -207,6 +246,7 @@ local function installStubs()
     package.preload["json"] = function()
         return {
             decode = jsonDecode,
+            encode = jsonEncode,
         }
     end
     package.preload["gettext"] = function()

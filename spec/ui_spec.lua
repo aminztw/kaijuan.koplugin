@@ -2147,4 +2147,69 @@ describe("UI Redesign", function()
         local last_page_text = table.concat(collectTexts(short_view[1]), "\n")
         assert.matches("最近搜尋紀錄", last_page_text)
     end)
+
+    it("serves repeated searches from the result cache and never caches results with source errors", function()
+        local deps = createMockDeps()
+        local online_calls = 0
+        deps.NetworkMgr = {
+            runWhenOnline = function(__, fn)
+                online_calls = online_calls + 1
+                fn()
+            end,
+        }
+        deps.Trapper = {
+            wrap = function(__, fn)
+                fn()
+            end,
+            dismissableRunInSubprocess = function(__, work_fn)
+                return true, work_fn()
+            end,
+        }
+        UIKit._setDepsForTest(deps)
+
+        local SearchDialog = require("kaijuan.ui.searchdialog")
+        local MultiSearch = require("kaijuan.api.multisearch")
+        local searches = 0
+        local shown = {}
+        local source_errors = {}
+        MultiSearch.search = function(query)
+            searches = searches + 1
+            return { books = { { id = query, title = query } }, folders = {}, errors = source_errors, next_pages = {} }
+        end
+        BrowserView.showSearchResults = function(title, result)
+            table.insert(shown, { title = title, result = result })
+        end
+
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        assert.equals(1, searches)
+        assert.equals(1, online_calls)
+        assert.equals(2, #shown)
+        assert.equals("搜尋：紅樓夢", shown[2].title)
+        assert.equals(shown[1].result, shown[2].result)
+
+        -- 關鍵字或任何影響結果的設定不同，就不能共用快取
+        SearchDialog.executeSearch("三國演義", nil, nil, {})
+        assert.equals(2, searches)
+        Settings:setExpandZhSearch(false)
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        assert.equals(3, searches)
+        Settings:setExpandZhSearch(true)
+        Settings:setScript("zh-hans")
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        assert.equals(4, searches)
+        Settings:setScript("zh-hant")
+
+        -- 有書源失敗的結果不快取
+        source_errors = { { source_id = "archive", name = "Internet Archive", error = "timeout" } }
+        SearchDialog.executeSearch("水滸傳", nil, nil, {})
+        SearchDialog.executeSearch("水滸傳", nil, nil, {})
+        assert.equals(6, searches)
+
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        assert.equals(6, searches)
+        SearchDialog.clearCache()
+        SearchDialog.executeSearch("紅樓夢", nil, nil, {})
+        assert.equals(7, searches)
+    end)
 end)

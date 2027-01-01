@@ -145,7 +145,11 @@ kaijuan.koplugin/
 4. **內容完整性校驗**（[`util/filecheck.lua`](util/filecheck.lua)）：
    - 先寫入 `.part` 暫存檔，通過 `FileCheck.problem`（阻擋 HTML／JSON 錯誤頁與錯誤格式 magic bytes）及 `FileCheck.isCutOff`（檢查 ZIP EOCD 與 PDF `%%EOF`／`startxref`）後，才原子移動為正式書檔；檔名衝突時自動附加 `(2)` 避免覆蓋。
 5. **快取策略**（[`util/cache.lua`](util/cache.lua)）：
-   - 提供具 TTL 與筆數上限的記憶體快取：維基文庫分類頁快取 5 分鐘、寶島書庫搜尋結果快取 10 分鐘，減少重複請求並避免觸發 HTTP 429。
+   - 提供具 TTL 與筆數上限的記憶體快取：維基文庫分類頁快取 5 分鐘、寶島書庫目錄快取 10 分鐘，減少重複請求並避免觸發 HTTP 429。
+   - 搜尋在 Trapper 子程序（`fork`）執行，子程序內寫入的記憶體快取隨程序結束而消失，無法跨次搜尋保留。因此：
+     - **搜尋結果快取**（[`ui/searchdialog.lua`](ui/searchdialog.lua)）放在主程序：相同關鍵字、啟用書源、繁簡擴展與繁簡偏好的搜尋 10 分鐘內直接顯示（最多 8 筆），命中時不必連網；有書源失敗的結果不快取。
+     - **寶島書庫目錄存檔**（[`api/epubtw.lua`](api/epubtw.lua)）：完整爬取的目錄以原子寫入存成 `kaijuan_indexes/epubtw/catalog.json`，6 小時內各次搜尋直接沿用；殘缺爬取不存檔，損毀或時鐘倒退的存檔視為失效。
+     - 首頁「更新本地索引」會一併清除上述兩種快取，作為手動重抓入口。
 
 ---
 

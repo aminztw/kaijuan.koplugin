@@ -62,6 +62,8 @@ describe("EpubTw", function()
     local EpubTw
     local Http
     local requests
+    local fail_urls
+    local real_time = os.time
 
     before_each(function()
         helper.reset()
@@ -69,9 +71,12 @@ describe("EpubTw", function()
         Http = require("kaijuan.util.http")
         EpubTw.clearCache()
         requests = {}
+        fail_urls = {}
         Http.setHandler(function(url)
             table.insert(requests, url)
-            if url == "https://www.epub.tw/opds.xml" then
+            if fail_urls[url] then
+                return nil, "offline", 503, url
+            elseif url == "https://www.epub.tw/opds.xml" then
                 return ROOT_FEED, nil, 200, url
             elseif url == "https://www.epub.tw/categories/society.xml" then
                 return SOCIETY_FEED, nil, 200, url
@@ -83,10 +88,18 @@ describe("EpubTw", function()
     end)
 
     after_each(function()
+        os.time = real_time
         Http.setHandler(nil)
         EpubTw.clearCache()
         helper.cleanup()
     end)
+
+    -- 模擬搜尋子程序結束後重新啟動：模組內的記憶體快取消失，只剩磁碟存檔
+    local function freshProcess()
+        package.loaded["kaijuan.api.epubtw"] = nil
+        EpubTw = require("kaijuan.api.epubtw")
+        return EpubTw
+    end
 
     it("browses root navigation and category acquisition feeds preserving descriptions and indirect links", function()
         local root, err = EpubTw:browse()
@@ -138,5 +151,58 @@ describe("EpubTw", function()
         local ind_url, ind_err = EpubTw:resolveDownload(indirect_books[1])
         assert.is_nil(ind_url)
         assert.matches("前往外部網頁取得", ind_err)
+    end)
+
+    it("persists the crawled catalog across processes until the 6-hour disk TTL expires", function()
+        local now = real_time()
+        os.time = function()
+            return now
+        end
+
+        EpubTw:search("注音", 1)
+        assert.equals(3, #requests)
+
+        local res = freshProcess():search("藍弋丰", 1)
+        assert.equals(1, #res)
+        assert.equals("美國的誕生", res[1].display_title)
+        assert.equals(3, #requests)
+
+        now = now + 6 * 3600 - 1
+        freshProcess():search("藍弋丰", 1)
+        assert.equals(3, #requests)
+
+        now = now + 1
+        freshProcess():search("藍弋丰", 1)
+        assert.equals(6, #requests)
+    end)
+
+    it("does not persist a partial crawl so the next process retries the failed category", function()
+        fail_urls["https://www.epub.tw/categories/history.xml"] = true
+        local partial = EpubTw:search("注音", 1)
+        assert.equals(1, #partial)
+        assert.equals(3, #requests)
+
+        fail_urls = {}
+        local full = freshProcess():search("藍弋丰", 1)
+        assert.equals(1, #full)
+        assert.equals(6, #requests)
+    end)
+
+    it("ignores an unreadable catalog file and removes the stored catalog on clearCache", function()
+        local IndexStore = require("kaijuan.util.index_store")
+        IndexStore.writeCachedText("epubtw/catalog.json", "{not json")
+
+        local res = freshProcess():search("注音", 1)
+        assert.equals(1, #res)
+        assert.equals(3, #requests)
+
+        -- 損毀的存檔已被完整爬取的新存檔取代
+        freshProcess():search("注音", 1)
+        assert.equals(3, #requests)
+
+        EpubTw.clearCache()
+        assert.is_nil(IndexStore.readCachedText("epubtw/catalog.json"))
+        freshProcess():search("注音", 1)
+        assert.equals(6, #requests)
     end)
 end)
