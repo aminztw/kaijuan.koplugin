@@ -19,7 +19,6 @@ local BUILTIN_ORDER = {
     "archive",
     "moj_law",
     "moex",
-    "cbeta",
     "scriptures",
 }
 

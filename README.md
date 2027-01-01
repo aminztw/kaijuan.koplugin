@@ -92,8 +92,7 @@
 | **公開數位圖書館**（[`Internet Archive`](https://archive.org/)） | 免借閱公開中文書與古籍掃描本 | 熱門、文學、歷史、哲學、臺灣文獻 | EPUB、MOBI、PDF、DjVu、TXT、CBZ、CBR |
 | **全國法規資料庫**（[`law.moj.gov.tw`](https://law.moj.gov.tw/)） | 中華民國現行有效法規（依《著作權法》第 9 條，自動剔除已廢止法規） | **憲法與法律**（六法體系，內建免連線瀏覽與搜尋）；**法規命令**（依主管機關分檔按需載入，每週自動同步） | 離線潔淨 HTML（逐行串流解析防 OOM、支援編／章／節目錄跳轉、直橫排通用純 CSS 書封） |
 | **考選部歷屆試題**（[`moex.gov.tw`](https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx)） | 考選部考畢試題查詢平臺（依《著作權法》第 9 條公有領域自由利用） | **3 大類**：高普初考與地特、公務人員特考、專技人員考試（支援免打字年度快篩、共同科目置頂、依 `u` 值比對自動快取更新） | PDF（試題／標準答案／更正答案，FAT32 安全檔名分夾儲存） |
-| **CBETA 中華電子佛典**（[`DILA-edu/CBETA-txt`](https://github.com/DILA-edu/CBETA-txt)） | CBETA 非商業免費流通授權 | **精選常用經典**置頂＋般若、法華、淨土、禪宗、華嚴／寶積／涅槃、唯識／中觀與論、經集、阿含等部類（長經按卷下載） | 離線潔淨 HTML（逐行串流排版、支援卷／品目錄跳轉、直橫排通用純 CSS 書封） |
-| **宗教經典書庫**（[`Wikisource`](https://zh.wikisource.org/)／[`QuranEnc.com`](https://quranenc.com/)） | 聖經 1919 和合本公有領域、道教古籍公有領域（Wikisource CC BY-SA 4.0）、古蘭經 QuranEnc 官方原檔（保留原文與版本標示）＋早期公有領域漢譯本 | **基督教**（和合本全套 66 卷，分舊／新約 5 類）；**道教**（正統道藏精選 26 部，避開維基已收之《道德經》《莊子》）；**伊斯蘭教**（官方全本 EPUB、早期古譯本與全部 114 章按章閱讀） | 離線潔淨 HTML（純 CSS 書封、授權顯名頁尾）、EPUB |
+| **宗教經典書庫**（[`CBETA`](https://github.com/DILA-edu/CBETA-txt)／[`Wikisource`](https://zh.wikisource.org/)／[`QuranEnc.com`](https://quranenc.com/)） | 整合四大傳統開放授權經典：CBETA 非商業免費流通、1919 和合本與道教古籍公有領域（Wikisource CC BY-SA 4.0）、古蘭經 QuranEnc 原文（標示版本）＋早期公有領域漢譯本 | **佛教**（CBETA 精選 28 部核心佛典，長經按卷下載）；**道教**（正統道藏＋《道德經》《莊子》共 28 部）；**基督教**（常見 7 卷精選＋和合本全套 66 卷）；**伊斯蘭教**（全本 EPUB 與古譯本置頂直出＋全部 114 章按章閱讀） | 離線潔淨 HTML（純 CSS 書封、逐行串流排版、授權頁尾）、EPUB |
 
 </details>
 

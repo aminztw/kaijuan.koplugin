@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_at": "2027-01-01",
-  "total": 209,
+  "total": 211,
   "items": [
     {
       "id": "bible_01_gen",
@@ -13,7 +13,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/創世記",
       "chapters": 50,
-      "summary": "舊約首卷，記述創世、洪水與先祖亞伯拉罕至約瑟史蹟（共 50 章）"
+      "summary": "舊約首卷，記述創世、洪水與先祖亞伯拉罕至約瑟史蹟（共 50 章）",
+      "featured": true
     },
     {
       "id": "bible_02_exo",
@@ -229,7 +230,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/詩篇",
       "chapters": 150,
-      "summary": "一百五十篇讚美、祈禱、哀歌與感恩詩集（共 150 章）"
+      "summary": "一百五十篇讚美、祈禱、哀歌與感恩詩集（共 150 章）",
+      "featured": true
     },
     {
       "id": "bible_20_pro",
@@ -241,7 +243,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/箴言",
       "chapters": 31,
-      "summary": "集結智慧格言與處世教導（共 31 章）"
+      "summary": "集結智慧格言與處世教導（共 31 章）",
+      "featured": true
     },
     {
       "id": "bible_21_ecc",
@@ -481,7 +484,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/馬太福音",
       "chapters": 28,
-      "summary": "記述耶穌家譜、登山寶訓、比喻與復活（共 28 章）"
+      "summary": "記述耶穌家譜、登山寶訓、比喻與復活（共 28 章）",
+      "featured": true
     },
     {
       "id": "bible_41_mrk",
@@ -517,7 +521,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/約翰福音",
       "chapters": 21,
-      "summary": "以道成肉身與七個神蹟彰顯耶穌神性（共 21 章）"
+      "summary": "以道成肉身與七個神蹟彰顯耶穌神性（共 21 章）",
+      "featured": true
     },
     {
       "id": "bible_44_act",
@@ -541,7 +546,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/羅馬書",
       "chapters": 16,
-      "summary": "系統闡明因信稱義、恩典與新生命（共 16 章）"
+      "summary": "系統闡明因信稱義、恩典與新生命（共 16 章）",
+      "featured": true
     },
     {
       "id": "bible_46_1co",
@@ -793,7 +799,8 @@
       "mode": "wiki_html",
       "page_title": "聖經 (和合本)/啟示錄",
       "chapters": 22,
-      "summary": "新約末卷，以異象啟示基督得勝與新耶路撒冷（共 22 章）"
+      "summary": "新約末卷，以異象啟示基督得勝與新耶路撒冷（共 22 章）",
+      "featured": true
     },
     {
       "id": "dao_qingjing",
@@ -1025,6 +1032,28 @@
       "mode": "ws_epub",
       "page_title": "性命圭旨",
       "summary": "明代性命雙修圖文經典（維基文庫打包 EPUB）"
+    },
+    {
+      "id": "dao_daodejing",
+      "tradition": "daozang",
+      "group": "dao_classics",
+      "title": "道德經",
+      "alias": "老子 道德真經 道家 道藏",
+      "authors": "老子（先秦，公有領域）",
+      "mode": "ws_epub",
+      "page_title": "道德經",
+      "summary": "道家哲學核心經典，闡述道法自然、無為而治與人生智慧"
+    },
+    {
+      "id": "dao_zhuangzi",
+      "tradition": "daozang",
+      "group": "dao_classics",
+      "title": "莊子",
+      "alias": "南華真經 南華經 莊周 道家 道藏",
+      "authors": "莊周（先秦，公有領域）",
+      "mode": "ws_epub",
+      "page_title": "莊子",
+      "summary": "道家重要典籍，又稱《南華真經》，以寓言展現逍遙遊與齊物思想"
     },
     {
       "id": "dao_baopuzi",

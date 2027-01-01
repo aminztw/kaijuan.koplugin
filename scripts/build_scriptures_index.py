@@ -126,7 +126,9 @@ DAOZANG_ITEMS = [
     ("dao_neiguan", "dao_alchemy", "太上老君內觀經", "內觀經 内观经 道藏", "唐代道教經典（公有領域）", "wiki_html", "融匯道佛思想，論靜心內觀與去妄存真"),
     ("dao_cantongqi", "dao_alchemy", "周易參同契", "參同契 参同契 魏伯陽 萬古丹經王", "魏伯陽（東漢，公有領域）", "ws_epub", "被譽為萬古丹經王，融合周易、黃老與爐火內丹"),
     ("dao_xingming", "dao_alchemy", "性命圭旨", "性命圭旨 性命雙修 內丹", "尹真人弟子 傳（明，公有領域）", "ws_epub", "明代性命雙修圖文經典（維基文庫打包 EPUB）"),
-    # dao_classics (5, all ws_epub)
+    # dao_classics (7, all ws_epub)
+    ("dao_daodejing", "dao_classics", "道德經", "老子 道德真經 道家 道藏", "老子（先秦，公有領域）", "ws_epub", "道家哲學核心經典，闡述道法自然、無為而治與人生智慧"),
+    ("dao_zhuangzi", "dao_classics", "莊子", "南華真經 南華經 莊周 道家 道藏", "莊周（先秦，公有領域）", "ws_epub", "道家重要典籍，又稱《南華真經》，以寓言展現逍遙遊與齊物思想"),
     ("dao_baopuzi", "dao_classics", "抱朴子", "抱朴子 葛洪 內篇 外篇 道藏", "葛洪（東晉，公有領域）", "ws_epub", "集魏晉道教養生、神仙理論與儒家倫理之大成"),
     ("dao_huainanzi", "dao_classics", "淮南子", "淮南子 劉安 道家 雜家", "劉安 等（西漢，公有領域）", "ws_epub", "以道家思想融會諸子學說之漢代鉅著"),
     ("dao_huashu", "dao_classics", "化書", "化書 譚峭 道藏", "譚峭（五代，公有領域）", "ws_epub", "以道化、術化、德化、仁化等六化論宇宙人生"),
@@ -263,10 +265,11 @@ def build_items() -> list[dict]:
         ("nt_gospels", BIBLE_NT_GOSPELS),
         ("nt_epistles", BIBLE_NT_EPISTLES),
     ]
+    bible_featured_codes = {"gen", "psa", "pro", "mat", "jhn", "rom", "rev"}
     idx = 1
     for group, rows in bible_groups:
         for code, title, alias, chapters, summary in rows:
-            items.append({
+            entry = {
                 "id": f"bible_{idx:02d}_{code}",
                 "tradition": "bible",
                 "group": group,
@@ -277,7 +280,10 @@ def build_items() -> list[dict]:
                 "page_title": f"聖經 (和合本)/{title}",
                 "chapters": chapters,
                 "summary": f"{summary}（共 {chapters} 章）",
-            })
+            }
+            if code in bible_featured_codes:
+                entry["featured"] = True
+            items.append(entry)
             idx += 1
 
     for item_id, group, title, alias, authors, mode, summary in DAOZANG_ITEMS:
@@ -398,8 +404,8 @@ def validate(data: dict) -> list[str]:
 
     if counts["bible"] != 66:
         errors.append(f"expected 66 bible books, got {counts['bible']}")
-    if counts["daozang"] != 26:
-        errors.append(f"expected 26 daozang items, got {counts['daozang']}")
+    if counts["daozang"] != 28:
+        errors.append(f"expected 28 daozang items, got {counts['daozang']}")
     if counts["quran"] != 117:
         errors.append(f"expected 117 quran items (3 editions + 114 suras), got {counts['quran']}")
     return errors
@@ -429,12 +435,12 @@ def main() -> int:
             for e in ex_errors:
                 print("ERROR:", e, file=sys.stderr)
             return 1
-        print(f"OK: {OUT_PATH} valid ({existing['total']} items: 66 bible + 26 daozang + 117 quran)")
+        print(f"OK: {OUT_PATH} valid ({existing['total']} items: 66 bible + 28 daozang + 117 quran)")
         return 0
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {OUT_PATH} ({data['total']} items: 66 bible + 26 daozang + 117 quran)")
+    print(f"Wrote {OUT_PATH} ({data['total']} items: 66 bible + 28 daozang + 117 quran)")
     return 0
 
 

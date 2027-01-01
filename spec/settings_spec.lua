@@ -27,7 +27,6 @@ describe("Settings", function()
                 "moj_law",
                 "moex",
                 "openmuseum",
-                "cbeta",
                 "scriptures",
             },
             Settings:getEnabledSources()
