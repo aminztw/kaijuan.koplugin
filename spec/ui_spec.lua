@@ -716,7 +716,8 @@ describe("UI Redesign", function()
         assert.is_nil(findButton("立即下載（EPUB）"))
         local back_btn = findButton("返回列表")
         assert.is_not_nil(back_btn)
-        assert.is_true(back_btn.preselect)
+        assert.is_false(back_btn.preselect)
+        assert.equals(deps.Blitbuffer.COLOR_LIGHT_GRAY, back_btn.background)
     end)
 
     it("renders SettingsDialog and toggles bidirectional Chinese search and source folders", function()
@@ -843,7 +844,8 @@ describe("UI Redesign", function()
         end)
         local read_now_btn = findButton("立即閱讀")
         assert.is_not_nil(read_now_btn)
-        assert.is_true(read_now_btn.preselect)
+        assert.is_false(read_now_btn.preselect)
+        assert.equals(deps.Blitbuffer.COLOR_LIGHT_GRAY, read_now_btn.background)
     end)
 
     it("runs async tasks with NetworkMgr/Trapper and triggers cleanup on cancel", function()
@@ -1585,7 +1587,7 @@ describe("UI Redesign", function()
         assert.matches("所有檔案存取權限", UIKit.friendlyError("EACCES"))
     end)
 
-    it("keeps B&W buttons untouched and enables Kaleido-3 palette only on color screens", function()
+    it("fills rounded B&W primary buttons directly and preserves the Kaleido-3 palette", function()
         local ok_ffi, ffi = pcall(require, "ffi")
         local cdata_colors = {}
         if ok_ffi then
@@ -1626,15 +1628,16 @@ describe("UI Redesign", function()
             return d
         end
 
-        -- 黑白閱讀器：完全維持原樣（preselect = true、background = nil、無色條）
         Settings:setColorUI("auto")
         local bw_deps = makeThemeDeps(false)
         local bw_theme = UIKit.getTheme(bw_deps)
         assert.is_false(bw_theme.is_color)
         assert.is_nil(UIKit.getSourceColor(bw_deps, "datagov"))
         local bw_btn = UIKit.createButton(bw_deps, { text = "下載", primary = true, width = 120, height = 40 })
-        assert.is_true(bw_btn.preselect)
-        assert.is_nil(bw_btn.background)
+        assert.is_false(bw_btn.preselect)
+        assert.equals(bw_deps.Blitbuffer.COLOR_LIGHT_GRAY, bw_btn.background)
+        assert.equals(bw_deps.Blitbuffer.COLOR_BLACK, bw_btn.frame.color)
+        assert.equals(2, bw_btn.bordersize)
 
         -- 彩色閱讀器：文字維持純黑、取消反白改用淺底色塊＋彩色邊框（且不觸發 ColorRGB32 ~= nil 當機）
         local c_deps = makeThemeDeps(true)
